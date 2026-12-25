@@ -1,5 +1,9 @@
 # GameWave Reference Research Tracker
 
+**Complete title inventory:** [GameWave Complete Supplied Reference Catalogue](./REFERENCE_CATALOGUE_COMPLETE.md) — 20 categories, 438 category entries, 413 distinct title strings. Duplicate references are retained across the categories in which they appeared in the brief.
+
+**Research status rule:** cataloguing a title is not research completion. The complete catalogue marks individual titles DISCOVERED unless at least one applicable official source has been checked. The racing section below is a limited first research slice; its partial entries do not satisfy the full per-game 48-point research checklist.
+
 **Research started:** 2026-12-25  
 **Purpose:** document publicly verified design/control information for original GameWave development. Commercial titles are research benchmarks only. No commercial game code, models, maps, textures, music, or other protected files are copied.
 
