@@ -14,12 +14,41 @@ import BroadcastSessionControl from "./components/BroadcastSessionControl";
 import LiveKitBroadcastRoom from "./components/LiveKitBroadcastRoom";
 import LayoutStudio from "./components/LayoutStudio";
 
-type Tab = "overview" | "library" | "classic" | "multiplayer" | "broadcast" | "layouts" | "settings";
+type Tab = "overview" | "library" | "multiplayer" | "broadcast" | "layouts" | "settings";
 type LayoutMode = "immersive" | "pip" | "broadcast" | "multiplayer" | "custom";
 
-const games = [
+type GameCatalogEntry = {
+  id: string; name: string; genre: string; mode: string; color: string; description: string;
+  sourceGameId?: string; launchType?: "legacy" | "plus" | "expanded";
+};
+
+const games: GameCatalogEntry[] = [
   { id: "neon-drift", name: "Neon Drift", genre: "Arcade racer", mode: "Solo / Local", color: "violet", description: "A quick reflex challenge built for controller-first play." },
   { id: "orbit-breaker", name: "Orbit Breaker", genre: "Arcade action", mode: "Solo", color: "blue", description: "Clear the field, chain your hits, and beat your best score." },
+];
+
+const migratedGames: GameCatalogEntry[] = [
+  { id: "migrated-memory", sourceGameId: "memory", launchType: "legacy", name: "Memory Match", genre: "Puzzle", mode: "Solo", color: "violet", description: "Match pairs, sharpen recall and clear the board." },
+  { id: "migrated-mines", sourceGameId: "mines", launchType: "legacy", name: "Mines", genre: "Logic puzzle", mode: "Solo", color: "blue", description: "Reveal safe squares and flag hidden mines." },
+  { id: "migrated-merge", sourceGameId: "merge", launchType: "legacy", name: "Number Merge", genre: "Number puzzle", mode: "Solo", color: "violet", description: "Slide matching tiles together and build toward 2048." },
+  { id: "migrated-snake", sourceGameId: "snake", launchType: "legacy", name: "Snake", genre: "Arcade", mode: "Solo", color: "blue", description: "Collect food, grow longer and avoid collisions." },
+  { id: "migrated-simon", sourceGameId: "simon", launchType: "legacy", name: "Simon Says", genre: "Memory arcade", mode: "Solo", color: "violet", description: "Repeat increasingly challenging light and sound sequences." },
+  { id: "migrated-math", sourceGameId: "math", launchType: "legacy", name: "Math Challenge", genre: "Brain game", mode: "Solo", color: "blue", description: "Solve timed arithmetic challenges." },
+  { id: "migrated-scramble", sourceGameId: "scramble", launchType: "legacy", name: "Word Scramble", genre: "Word puzzle", mode: "Solo", color: "violet", description: "Unscramble letters to uncover the hidden word." },
+  { id: "migrated-capitals", sourceGameId: "capitals", launchType: "legacy", name: "Capital Cities", genre: "Trivia", mode: "Solo", color: "blue", description: "Test your knowledge of countries and capital cities." },
+  { id: "migrated-typing", sourceGameId: "typing", launchType: "legacy", name: "Typing Test", genre: "Skill challenge", mode: "Solo", color: "violet", description: "Build speed and accuracy with timed typing rounds." },
+  { id: "migrated-runner", sourceGameId: "runner", launchType: "plus", name: "Lane Runner", genre: "Action", mode: "Solo", color: "blue", description: "Dodge falling obstacles and survive as the pace increases." },
+  { id: "migrated-catch", sourceGameId: "catch", launchType: "plus", name: "Star Catch", genre: "Action", mode: "Solo", color: "violet", description: "Catch stars and avoid bombs in a fast arcade challenge." },
+  { id: "migrated-pursuit", sourceGameId: "pursuit", launchType: "expanded", name: "Street Pursuit", genre: "Racing", mode: "Solo", color: "blue", description: "Race through traffic, collect boosts and escape pursuit." },
+  { id: "migrated-nightshift", sourceGameId: "nightshift", launchType: "expanded", name: "Nightshift Racing", genre: "Racing", mode: "Solo", color: "violet", description: "Overtake rivals on a night circuit before time expires." },
+  { id: "migrated-moto", sourceGameId: "moto", launchType: "expanded", name: "Velocity Moto", genre: "Motorcycle racing", mode: "Solo", color: "blue", description: "Weave through traffic and use nitro boosts." },
+  { id: "migrated-garden", sourceGameId: "garden", launchType: "expanded", name: "Garden Guardians", genre: "Strategy", mode: "Solo", color: "violet", description: "Build a defence and stop incoming waves." },
+  { id: "migrated-forge", sourceGameId: "forge", launchType: "expanded", name: "Battle Forge", genre: "Fighting", mode: "Solo vs AI", color: "blue", description: "Fight an adaptive opponent with strikes, blocks and combos." },
+  { id: "migrated-strikers", sourceGameId: "strikers", launchType: "expanded", name: "World Strikers", genre: "Sports", mode: "Solo vs CPU", color: "violet", description: "Play top-down football against a tactical CPU team." },
+  { id: "migrated-skybound", sourceGameId: "skybound", launchType: "expanded", name: "Skybound Adventure", genre: "Platformer", mode: "Solo", color: "blue", description: "Jump across floating worlds and complete each level." },
+  { id: "migrated-void", sourceGameId: "void", launchType: "expanded", name: "Void Frontier", genre: "Sci-fi shooter", mode: "Solo", color: "violet", description: "Survive escalating waves in a sci-fi arena." },
+  { id: "migrated-chess", sourceGameId: "chess", launchType: "expanded", name: "Grandmaster Canvas", genre: "Board game", mode: "Solo vs AI", color: "blue", description: "Play chess with full rules and an evaluating AI." },
+  { id: "migrated-cards", sourceGameId: "cards", launchType: "expanded", name: "Card Arena", genre: "Card strategy", mode: "Solo vs AI", color: "violet", description: "Challenge an adaptive AI in a strategic card duel." }
 ];
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
@@ -50,7 +79,22 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const gamepads = useGamepads();
   const controller = useControllerProfile();
   const capabilities = useMemo(() => readCapabilities(), []);
-  const game = games.find(item => item.id === selectedGame)!;
+  const game = [...games, ...migratedGames].find(item => item.id === selectedGame) ?? games[0];
+
+  useEffect(() => {
+    const resetKey = "gamewave:migrated-game-records-reset:v1";
+    try {
+      if (localStorage.getItem(resetKey) !== "done") {
+        const obsoletePrefixes = ["chcn_gc_save_", "chcn_gcp_best_", "chcn_gcx_best_"];
+        const obsoleteExact = new Set(["chcn_gcx_recent", "chcn_gcx_favs"]);
+        for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+          const key = localStorage.key(i);
+          if (key && (obsoleteExact.has(key) || obsoletePrefixes.some(prefix => key.startsWith(prefix)))) localStorage.removeItem(key);
+        }
+        localStorage.setItem(resetKey, "done");
+      }
+    } catch { /* Storage can be unavailable in private or restricted browser contexts. */ }
+  }, []);
 
   useEffect(() => {
     if (previewRef.current && screen) previewRef.current.srcObject = screen.stream;
@@ -72,14 +116,13 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const nav: { id: Tab; label: string; icon: typeof Activity }[] = [
     { id: "overview", label: "Command center", icon: Activity },
     { id: "library", label: "Game library", icon: Gamepad2 },
-    { id: "classic", label: "Classic games", icon: Gamepad2 },
     { id: "multiplayer", label: "Multiplayer", icon: Users },
     { id: "broadcast", label: "Broadcast studio", icon: Radio },
     { id: "layouts", label: "Layout editor", icon: MonitorUp },
     { id: "settings", label: "Preferences", icon: Settings2 }
   ];
 
-  return <div className={"app-shell" + (embedded ? " embedded-app" : "") + (tab === "classic" ? " classic-library-mode" : "")}>
+  return <div className={"app-shell" + (embedded ? " embedded-app" : "")}>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Zap size={22} fill="currentColor" /></div><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
@@ -96,8 +139,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="section-heading"><div><span className="eyebrow">PICK UP AND PLAY</span><h3>Featured games</h3></div><button className="text-button" onClick={() => setTab("library")}>View library <ChevronRight size={16}/></button></div>
         <div className="game-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setTab("library"); }}/>)}</div>
       </section>}
-      {tab === "library" && <section className="page"><div className="section-heading"><div><span className="eyebrow">PLAYABLE PROTOTYPES</span><h3>Game library</h3><p className="muted">Choose a built-in game or open the classic collection of arcade, puzzle, action and educational-style games.</p></div></div><div className="game-grid library-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => setSelectedGame(item.id)} selected={selectedGame === item.id}/>)}</div><div className="legacy-library-card"><div><span className="eyebrow">MIGRATED FIRST-PARTY COLLECTION</span><h3>Classic Arcade &amp; Puzzle Library</h3><p>Open the original collection of offline arcade, action, puzzle, strategy and educational-style games, now hosted inside GameWave.</p><button type="button" className="primary-button" onClick={() => setTab("classic")}>Play Classic Games <ChevronRight size={16}/></button></div><div className="legacy-library-art"><Gamepad2 size={58}/><span>GAMEWAVE</span></div></div>{playing && selectedGame === "neon-drift" ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "neon-drift" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/> : playing && selectedGame === "orbit-breaker" ? <OrbitBreaker onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "orbit-breaker" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/> : <div className="game-detail"><div><span className="eyebrow">SELECTED EXPERIENCE</span><h3>{game.name}</h3><p>{game.description}</p><span className="tag">{game.genre}</span><span className="tag">{game.mode}</span></div><div className="game-detail-actions"><button className="primary-button" onClick={() => setPlaying(true)}><Play size={16} fill="currentColor"/> Launch game</button></div></div>}</section>}
-      {tab === "classic" && <section className="page classic-games-page"><div className="section-heading"><div><span className="eyebrow">MIGRATED FIRST-PARTY COLLECTION</span><h3>Classic Arcade &amp; Puzzle Library</h3><p className="muted">Play the original Academy-origin arcade, puzzle, action, strategy and educational-style games here in GameWave.</p></div><button type="button" className="secondary-button" onClick={() => setTab("library")}>Back to Game Library</button></div><iframe title="GameWave classic arcade and puzzle games" src="/legacy/" loading="eager" allow="autoplay; gamepad" style={{ display: "block", width: "100%", height: "calc(100dvh - 190px)", minHeight: 0, border: 0, borderRadius: 16, background: "#101326" }}/></section>}
+      {tab === "library" && <section className="page"><div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Select any game to view its details and launch it.</p></div></div><div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setPlaying(false); }} selected={selectedGame === item.id}/>)}</div>{playing && game.sourceGameId ? <div className="game-player"><div className="game-player-head"><div><b>{game.name}</b><small>{game.genre} · New game · Score starts at 0</small></div><button className="secondary-button" onClick={() => setPlaying(false)}>Back to Game Library</button></div><iframe title={game.name} src={"/legacy/play.html?game=" + encodeURIComponent(game.sourceGameId)} allow="autoplay; gamepad; fullscreen" loading="eager"/></div> : playing && selectedGame === "neon-drift" ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "neon-drift" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/> : playing && selectedGame === "orbit-breaker" ? <OrbitBreaker onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "orbit-breaker" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/> : <div className="game-detail"><div><span className="eyebrow">SELECTED EXPERIENCE</span><h3>{game.name}</h3><p>{game.description}</p><span className="tag">{game.genre}</span><span className="tag">{game.mode}</span></div><div className="game-detail-actions"><button className="primary-button" onClick={() => setPlaying(true)}><Play size={16} fill="currentColor"/> Launch game</button></div></div>}</section>}
       {tab === "multiplayer" && <MultiplayerHub onSessionChange={handleMultiplayerSession} onBroadcastRoomChange={handleBroadcastRoomChange}/>}
       {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Local device capture controls. Starting capture does not publish a stream or transmit media.</p></div><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginAV}><span className="source-icon"><Video/></span><span><b>Camera & microphone</b><small>{av ? "Local devices active" : "Request device permission"}</small></span>{av ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Capture stays local in this foundation. No broadcast starts until a streaming provider and server-side authorization are configured.</span></div>{av && <button className="secondary-button full-width" onClick={() => { av.stop(); setAv(null); }}><Square size={15}/> Stop camera & mic</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream}/><BroadcastProgramStage screen={screen?.stream ?? null} av={av?.stream ?? null} onProgramStream={setProgramStream}/><BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={av?.stream ?? null}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => setLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
       {tab === "layouts" && <LayoutStudio/>}
@@ -111,6 +153,6 @@ function StatusCard({icon,title,value,detail,good}:{icon:ReactNode;title:string;
   return <div className="stat-card"><div className="stat-top"><span className="stat-icon">{icon}</span><span className={good ? "tiny-status good" : "tiny-status"}>{good ? "AVAILABLE" : "LIMITED"}</span></div><b className="stat-value">{value}</b><strong>{title}</strong><small>{detail}</small></div>;
 }
 
-function GameCard({game,onSelect,selected=false}:{game:typeof games[number];onSelect:()=>void;selected?:boolean}) {
+function GameCard({game,onSelect,selected=false}:{game:GameCatalogEntry;onSelect:()=>void;selected?:boolean}) {
   return <button className={`game-card ${game.color} ${selected ? "chosen" : ""}`} onClick={onSelect}><div className="game-art"><div className="art-orb"/><Gamepad2 size={48}/><span className="game-type">{game.genre}</span></div><div className="game-info"><div><b>{game.name}</b><small>{game.mode}</small></div><ChevronRight size={18}/></div></button>;
 }
