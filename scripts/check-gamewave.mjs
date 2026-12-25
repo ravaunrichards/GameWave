@@ -341,5 +341,5 @@ assert.match(multiplayerUi, /moderateRoomMember/);
 assert.match(multiplayerUi, /gamewave_report_room_member/);
 assert.match(multiplayerUi, /gamewave_list_room_reports/);
 assert.match(multiplayerUi, /Review room reports/);
-assert.match(broadcastFunction, /room\\.removeParticipant/);
+assert.match(broadcastFunction, /room\.removeParticipant/);
 assert.match(broadcastFunction, /moderation_event_required/);
