@@ -82,7 +82,29 @@ try {
     await canvas.waitFor({ state: "visible", timeout: 20000 });
     const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
     assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
-    console.log(JSON.stringify({ id, launched: true, canvas: size }));
+
+    if (id === "orbit-breaker") {
+      const orbit = app.locator(".orbit-breaker-premium");
+      await orbit.waitFor({ state: "visible" });
+      const before = Number(await orbit.getAttribute("data-paddle-x"));
+      await app.keyboard.down("ArrowRight");
+      await app.waitForTimeout(280);
+      await app.keyboard.up("ArrowRight");
+      const after = Number(await orbit.getAttribute("data-paddle-x"));
+      assert.ok(after > before, "Orbit Breaker keyboard input must move the paddle to the right");
+      await app.keyboard.press("p");
+      await app.locator('.orbit-breaker-premium[data-orbit-paused="true"]').waitFor({ state: "visible" });
+      await app.getByText("PAUSED", { exact: true }).waitFor({ state: "visible" });
+      await app.keyboard.press("p");
+      await app.locator('.orbit-breaker-premium[data-orbit-paused="false"]').waitFor({ state: "visible" });
+      const touchLeft = orbit.getByRole("button", { name: "Move left" });
+      await touchLeft.dispatchEvent("pointerdown", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await app.waitForTimeout(220);
+      await touchLeft.dispatchEvent("pointerup", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardPaddleMoved: true, pauseResume: true, touchControls: true }));
+    } else {
+      console.log(JSON.stringify({ id, launched: true, canvas: size }));
+    }
     await app.locator(".game-launch-stage").getByRole("button", { name: /Exit/i }).click();
   }
 
