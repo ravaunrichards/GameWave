@@ -82,7 +82,7 @@ These are findings from reading the implementations, not a substitute for intera
 | Game | Source-level mechanics observed |
 |---|---|
 | Neon Drift | Custom Canvas 2D animation loop; keyboard/touch movement; controller-profile input; local best score; multiplayer session-sync path for game state/input. |
-| Orbit Breaker | Custom Canvas 2D brick-breaker; generated 5×10 brick field, moving ball and paddle, collision/bounce and score/lives state; keyboard/touch movement and controller-profile input. |
+| Orbit Breaker | Canvas 2D brick-breaker with 50-brick levels, durable bricks on later levels, circle/rectangle collision handling, side/top wall rebounds, hit-position paddle angle, lives/respawn, combo scoring, best-score persistence and level progression; keyboard/touch/controller inputs; the same simulation core is used by server-authoritative multiplayer state. |
 | Memory Match | Randomized emoji-pair deck; selectable 6/8/12 pair sizes by difficulty; open/matched card state, turn count, matching lock and win detection. |
 | Mines | 8×8/10 mines (beginner), 9×9/12 mines (intermediate) and 12×12/30 mines (advanced); neighbour-count grid, safe-first-click placement, recursive empty-cell reveal, flag mode and win/loss state. |
 | Number Merge | 4×4/5×5 tile grid by difficulty; 2/4 tile seeding, directional line compaction and merges, score accumulation, 2048 win state and full-board completion logic. |
@@ -118,3 +118,13 @@ The latest GameWave CI run [51788570537](https://github.com/ravaunrichards/GameW
 ## What remains unverified for every entry
 
 The browser checks prove launch and rendering smoke only. They do not prove every control combination works, every puzzle or match can be completed, every save restores correctly across a fresh session, long-session stability, actual hardware gamepad behavior, or every viewport/device combination. All 23 entries therefore remain **LAUNCH SMOKE PASSED / FULL GAMEPLAY QA NOT COMPLETE**; source inspection or launch success alone does not promote a game to APPROVED or PUBLISHED.
+
+## Orbit Breaker upgrade (branch increment)
+
+- Adds a shared deterministic simulation core used by the standalone Canvas game and the Supabase authoritative multiplayer simulation.
+- Fixes edge and collision behavior with ball-radius side/top wall clamping, swept paddle-crossing detection, hit-position paddle angle and circle-to-rectangle brick collision response.
+- Adds durable bricks in higher levels, point values by row, combo multiplier, score preservation and a Next Level progression loop.
+- Keeps the existing `gamewave.orbitbreaker.best` local best-score key and improves persistence by recording a new best immediately when it is earned.
+- Adds pause/resume, restart, touch input, configured keyboard and controller inputs, gamepad rumble, responsive score/level/combo HUD and hit feedback.
+- Browser CI now checks paddle movement, pause/resume and touch controls, alongside deterministic simulation and server-side collision/life tests.
+- Does not claim online matchmaking or cross-device cloud progression for Orbit Breaker; it reuses the existing host-managed multiplayer game-state path.
