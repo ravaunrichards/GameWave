@@ -22,6 +22,7 @@ type JoinResponse = {
 export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
+  const publishedTracksRef = useRef<MediaStreamTrack[]>([]);
   const remoteRef = useRef<HTMLDivElement>(null);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,8 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
     const room = roomRef.current;
     roomRef.current = null;
     if (room) void room.disconnect();
+    publishedTracksRef.current.forEach(track => track.stop());
+    publishedTracksRef.current = [];
   }, []);
 
   async function connect() {
@@ -84,6 +87,9 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
       room.on(RoomEvent.Disconnected, () => {
         setConnected(false);
         setRemoteCount(0);
+        remoteRef.current?.replaceChildren();
+        publishedTracksRef.current.forEach(track => track.stop());
+        publishedTracksRef.current = [];
         setStatus("Disconnected from the LiveKit room.");
         roomRef.current = null;
       });
@@ -94,11 +100,18 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
         const tracks = programStream.getTracks().filter(track => track.readyState === "live");
         if (!tracks.some(track => track.kind === "video")) throw new Error("A live video track is required to publish.");
         for (let index = 0; index < tracks.length; index++) {
-          const track = tracks[index];
-          await room.localParticipant.publishTrack(track, {
-            name: track.kind === "video" ? "gamewave-program-video" : "gamewave-program-audio-" + index,
-            source: track.kind === "video" ? Track.Source.ScreenShare : Track.Source.Microphone
-          });
+          const sourceTrack = tracks[index];
+          const track = sourceTrack.clone();
+          try {
+            await room.localParticipant.publishTrack(track, {
+              name: track.kind === "video" ? "gamewave-program-video" : "gamewave-program-audio-" + index,
+              source: track.kind === "video" ? Track.Source.ScreenShare : Track.Source.Microphone
+            });
+            publishedTracksRef.current.push(track);
+          } catch (error) {
+            track.stop();
+            throw error;
+          }
         }
         setStatus("LiveKit connected. Your composed program is publishing; viewers can subscribe.");
       } else {
@@ -110,6 +123,8 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
       const room = roomRef.current;
       roomRef.current = null;
       if (room) await room.disconnect();
+      publishedTracksRef.current.forEach(track => track.stop());
+      publishedTracksRef.current = [];
       setConnected(false);
       setStatus(error instanceof Error ? error.message : "LiveKit connection failed.");
     } finally {
@@ -122,6 +137,8 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
     try {
       await roomRef.current?.disconnect();
       roomRef.current = null;
+      publishedTracksRef.current.forEach(track => track.stop());
+      publishedTracksRef.current = [];
       remoteRef.current?.replaceChildren();
       setConnected(false);
       setRemoteCount(0);
