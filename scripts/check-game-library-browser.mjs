@@ -83,7 +83,32 @@ try {
     const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
     assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
 
-    if (id === "orbit-breaker") {
+    if (id === "neon-drift") {
+      const neon = app.locator(".neon-drift-premium");
+      await neon.waitFor({ state: "visible" });
+      const before = Number(await neon.getAttribute("data-player-x"));
+      await neon.locator(".neon-drift-canvas").click({ position: { x: 400, y: 370 } });
+      await app.keyboard.down("ArrowRight");
+      await app.waitForTimeout(450);
+      await app.keyboard.up("ArrowRight");
+      const after = Number(await neon.getAttribute("data-player-x"));
+      assert.ok(after > before, "Neon Drift keyboard input must move the ship to the right");
+      await app.keyboard.press("p");
+      await neon.locator('[data-neon-paused="true"]').waitFor({ state: "visible" });
+      await app.getByText("PAUSED", { exact: true }).waitFor({ state: "visible" });
+      await app.keyboard.press("p");
+      await neon.locator('[data-neon-paused="false"]').waitFor({ state: "visible" });
+      const touchLeft = neon.getByRole("button", { name: "Move left" });
+      const beforeTouch = Number(await neon.getAttribute("data-player-x"));
+      await touchLeft.dispatchEvent("pointerdown", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await app.waitForTimeout(350);
+      await touchLeft.dispatchEvent("pointerup", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      const afterTouch = Number(await neon.getAttribute("data-player-x"));
+      assert.ok(afterTouch < beforeTouch, "Neon Drift touch input must move the ship to the left");
+      await neon.getByLabel("Neon Drift difficulty").selectOption("expert");
+      assert.equal(await neon.getByLabel("Neon Drift difficulty").inputValue(), "expert");
+      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardMoved: true, pauseResume: true, touchMoved: true, difficultySetting: "expert" }));
+    } else if (id === "orbit-breaker") {
       const orbit = app.locator(".orbit-breaker-premium");
       await orbit.waitFor({ state: "visible" });
       const before = Number(await orbit.getAttribute("data-paddle-x"));
