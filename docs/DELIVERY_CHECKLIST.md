@@ -11,7 +11,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 | 2 | Game library and playable first-party game runtimes | PARTIAL | Neon Drift and Orbit Breaker are playable local prototypes with scoring/restart and local best-score persistence. The planned broader premium game library, gameplay balance, automated browser gameplay tests and end-to-end playthrough QA are not complete. |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL | Browser Gamepad detection, keyboard remapping, axis selection/deadzone/inversion, persistent validated profiles, touch controls and best-effort rumble exist. Actual controller model/OS/browser matrix testing, gamepad button remapping/calibration and mobile-device verification remain. |
 | 4 | Multiplayer rooms, authoritative roles, synchronization | BACKEND IMPLEMENTED — END-TO-END GAMEPLAY SIGN-OFF PENDING | Dedicated backend and migrations are live; authoritative simulation and server-side rate limiting are implemented; SQL and Deno tests pass. The active room game key is carried into the selected game runtime. Neon Drift and Orbit Breaker now render server-owned snapshots and submit controller/keyboard/touch directional input through the authenticated sync hook; spectators are blocked in both the UI and hook. This is implementation evidence, not end-to-end sign-off: authenticated browser-to-Edge-Function testing, two-client Realtime/reconnect verification, latency stress tests, and production-origin CORS/Auth redirect configuration remain. Do not close Phase 4 until these pass. |
-| 5 | Broadcast capture, preview, composition, audio/video lifecycle, publishing | IN PROGRESS — LOCAL PROGRAM STAGE IMPLEMENTED | Local screen and A/V capture preview, canvas-based 16:9 screen-first program compositor with optional camera picture-in-picture, independently muteable microphone and browser-supported shared-screen audio tracks, and MediaRecorder recording of composed program output are implemented. Screen capture requests optional shared audio; availability depends on browser and selected display target. Ending one audio track does not intentionally terminate video recording. Local WebM download remains. No provider publishing, server-issued broadcast authorization, or real publish/receive verification. Browser/device QA, long-recording/storage behavior, download verification and source-loss tests remain. |
+| 5 | Broadcast capture, preview, composition, authorization, provider publishing | IN PROGRESS — LOCAL STUDIO + PROVIDER-NEUTRAL AUTH IMPLEMENTED IN PR | Local screen and A/V capture preview, canvas-based 16:9 screen-first compositor, camera picture-in-picture, independently muteable microphone/shared-screen audio, local WebM recording, duration/size telemetry, and source cleanup are implemented. A new JWT-verified gamewave-broadcast Edge Function and private gamewave_broadcast_sessions table provide host-only 15-minute authorization leases, status recovery and explicit end. The table has RLS enabled, no browser-role grants, and service-role-only access. Provider remains unselected; the endpoint explicitly returns providerConfigured=false, publishReady=false, and no token. New migration/function are in PR only, not applied/deployed to Supabase. Browser/device QA, live DB migration verification, authenticated Edge Function tests, provider integration, and publish/receive verification remain. |
 | 6 | Layout editor, profiles, preferences | NOT IN SCOPE OF THIS CHECKPOINT | Visual layout editor and persistent layout profiles remain. |
 | 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL / CONTINUES BEYOND PHASE 4 | Core identity, room, session and state backend exists. Full moderation, abuse controls, operational dashboards and production monitoring remain. |
 | 8 | Native platform adapters and device integrations | NOT IN SCOPE OF THIS CHECKPOINT | Native Android/iOS adapters remain. |
@@ -21,13 +21,13 @@ This is the authoritative phase tracker for the independent GameWave repository.
 ## Verified current backend state
 
 - Dedicated GameWave Supabase project: uqvdyzsyajcctdbnlrny in us-east-1; separate from TIKORA.
-- 14 migrations are recorded as applied in the remote migration history.
+- 14 migrations are recorded as applied in the remote migration history. The new `20261225030200_gamewave_broadcast_sessions.sql` migration is committed to the PR but is not yet applied remotely.
 - Eight gamewave_* public tables were verified with RLS enabled.
-- gamewave-state Edge Function is ACTIVE at version 6 with JWT verification enabled.
+- `gamewave-state` Edge Function is ACTIVE at version 6 with JWT verification enabled. The new `gamewave-broadcast` function is configured with `verify_jwt = true` in source but has not yet been deployed.
 - Supabase security, performance and health advisor checks report complete with no findings.
 - supabase/tests/gamewave_phase4_integration.sql passed against the dedicated database in a rollback transaction. Coverage includes room capacity, one-use invites, host authorization, active-room recovery, presence heartbeat/stale expiry, pause/resume, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization and host close/session abort.
 - Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
-- CI run #51718066887 passed on exact head 3038441e05a693b65b9fd641ec21d071bb026e83: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests. The run includes recorder source-listener cleanup and the preceding compositor controls. Shared-screen audio routing, recording telemetry and capture UI changes are newer and require their own CI confirmation.
+- CI run #51718461848 passed on exact head ce1bb73383dc4b64fbf92a906c3322821384b006: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. This verifies local audio routing and recorder changes; the newer broadcast authorization feature has its own CI run pending.
 - PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
 
 ## Phase 4 remaining completion gates
@@ -53,13 +53,13 @@ Browser Gamepad API support and media capture depend on browser, OS, device, sec
 
 ## Next phase — Phase 5 broadcast studio
 
-Phase 5 is the active implementation phase, but it is not release-complete. The studio now has local screen and camera/microphone preview, a canvas-composed 16:9 program output with a toggleable camera picture-in-picture, a separate muteable microphone audio track, and MediaRecorder local recording with downloadable WebM output. It still does not provide provider connection, server-issued publishing authorization, or a verified live broadcast.
+Phase 5 now includes the local compositor/recording implementation and a provider-neutral, host-only authorization lease in the PR. The lease is 15 minutes, tied to the active room host, recoverable by status lookup, and explicitly does not start a media stream. The migration and Edge Function are not deployed to the dedicated Supabase project yet.
 
 Implementation order:
-1. NEXT: build a single program-stage compositor that combines gameplay/screen and optional camera/microphone sources without taking ownership of the game audio path.
-2. Implemented partially: local MediaRecorder start/stop/error/source-ended handling and downloadable WebM output; still needs browser-format/device tests, camera overlay composition and long-recording/storage tests.
-3. Add provider-neutral broadcast session lifecycle and server-side authorization; never place provider secrets in browser environment variables.
-4. Integrate a selected streaming provider only after provider choice, credentials/secrets, allowed origins, and deployment target are configured.
-5. Verify a real publish/receive session, reconnect behavior, audio routing, source removal, and cleanup on browser/device changes.
+1. CI must pass on the latest PR head, including the new Edge Function type-check and validation tests.
+2. Review/apply the broadcast-session migration and deploy gamewave-broadcast to the dedicated GameWave Supabase project; run the SQL RLS/privilege contract test and authenticated host/non-host Edge Function tests. This deployment is still outstanding.
+3. Select a streaming provider and document the publish/subscribe model, region, pricing, browser compatibility, and server-side secret requirements. Do not invent credentials or provider configuration.
+4. Implement provider-specific server token minting and publish/receive adapters after provider selection. Keep all provider secrets server-side.
+5. Verify real host publishing and viewer receiving across two authenticated browsers, reconnect, source removal, audio routing and cleanup.
 
-Phase 5 acceptance is blocked on the provider and production deployment configuration. Local preview or local recording must never be described as a live broadcast.
+Phase 5 is not release-complete until a real publish/receive test succeeds. Local preview, an authorization lease, and local recording must never be described as a live broadcast.
