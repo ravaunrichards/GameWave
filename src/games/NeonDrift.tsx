@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
-import type { ControllerProfile } from "../lib/controller-profile";
+import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 
@@ -51,11 +51,9 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
     const draw = () => {
       if (!active) return;
       frame++;
-      const pad = navigator.getGamepads?.()[0];
-      const rawAxis = pad?.axes?.[profile.axisIndex] ?? 0;
-      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      const padInput = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
       if (left) playerX -= 5.5;
       if (right) playerX += 5.5;
       playerX = Math.max(28, Math.min(width - 28, playerX));
@@ -108,7 +106,7 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
       });
 
       if (hit) {
-        playGamepadRumble(profile.vibrationEnabled, 180, 0.7);
+        playGamepadRumble(profile.vibrationEnabled, 180, 0.7, profile.selectedGamepadIndex);
         active = false;
         const finalScore = Math.floor(currentScore);
         setScore(finalScore);
@@ -185,11 +183,9 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
     };
     const inputTimer = window.setInterval(() => {
       if (!active || multiplayerRole === "spectator" || pending) return;
-      const pad = navigator.getGamepads?.()[0];
-      const rawAxis = pad?.axes?.[profile.axisIndex] ?? 0;
-      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      const padInput = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
       const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
       pending = true;
       void submitInputRef.current(direction).catch(() => undefined).finally(() => { pending = false; });
