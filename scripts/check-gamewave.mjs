@@ -362,3 +362,13 @@ assert.match(multiplayerUi, /Manage active bans/);
 assert.match(multiplayerUi, /Unban member/);
 assert.match(multiplayerUi, /isRoomMembershipRevoked/);
 assert.match(multiplayerUi, /You were removed from this room/);
+
+const legacyIndex = readFileSync("public/legacy/index.html", "utf8");
+for (const file of ["game-center.js", "game-center-plus.js", "game-center-expansion.js", "chcn-game-upgrade.js"]) {
+  assert.ok(existsSync("public/legacy/" + file), "Missing migrated legacy game runtime: " + file);
+  assert.ok(legacyIndex.includes('src="' + file + '"'), "Legacy entry point does not load " + file);
+}
+assert.match(legacyIndex, /Classic Game Library/);
+assert.match(readFileSync("src/App.tsx", "utf8"), /href="\/legacy\//);
+assert.match(readFileSync("src/App.tsx", "utf8"), /Classic Arcade &amp; Puzzle Library/);
+console.log("PASS: migrated Academy-origin game collection is included in the GameWave library.");
