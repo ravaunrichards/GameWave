@@ -145,7 +145,7 @@ export default function OrbitBreaker({
   const [best, setBest] = useState(() => {
     try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
-  const bestRef = useRef(0);
+  const bestRef = useRef(best);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
@@ -154,7 +154,6 @@ export default function OrbitBreaker({
   const submitInputRef = useRef(sync.submitInput);
   const scoreDisplayRef = useRef(0);
   const livesDisplayRef = useRef(3);
-  bestRef.current = Math.max(bestRef.current, best);
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
