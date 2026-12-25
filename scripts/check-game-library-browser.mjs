@@ -67,7 +67,21 @@ try {
     assert.ok(result.interactive || result.canvas, id + " must expose at least one gameplay input or canvas");
     assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
 
-    if (id === "skybound") {
+    if (id === "void") {
+      const field = page.locator("#gcxCanvas");
+      await field.waitFor({ state: "visible" });
+      const beforeX = Number(await field.getAttribute("data-player-x"));
+      await page.keyboard.down("ArrowRight");
+      await page.waitForTimeout(350);
+      await page.keyboard.up("ArrowRight");
+      const afterX = Number(await field.getAttribute("data-player-x"));
+      assert.ok(afterX > beforeX + 30, "Void Frontier movement input must move the ship");
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots-fired") || 0) > 0, { timeout: 8000 });
+      const shotsFired = Number(await field.getAttribute("data-shots-fired"));
+      assert.ok(shotsFired > 0, "Void Frontier auto-targeting cannon must fire at a hostile");
+      assert.ok(Number(await field.getAttribute("data-hp")) > 0, "Void Frontier player hull must remain initialized");
+      console.log(JSON.stringify({ id, launched: true, canvas: result.canvas, movement: afterX - beforeX, shotsFired }));
+    } else if (id === "skybound") {
       const field = page.locator("#gcxCanvas");
       await field.waitFor({ state: "visible" });
       const beforeRun = Number(await field.getAttribute("data-player-x"));
