@@ -1,4 +1,4 @@
-import { stepOrbitBreaker, createOrbitBreakerState, type OrbitBreakerState } from "../../../src/games/orbit-breaker-core.js";
+import { stepOrbitBreaker, createOrbitBreakerState } from "../../../src/games/orbit-breaker-core.js";
 export function validateStateShape(value: unknown): string | null {
   let visited = 0;
   const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
@@ -80,7 +80,7 @@ export function advanceAuthoritativeState(gameKey: string, previous: unknown, us
     return next;
   }
   if (gameKey === "orbit-breaker") {
-    const state = stepOrbitBreaker(base as unknown as OrbitBreakerState, direction);
+    const state = stepOrbitBreaker(base, direction);
     return state ? { ...state, tick } as unknown as JsonRecord : null;
   }
   return null;
