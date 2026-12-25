@@ -543,7 +543,7 @@ const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
 const voidFrontierDoc = readFileSync("docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md", "utf8");
-assert.match(voidFrontierDoc, /armored brutes/);
+assert.match(voidFrontierDoc, /Brute: larger and slower/);
 assert.match(voidFrontierDoc, /invulnerability/);
 const legacyExpansionForVoid = readFileSync("public/legacy/game-center-expansion.js", "utf8");
 const voidStart = legacyExpansionForVoid.indexOf("MODULES.void =");
