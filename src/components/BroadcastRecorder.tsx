@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-type Props = { screen: MediaStream | null; av: MediaStream | null };
+type Props = { program?: MediaStream | null; screen: MediaStream | null; av: MediaStream | null };
 
-export default function BroadcastRecorder({ screen, av }: Props) {
+export default function BroadcastRecorder({ program, screen, av }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const downloadUrlRef = useRef<string | null>(null);
@@ -85,11 +85,11 @@ export default function BroadcastRecorder({ screen, av }: Props) {
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
       <div>
         <h3 id="local-recording-title" style={{ margin: 0 }}>Local recording</h3>
-        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Records the selected screen (or camera if no screen is active) plus available microphone audio. This is not a livestream or a composed camera-overlay program.</p>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Records the composed program stage when available (screen with optional camera overlay), including its separate microphone audio track. Falls back to screen or camera capture. This is a local recording, not a livestream.</p>
       </div>
       {recording
         ? <button type="button" onClick={stop} aria-label="Stop local recording">Stop recording</button>
-        : <button type="button" onClick={start} disabled={!screen && !av}>Start local recording</button>}
+        : <button type="button" onClick={start} disabled={!program && !screen && !av}>Start local recording</button>}
     </div>
     <p role="status" aria-live="polite" style={{ marginBottom: 0 }}>{recording ? "Recording locally…" : downloadUrl ? "Recording ready to save." : "Not recording."}</p>
     {error && <p role="alert">{error}</p>}
