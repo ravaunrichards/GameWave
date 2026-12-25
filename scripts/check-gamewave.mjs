@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const required = [
   "src/App.tsx",
   "src/games/NeonDrift.tsx",
+  "src/games/OrbitBreaker.tsx",
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
   "src/hooks/useGameWaveAuth.ts",
@@ -26,6 +27,7 @@ for (const path of required) {
 
 const app = readFileSync("src/App.tsx", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
+const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
@@ -41,6 +43,9 @@ assert.match(app, /<NeonDrift/);
 assert.match(game, /navigator\.getGamepads/);
 assert.match(game, /profile\.leftKey/);
 assert.match(game, /touchDirection/);
+assert.match(secondGame, /bricks/);
+assert.match(secondGame, /profile\.axisIndex/);
+assert.match(secondGame, /touchDirection/);
 assert.match(controller, /axisDeadzone/);
 assert.match(controller, /localStorage/);
 assert.match(multiplayer, /gamewave_create_room/);
