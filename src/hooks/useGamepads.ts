@@ -17,6 +17,8 @@ function readGamepads(): GamepadSummary[] {
       id: pad.id,
       mapping: pad.mapping || "unknown",
       buttonsPressed: pad.buttons.filter(button => button.pressed).length,
+      buttonCount: pad.buttons.length,
+      axisCount: pad.axes.length,
       axes: Array.from(pad.axes)
     }));
 }

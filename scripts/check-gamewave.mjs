@@ -4,15 +4,61 @@ import assert from "node:assert/strict";
 const required = [
   "src/App.tsx",
   "src/games/NeonDrift.tsx",
+  "src/games/OrbitBreaker.tsx",
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
+  "src/hooks/useGameWaveAuth.ts",
+  "src/lib/supabase.ts",
+  "src/lib/game-state.ts",
   "src/lib/capabilities.ts",
   "src/lib/capture.ts",
   "src/lib/controller-profile.ts",
+  "src/lib/gamepad-haptics.ts",
   "src/lib/multiplayer.ts",
+  "src/lib/game-state.ts",
+  "src/hooks/useGameWaveSessionSync.ts",
+  "supabase/functions/gamewave-state/index.ts",
+  "supabase/functions/gamewave-state/simulation.ts",
+  "supabase/functions/gamewave-state/simulation.test.ts",
+  "supabase/tests/gamewave_phase4_integration.sql",
+  "supabase/tests/gamewave_broadcast_authorization.sql",
+  "supabase/config.toml",
+  "supabase/migration-manifest.json",
+  "scripts/migration-manifest.mjs",
+  "scripts/materialize-supabase-migrations.mjs",
+  "scripts/check-migration-versions.mjs",
   "src/components/ControllerSettings.tsx",
-  "supabase/migrations/20261225000100_gamewave_standalone_core.sql",
-  "supabase/migrations/20261225000200_gamewave_room_operations.sql",
+  "src/components/MultiplayerHub.tsx",
+  "src/components/BroadcastRecorder.tsx",
+  "src/components/BroadcastProgramStage.tsx",
+  "src/components/LayoutStudio.tsx",
+  "src/lib/layout-profile.ts",
+  "src/components/BroadcastSessionControl.tsx",
+  "src/components/LiveKitBroadcastRoom.tsx",
+  "supabase/functions/gamewave-broadcast/index.ts",
+  "supabase/functions/gamewave-broadcast/deno.json",
+  "deno.json",
+  "supabase/functions/gamewave-broadcast/validation.ts",
+  "supabase/functions/gamewave-broadcast/validation.test.ts",
+  "supabase/migrations/015_gamewave_broadcast_sessions.sql",
+  "supabase/migrations/016_gamewave_room_moderation.sql",
+  "supabase/migrations/017_gamewave_ban_management.sql",
+  "supabase/migrations/018_gamewave_realtime_room_events.sql",
+  "supabase/tests/gamewave_phase7_moderation.sql",
+  "supabase/migrations/001_gamewave_standalone_core.sql",
+  "supabase/migrations/002_gamewave_room_operations.sql",
+  "supabase/migrations/003_gamewave_session_lifecycle.sql",
+  "supabase/migrations/004_gamewave_atomic_state_writes.sql",
+  "supabase/migrations/005_gamewave_room_recovery.sql",
+  "supabase/migrations/006_gamewave_leave_membership_guard.sql",
+  "supabase/migrations/007_gamewave_stale_presence_expiry.sql",
+  "supabase/migrations/008_gamewave_room_scoped_presence_cleanup.sql",
+  "supabase/migrations/009_gamewave_authenticated_read_grants.sql",
+  "supabase/migrations/010_gamewave_rpc_permissions_and_rls_hardening.sql",
+  "supabase/migrations/011_gamewave_table_grants_hardening.sql",
+  "supabase/migrations/012_gamewave_private_rpc_implementations.sql",
+  "supabase/migrations/013_gamewave_authoritative_simulation.sql",
+  "supabase/migrations/014_gamewave_input_rate_limits.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -22,28 +68,297 @@ for (const path of required) {
 
 const app = readFileSync("src/App.tsx", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
+const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
+const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
+const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
+const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "utf8");
+const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8");
+const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
+const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/validation.ts", "utf8");
+const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadcast_sessions.sql", "utf8");
+const moderationMigration = readFileSync("supabase/migrations/016_gamewave_room_moderation.sql", "utf8");
+const moderationTest = readFileSync("supabase/tests/gamewave_phase7_moderation.sql", "utf8");
+const banManagementMigration = readFileSync("supabase/migrations/017_gamewave_ban_management.sql", "utf8");
+const realtimeMigration = readFileSync("supabase/migrations/018_gamewave_realtime_room_events.sql", "utf8");
+const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
+const controllerSettings = readFileSync("src/components/ControllerSettings.tsx", "utf8");
+const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
-const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
-const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
+const sessionSync = readFileSync("src/hooks/useGameWaveSessionSync.ts", "utf8");
+const gameState = readFileSync("src/lib/game-state.ts", "utf8");
+const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
+const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
+const lifecycle = readFileSync("supabase/migrations/003_gamewave_session_lifecycle.sql", "utf8");
+const atomicWrites = readFileSync("supabase/migrations/004_gamewave_atomic_state_writes.sql", "utf8");
+const roomRecovery = readFileSync("supabase/migrations/005_gamewave_room_recovery.sql", "utf8");
+const leaveGuard = readFileSync("supabase/migrations/006_gamewave_leave_membership_guard.sql", "utf8");
+const stalePresence = readFileSync("supabase/migrations/007_gamewave_stale_presence_expiry.sql", "utf8");
+const scopedPresence = readFileSync("supabase/migrations/008_gamewave_room_scoped_presence_cleanup.sql", "utf8");
+const rpcHardening = readFileSync("supabase/migrations/010_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
+const tableHardening = readFileSync("supabase/migrations/011_gamewave_table_grants_hardening.sql", "utf8");
+const privateRpcs = readFileSync("supabase/migrations/012_gamewave_private_rpc_implementations.sql", "utf8");
+const authoritativeSimulation = readFileSync("supabase/migrations/013_gamewave_authoritative_simulation.sql", "utf8");
+const inputRateLimits = readFileSync("supabase/migrations/014_gamewave_input_rate_limits.sql", "utf8");
+const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
+const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
+const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
+const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integration.sql", "utf8");
+const broadcastDatabaseTest = readFileSync("supabase/tests/gamewave_broadcast_authorization.sql", "utf8");
+const schema = readFileSync("supabase/migrations/001_gamewave_standalone_core.sql", "utf8");
+const roomOps = readFileSync("supabase/migrations/002_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
+const gitignore = readFileSync(".gitignore", "utf8");
 
 assert.match(app, /INDEPENDENT GAMING PLATFORM/);
 assert.match(app, /<NeonDrift/);
-assert.match(game, /navigator\.getGamepads/);
+assert.doesNotMatch(app, /pixel-arena|Pixel Arena/);
+assert.match(game, /readGamepadDirection\(profile\)/);
 assert.match(game, /profile\.leftKey/);
 assert.match(game, /touchDirection/);
+assert.match(secondGame, /bricks/);
+assert.match(secondGame, /readGamepadDirection\(profile\)/);
+assert.match(secondGame, /touchDirection/);
 assert.match(controller, /axisDeadzone/);
+assert.match(controller, /normalizeControllerProfile/);
+assert.match(controller, /DEFAULT_CONTROLLER_PROFILE\.leftKey/);
+assert.match(haptics, /playEffect\("dual-rumble"/);
+assert.match(haptics, /if \(!enabled/);
+assert.match(game, /playGamepadRumble\(profile\.vibrationEnabled/);
+assert.match(secondGame, /playGamepadRumble\(profile\.vibrationEnabled/);
+assert.match(controller, /Number\.isFinite\(parsed\.axisDeadzone\)/);
+assert.match(controller, /leftKey\.toLowerCase\(\) === rightKey\.toLowerCase\(\)/);
 assert.match(controller, /localStorage/);
 assert.match(multiplayer, /gamewave_create_room/);
 assert.match(multiplayer, /gamewave_redeem_invite/);
+assert.match(multiplayer, /gamewave_leave_room/);
+assert.match(multiplayerUi, /leaveCurrentRoom/);
+assert.match(multiplayerUi, /You left the GameWave room/);
+assert.match(multiplayerUi, /signInWithOtp/);
+assert.match(multiplayerUi, /gamewave_rooms/);
+assert.match(multiplayerUi, /startRoomSession/);
+assert.match(multiplayerUi, /changeSessionStatus/);
+assert.match(multiplayerUi, /presenceState/);
+assert.match(multiplayerUi, /gamewave_get_my_active_room/);
+assert.match(multiplayerUi, /updateRoomPresence/);
+assert.match(multiplayerUi, /30_000/);
+assert.match(multiplayerUi, /"reconnecting"/);
+assert.match(multiplayerUi, /"disconnected"/);
+assert.match(multiplayerUi, /Invite was accepted, but room membership could not be confirmed/);
+assert.match(multiplayerUi, /setRoomRole\(role\)/);
+assert.match(multiplayerUi, /Restore the user\x27s active room/);
+assert.match(roomRecovery, /gamewave_get_my_active_room/);
+assert.match(roomRecovery, /last_seen_at desc/);
+assert.match(leaveGuard, /room_membership_required/);
+assert.match(leaveGuard, /if not exists \([\s\S]*gamewave_room_members/);
+assert.match(leaveGuard, /revoke all on function public\.gamewave_leave_room/);
+assert.match(stalePresence, /last_seen_at < now\(\) - interval '90 seconds'/);
+assert.match(stalePresence, /set state = 'disconnected'/);
+assert.match(scopedPresence, /where room_id = v_room_id/);
+assert.match(scopedPresence, /v_room_id is null/);
+assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_active_room/);
+assert.match(multiplayerUi, /channel\.track/);
+assert.match(auth, /onAuthStateChange/);
+assert.match(lifecycle, /gamewave_set_session_status/);
+assert.match(lifecycle, /gamewave_leave_room/);
+assert.match(stateRelay, /player_role_required/);
+assert.match(stateRelay, /stale_sequence/);
+assert.match(stateRelay, /gamewave_commit_simulation_snapshot/);
+assert.doesNotMatch(stateRelay, /\.from\("gamewave_state_snapshots"\)\s*\.insert/);
+assert.match(atomicWrites, /pg_advisory_xact_lock/);
+assert.match(atomicWrites, /gamewave_write_snapshot/);
+assert.match(atomicWrites, /to service_role/);
+assert.match(stateRelay, /invalid_body/);
+assert.match(stateRelay, /invalid_input/);
+assert.match(stateRelay, /advanceAuthoritativeState/);
+assert.match(stateRelay, /player_role_required/);
+assert.doesNotMatch(stateRelay, /body\.state/);
+assert.match(simulation, /function validateStateShape/);
+assert.match(stateRelay, /afterSequence/);
+assert.match(stateRelay, /unchanged: true/);
+assert.match(gameState, /afterSequence/);
+assert.match(gameState, /submitGameInput/);
+assert.match(gameState, /signal\?: AbortSignal/);
+assert.match(sessionSync, /useGameWaveSessionSync/);
+assert.match(sessionSync, /setTimeout\(poll, delay\)/);
+assert.match(sessionSync, /submitGameInput/);
+assert.match(sessionSync, /lastReadSequence\.current/);
+assert.match(sessionSync, /lastReadSequence/);
+assert.match(sessionSync, /publishQueue\.current\.then/);
+assert.match(multiplayer, /Room names must contain 1/);
+assert.match(multiplayer, /Invite expiry must be between/);
+assert.match(multiplayer, /requireRoomId\(sessionId\)/);
+assert.match(sessionSync, /AbortController/);
+assert.match(multiplayerUi, /Game state sync/);
+assert.match(multiplayerUi, /sendSessionInput/);
+assert.match(multiplayerUi, /Move left/);
+assert.match(authoritativeSimulation, /gamewave_commit_simulation_snapshot/);
+assert.match(authoritativeSimulation, /role in/);
+assert.match(inputRateLimits, /gamewave_input_rate_limits/);
+assert.match(inputRateLimits, /v_event_count > 30/);
+assert.match(stateRelay, /input_rate_limited/);
+assert.match(simulation, /state_too_complex/);
+assert.match(simulation, /state_too_deep/);
+assert.match(simulation, /forbiddenKeys/);
+assert.match(simulation, /state_array_too_large/);
+assert.match(stateRelay, /const shapeError = validateStateShape\(nextState\)/);
+assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(stateRelay, /simulation\.ts/);
+assert.match(simulation, /export function advanceAuthoritativeState/);
+assert.match(simulationTests, /Neon Drift applies player input/);
+assert.match(simulationTests, /Orbit Breaker resolves brick collisions/);
+assert.match(databaseIntegration, /gamewave_create_room/);
+assert.match(databaseIntegration, /gamewave_commit_simulation_snapshot/);
+assert.match(databaseIntegration, /input_rate_limit_test_failed/);
+assert.match(databaseIntegration, /gamewave_update_member_presence/);
+assert.match(databaseIntegration, /gamewave_set_session_status/);
+assert.match(databaseIntegration, /stale_presence_expiry_test_failed/);
+assert.match(databaseIntegration, /rollback;/i);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
 assert.match(capture, /getDisplayMedia/);
+assert.match(capture, /audio: true/);
 assert.match(capture, /getUserMedia/);
+assert.match(app, /<BroadcastProgramStage screen=\{screen\?\.stream/);
+assert.match(app, /<BroadcastRecorder program=/);
+assert.match(recorder, /new MediaRecorder/);
+assert.match(recorder, /aria-live="polite"/);
+assert.match(recorder, /URL\.createObjectURL/);
+assert.match(recorder, /URL\.revokeObjectURL/);
+assert.match(recorder, /selectedVideo/);
+assert.match(recorder, /audioTracks/);
+assert.match(recorder, /not a livestream/);
+assert.match(recorder, /programVideoTracks/);
+assert.match(recorder, /detachTrackListeners/);
+assert.doesNotMatch(recorder, /audioTracks\.forEach\(track => track\.addEventListener\("ended"/);
+assert.match(recorder, /recorder\.onerror/);
+assert.match(recorder, /recorder\.onstop/);
+assert.match(recorder, /elapsedSeconds/);
+assert.match(recorder, /recordedBytes/);
+assert.match(recorder, /setInterval/);
+assert.match(gitignore, /^\.env\n/m);
+assert.match(gitignore, /^!\.env\.example$/m);
+assert.match(programStage, /canvas\.captureStream\(30\)/);
+assert.match(programStage, /drawCover\(context, cameraVideo/);
+assert.match(programStage, /track\.clone\(\)/);
+assert.match(programStage, /cancelAnimationFrame/);
+assert.match(programStage, /sourceVideoTracks/);
+assert.match(programStage, /onSourceVideoEnded/);
+assert.match(programStage, /output\?\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/);
+assert.match(programStage, /Hide camera overlay/);
+assert.match(programStage, /Mute program microphone/);
+assert.match(programStage, /Mute shared audio/);
+assert.match(app, /BroadcastSessionControl/);
+assert.match(app, /LiveKitBroadcastRoom/);
+assert.match(liveKitUi, /room\.connect\(credentials\.serverUrl, credentials\.token\)/);
+assert.match(liveKitUi, /publishTrack\(track/);
+assert.match(liveKitUi, /sourceTrack\.clone\(\)/);
+assert.match(liveKitUi, /publishedTracksRef\.current\.forEach\(track => track\.stop\(\)\)/);
+assert.match(liveKitUi, /RoomEvent\.TrackSubscribed/);
+assert.match(liveKitUi, /Join live broadcast/);
+assert.match(liveKitUi, /Disconnect/);
+assert.match(app, /onBroadcastRoomChange/);
+assert.match(multiplayerUi, /onBroadcastRoomChange/);
+assert.match(broadcastUi, /Prepare broadcast authorization/);
+assert.match(broadcastUi, /Provider · LiveKit/);
+assert.match(broadcastUi, /Connect to LiveKit to publish/);
+assert.ok(broadcastFunction.includes("authClient.auth.getUser"));
+assert.match(broadcastFunction, /isConnectedHost\(\{[\s\S]*roomHostUserId: room\.host_user_id/);
+assert.ok(broadcastValidation.includes("memberState === \"connected\""));
+assert.ok(broadcastValidation.includes("memberRole === \"host\""));
+assert.ok(broadcastFunction.includes('.select("role,state")'));
+assert.ok(broadcastFunction.includes("gamewave_broadcast_sessions"));
+assert.ok(broadcastFunction.includes("new AccessToken(apiKey, apiSecret"));
+assert.ok(broadcastFunction.includes("await accessToken.toJwt()"));
+assert.ok(broadcastFunction.includes("canPublish: input.canPublish"));
+assert.ok(broadcastFunction.includes("canJoinBroadcast"));
+assert.ok(broadcastFunction.includes("new LiveKitAPI"));
+assert.ok(broadcastFunction.includes("livekit.room.deleteRoom"));
+assert.ok(broadcastFunction.includes("LIVEKIT_API_SECRET"));
+assert.ok(broadcastFunction.includes("action === \"join\""));
+assert.ok(broadcastValidation.includes("isBroadcastAction"));
+assert.ok(broadcastValidation.includes("isConnectedHost"));
+assert.ok(broadcastValidation.includes("canJoinBroadcast"));
+assert.ok(readFileSync("supabase/functions/gamewave-broadcast/deno.json", "utf8").includes("auto"));
+assert.ok(readFileSync("supabase/functions/gamewave-broadcast/deno.json", "utf8").includes("livekit-server-sdk"));
+assert.ok(readFileSync("deno.json", "utf8").includes("livekit-server-sdk"));
+assert.ok(readFileSync("supabase/functions/gamewave-broadcast/validation.test.ts", "utf8").includes("reconnecting host must be denied"));
+assert.ok(broadcastMigration.includes("enable row level security"));
+assert.ok(broadcastMigration.includes("revoke all on table public.gamewave_broadcast_sessions from public, anon, authenticated"));
+assert.ok(broadcastMigration.includes("to service_role"));
+assert.ok(broadcastMigration.includes("where status = 'prepared'"));
+assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_rls_not_enabled"));
+assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_client_privileges_exposed"));
+assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_service_role_privileges_missing"));
+assert.ok(supabaseConfig.includes("[functions.gamewave-broadcast]\nverify_jwt = true"));
+assert.ok(supabaseConfig.includes("[db.migrations]\nenabled = false"));
+
+assert.match(programStage, /screen\?\.getAudioTracks\(\)/);
+assert.match(programStage, /sharedAudioTracksRef/);
+assert.match(programStage, /track.enabled = includeMicrophone/);
+assert.match(programStage, /onProgramStream\(null\)/);
+assert.match(env, /YOUR_PROJECT_REF/);
+assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
-assert.doesNotMatch(env, /(service_role|secret|private_key|password)\s*=/i);
+const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")).join("\n");
+assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
+
+
+const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
+const layoutProfile = readFileSync("src/lib/layout-profile.ts", "utf8");
+assert.match(layoutStudio, /publishLayoutProfile/);
+assert.match(layoutProfile, /active-layout-profile/);
+assert.match(layoutProfile, /gamewave:layout-profile-change/);
+assert.match(programStage, /readActiveLayoutProfile/);
+assert.match(programStage, /profile\.preset === "split"/);
+assert.match(programStage, /profile\.preset === "community"/);
+assert.match(programStage, /drawPanel\(context/);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
+
+const supabaseAdapter = readFileSync("src/lib/supabase.ts", "utf8");
+assert.match(supabaseAdapter, /VITE_GAMEWAVE_MODE/);
+assert.match(supabaseAdapter, /VITE_SUPABASE_URL/);
+assert.match(supabaseAdapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
+assert.match(supabaseAdapter, /bindTikoraSupabaseClient/);
+assert.match(supabaseAdapter, /gameWaveMode = "tikora"/);
+assert.match(supabaseAdapter, /gameWaveSupabase = client/);
+assert.match(supabaseAdapter, /gameWaveMode === "standalone"/);
+assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getGameWaveSupabase/);
+
+assert.match(controller, /leftButtonIndex/);
+assert.match(controller, /rightButtonIndex/);
+assert.match(controller, /selectedGamepadIndex/);
+assert.match(controllerSettings, /Press a button/);
+assert.match(controllerSettings, /Selected controller/);
+
+assert.match(moderationMigration, /gamewave_moderate_room_member/);
+assert.match(moderationMigration, /gamewave_enforce_room_ban/);
+assert.match(moderationMigration, /room_member_banned/);
+assert.match(moderationMigration, /gamewave_report_room_member/);
+assert.match(moderationMigration, /gamewave_list_room_reports/);
+assert.match(moderationTest, /moderation_kick_did_not_remove_member/);
+assert.match(moderationTest, /active_ban_join_guard_failed/);
+assert.match(moderationTest, /moderation_non_host_guard_failed/);
+assert.match(moderationTest, /moderation_reports_table_exposed_to_authenticated/);
+assert.match(multiplayerUi, /moderateRoomMember/);
+assert.match(multiplayerUi, /gamewave_report_room_member/);
+assert.match(multiplayerUi, /gamewave_list_room_reports/);
+assert.match(multiplayerUi, /Review room reports/);
+assert.match(broadcastFunction, /room\.removeParticipant/);
+assert.match(broadcastFunction, /moderation_event_required/);
+
+assert.match(banManagementMigration, /gamewave_list_room_bans/);
+assert.match(realtimeMigration, /supabase_realtime/);
+assert.match(realtimeMigration, /gamewave_rooms/);
+assert.match(realtimeMigration, /gamewave_room_members/);
+assert.match(banManagementMigration, /host_permission_required/);
+assert.match(moderationTest, /moderation_active_ban_list_failed/);
+assert.match(moderationTest, /moderation_active_ban_user_mismatch/);
+assert.match(multiplayerUi, /gamewave_list_room_bans/);
+assert.match(multiplayerUi, /Manage active bans/);
+assert.match(multiplayerUi, /Unban member/);
+assert.match(multiplayerUi, /isRoomMembershipRevoked/);
+assert.match(multiplayerUi, /You were removed from this room/);

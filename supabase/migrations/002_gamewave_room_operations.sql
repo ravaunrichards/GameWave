@@ -4,7 +4,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
   select exists (
     select 1 from public.gamewave_room_members m
@@ -44,7 +44,7 @@ create or replace function public.gamewave_create_room(
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -73,7 +73,7 @@ create or replace function public.gamewave_join_public_room(p_room_id uuid, p_ro
 returns void
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -109,7 +109,7 @@ create or replace function public.gamewave_create_invite(
 returns text
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -137,7 +137,7 @@ create or replace function public.gamewave_redeem_invite(p_token text)
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -153,6 +153,7 @@ begin
   set uses = uses + 1
   where token_hash=encode(digest(p_token,'sha256'),'hex')
     and revoked_at is null and expires_at > now() and uses < max_uses
+    and not exists (select 1 from public.gamewave_room_members m where m.room_id=gamewave_invites.room_id and m.user_id=v_user_id)
   returning room_id,role into v_room_id,v_role;
   if v_room_id is null then raise exception 'invite_invalid_expired_or_exhausted'; end if;
 
@@ -179,7 +180,7 @@ create or replace function public.gamewave_start_session(p_room_id uuid)
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();

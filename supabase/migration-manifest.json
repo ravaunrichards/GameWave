@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "project": "GameWave",
+  "naming": "NNN_gamewave_descriptive_title.sql",
+  "nativeSupabaseCompatibility": "The clean numbered source files are materialized as <14-digit-version>_<filename>.sql in an isolated Supabase CLI workdir. Do not run Supabase CLI migration commands directly against this source folder.",
+  "historyPolicy": "All 18 applied standalone Supabase migration versions are preserved exactly. The realtime publication migration is recorded as version 20261225055448.",
+  "integrationPolicy": "When integrated into TIKORA, these SQL bodies are appended to TIKORA's single global migration sequence (currently 187-203); never copy the 001-017 filenames into TIKORA's root migration folder.",
+  "entries": [
+    {
+      "sequence": 1,
+      "version": "20261225025537",
+      "file": "001_gamewave_standalone_core.sql",
+      "gitBlobSha1": "c9b00ff40a3641a8a2d669f1c984f387b3fa32cf"
+    },
+    {
+      "sequence": 2,
+      "version": "20261225025539",
+      "file": "002_gamewave_room_operations.sql",
+      "gitBlobSha1": "4d7f1aa5f46b9fbe82dfa1f6d87e5aca989e3a39"
+    },
+    {
+      "sequence": 3,
+      "version": "20261225025541",
+      "file": "003_gamewave_session_lifecycle.sql",
+      "gitBlobSha1": "1aef397d9b7ca787661392751a811ae1ac1786b5"
+    },
+    {
+      "sequence": 4,
+      "version": "20261225025543",
+      "file": "004_gamewave_atomic_state_writes.sql",
+      "gitBlobSha1": "e0a4cda1600dfad0b49dec3c7917567b6dfbcc8d"
+    },
+    {
+      "sequence": 5,
+      "version": "20261225025544",
+      "file": "005_gamewave_room_recovery.sql",
+      "gitBlobSha1": "4800c27178bdb054f8c3975317e7487bbdbc8f61"
+    },
+    {
+      "sequence": 6,
+      "version": "20261225025546",
+      "file": "006_gamewave_leave_membership_guard.sql",
+      "gitBlobSha1": "0b54f608ba7c1c4a9779aa5ba39570e8797a0662"
+    },
+    {
+      "sequence": 7,
+      "version": "20261225025547",
+      "file": "007_gamewave_stale_presence_expiry.sql",
+      "gitBlobSha1": "a4403f1feb55e8fadb94fee7b3f37aa930d27eff"
+    },
+    {
+      "sequence": 8,
+      "version": "20261225025549",
+      "file": "008_gamewave_room_scoped_presence_cleanup.sql",
+      "gitBlobSha1": "fae2c54bef6703b9bf95638f6c18664830cf8753"
+    },
+    {
+      "sequence": 9,
+      "version": "20261225025555",
+      "file": "009_gamewave_authenticated_read_grants.sql",
+      "gitBlobSha1": "33f5f8a5a93d35d61f498ea0b788d0e3fd3d96ff"
+    },
+    {
+      "sequence": 10,
+      "version": "20261225025628",
+      "file": "010_gamewave_rpc_permissions_and_rls_hardening.sql",
+      "gitBlobSha1": "fa9d90b38a7edfceb92926a170c1e35fe887e409"
+    },
+    {
+      "sequence": 11,
+      "version": "20261225025704",
+      "file": "011_gamewave_table_grants_hardening.sql",
+      "gitBlobSha1": "4ef23f6abc97d7c5ed8e487ebefb3ae738ad1170"
+    },
+    {
+      "sequence": 12,
+      "version": "20261225025808",
+      "file": "012_gamewave_private_rpc_implementations.sql",
+      "gitBlobSha1": "3da9bbd67d4ed7477cad8fccec3a8585d441f120"
+    },
+    {
+      "sequence": 13,
+      "version": "20261225030012",
+      "file": "013_gamewave_authoritative_simulation.sql",
+      "gitBlobSha1": "c244430caa451f4dae289ebc18027299e1b5701d"
+    },
+    {
+      "sequence": 14,
+      "version": "20261225030150",
+      "file": "014_gamewave_input_rate_limits.sql",
+      "gitBlobSha1": "8628839323dd33968d16046ae01e679ee1d41295"
+    },
+    {
+      "sequence": 15,
+      "version": "20261225040248",
+      "file": "015_gamewave_broadcast_sessions.sql",
+      "gitBlobSha1": "dfa2da17a85727f25e45d84e567537e4b6bcbdbb"
+    },
+    {
+      "sequence": 16,
+      "version": "20261225043329",
+      "file": "016_gamewave_room_moderation.sql",
+      "gitBlobSha1": "9ffd732a3c1b1e9eccd6d2a384a1736e7b09eb2d"
+    },
+    {
+      "sequence": 17,
+      "version": "20261225044242",
+      "file": "017_gamewave_ban_management.sql",
+      "gitBlobSha1": "196d2d25932d5fdf2f5b1cf717a3212cf651e51b"
+    },
+    {
+      "sequence": 18,
+      "version": "20261225055448",
+      "file": "018_gamewave_realtime_room_events.sql",
+      "gitBlobSha1": "8ad55386f2e44e92a332c1e75c0a705b50655513"
+    }
+  ]
+}

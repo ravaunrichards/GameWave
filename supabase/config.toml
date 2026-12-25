@@ -1,0 +1,12 @@
+project_id = "uqvdyzsyajcctdbnlrny"
+
+# Keep the committed source manifest authoritative, like TIKORA.
+# CLI migration commands must use scripts/materialize-supabase-migrations.mjs.
+[db.migrations]
+enabled = false
+
+[functions.gamewave-state]
+verify_jwt = true
+
+[functions.gamewave-broadcast]
+verify_jwt = true
