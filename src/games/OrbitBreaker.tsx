@@ -141,6 +141,7 @@ export default function OrbitBreaker({
   const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
   const [combo, setCombo] = useState(0);
+  const [paddleX, setPaddleX] = useState(345);
   const [best, setBest] = useState(() => {
     try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
@@ -172,6 +173,7 @@ export default function OrbitBreaker({
     let lastTime = 0;
     let uiFrame = 0;
     let pulseFrames = 0;
+    let shownCombo = state.combo;
     let lastLives = state.lives;
     const keys = new Set<string>();
     const trail: Array<{ x: number; y: number }> = [];
@@ -225,8 +227,8 @@ export default function OrbitBreaker({
           setLives(state.lives);
         }
         if (state.score !== previousScore) setScore(state.score);
-        setCombo(state.combo);
-        setLevel(state.level);
+        if (state.combo !== shownCombo) { shownCombo = state.combo; setCombo(state.combo); }
+        if (state.level !== level) setLevel(state.level);
         if (state.status !== "running") {
           setStatus(state.status);
           saveBest(state.score);
@@ -240,6 +242,7 @@ export default function OrbitBreaker({
       if (pulseFrames > 0) pulseFrames -= 1;
 
       uiFrame += 1;
+      if (uiFrame % 6 === 0) setPaddleX(state.paddleX);
       if (uiFrame % 30 === 0) {
         setScore(state.score);
         setLives(state.lives);
@@ -284,8 +287,9 @@ export default function OrbitBreaker({
         const nextLives = Number(state.lives ?? 3);
         if (nextScore !== scoreDisplayRef.current) { scoreDisplayRef.current = nextScore; setScore(nextScore); }
         if (nextLives !== livesDisplayRef.current) { livesDisplayRef.current = nextLives; setLives(nextLives); }
-        setLevel(Number(state.level ?? 1));
-        setCombo(Number(state.combo ?? 0));
+        if (Number(state.level ?? 1) !== level) setLevel(Number(state.level ?? 1));
+        if (Number(state.combo ?? 0) !== combo) setCombo(Number(state.combo ?? 0));
+        if (Number.isFinite(Number(state.paddleX))) setPaddleX(Number(state.paddleX));
         if (state.status === "won" || state.status === "lost") setStatus(state.status);
         const point = state.ball;
         if (point && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.y))) {
@@ -338,7 +342,7 @@ export default function OrbitBreaker({
   const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
   const finished = multiplayerSessionId ? finishSession : status !== "playing";
 
-  return <div className="neon-game orbit-game orbit-breaker-premium">
+  return <div className="neon-game orbit-game orbit-breaker-premium" data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
       <div className="orbit-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>ORBIT BREAKER</h2><small>LEVEL {level} · NEON BRICK STORM</small></div>
