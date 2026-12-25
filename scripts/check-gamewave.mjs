@@ -24,6 +24,7 @@ const required = [
   "supabase/migrations/20261225000300_gamewave_session_lifecycle.sql",
   "supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql",
   "supabase/migrations/20261225000500_gamewave_room_recovery.sql",
+  "supabase/migrations/20261225000600_gamewave_leave_membership_guard.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -43,6 +44,7 @@ const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
 const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
 const atomicWrites = readFileSync("supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql", "utf8");
 const roomRecovery = readFileSync("supabase/migrations/20261225000500_gamewave_room_recovery.sql", "utf8");
+const leaveGuard = readFileSync("supabase/migrations/20261225000600_gamewave_leave_membership_guard.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
@@ -83,6 +85,9 @@ assert.match(multiplayerUi, /setRoomRole\(role\)/);
 assert.match(multiplayerUi, /Restore the user\x27s active room/);
 assert.match(roomRecovery, /gamewave_get_my_active_room/);
 assert.match(roomRecovery, /last_seen_at desc/);
+assert.match(leaveGuard, /room_membership_required/);
+assert.match(leaveGuard, /if not exists \([\s\S]*gamewave_room_members/);
+assert.match(leaveGuard, /revoke all on function public\\.gamewave_leave_room/);
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
