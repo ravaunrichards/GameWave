@@ -30,3 +30,27 @@ jobs:
       - run: deno test supabase/functions/gamewave-state/simulation.test.ts
       - run: deno check supabase/functions/gamewave-broadcast/index.ts
       - run: deno test supabase/functions/gamewave-broadcast/validation.test.ts
+      - name: Install pinned browser test runner (CI only)
+        run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.1
+      - name: Install Chromium for browser gameplay tests
+        run: npx playwright install --with-deps chromium
+      - name: Start production preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 > "$RUNNER_TEMP/gamewave-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/gamewave-preview.pid"
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/gamewave-preview.log"
+          exit 1
+      - name: Verify Nightshift 3D gameplay in desktop and mobile Chromium
+        run: node scripts/check-nightshift-browser.mjs
+      - name: Launch-test every existing GameWave game in Chromium
+        run: node scripts/check-game-library-browser.mjs
+      - name: Stop production preview server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/gamewave-preview.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/gamewave-preview.pid")" 2>/dev/null || true
+          fi

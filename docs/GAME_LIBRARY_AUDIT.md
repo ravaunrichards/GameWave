@@ -1,0 +1,143 @@
+# GameWave Existing Game Library Audit
+
+**Audit date:** 2026-12-25  
+**Source:** `ravaunrichards/GameWave`, branch `main` at `7fca6a5192b13acd3e034fa691564d77553d7cc9` before this upgrade branch.  
+**Scope:** source-level inventory and launch-path inspection. A source-level implementation check is not a completed hands-on gameplay test.
+
+## Repository and runtime findings
+
+- The current repository contains 96 files across the frontend, legacy game runtimes, Supabase functions/migrations, tests, CI, and documentation.
+- The current library defines 23 game entries: two first-party games and 21 migrated games.
+- The two first-party games are React components that render 2D Canvas gameplay.
+- The 21 migrated games launch individually through `public/legacy/play.html?game={id}`.
+- The migrated games are dispatched to shared JavaScript runtimes: `game-center.js`, `game-center-plus.js`, and `game-center-expansion.js`. `chcn-game-upgrade.js` patches/enhances several shared game modules.
+- Source inspection found Canvas 2D render loops and localStorage save/best-score logic in these legacy runtimes. The checked repository dependency list does not include a dedicated 3D engine, and the existing game components do not use WebGL.
+- The new Nightshift Racing 3D branch adds a native WebGL runtime without adding an external rendering dependency. It retains the existing 2D Nightshift implementation as a selectable fallback.
+- The platform already has independent gaming authentication/configuration, controller support, multiplayer-room infrastructure, LiveKit broadcast integration, Supabase state functions, migrations and authorization tests. Those systems are preserved by this game-specific increment.
+
+## Existing game inventory
+
+Status meanings:
+- **SOURCE PRESENT** — the implementation and launch route exist in source.
+- **3D UPGRADE IN BRANCH** — a new 3D version has been added on this branch; automated and hands-on verification remain separate gates.
+- **NOT VERIFIED END-TO-END** — this audit did not complete a full user gameplay session on every game.
+
+| # | Game | Game ID | Existing engine / entry | Current audit status |
+|---:|---|---|---|---|
+| 1 | Neon Drift | `neon-drift` | React + Canvas 2D | SOURCE PRESENT; gameplay verification not completed in this audit |
+| 2 | Orbit Breaker | `orbit-breaker` | React + Canvas 2D | SOURCE PRESENT; gameplay verification not completed in this audit |
+| 3 | Memory Match | `migrated-memory` | `game-center.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 4 | Mines | `migrated-mines` | `game-center.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 5 | Number Merge | `migrated-merge` | `game-center.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 6 | Snake | `migrated-snake` | `game-center.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 7 | Simon Says | `migrated-simon` | `game-center.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 8 | Math Challenge | `migrated-math` | `game-center.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+| 9 | Word Scramble | `migrated-scramble` | `game-center.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+| 10 | Capital Cities | `migrated-capitals` | `game-center.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+| 11 | Typing Test | `migrated-typing` | `game-center.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+| 12 | Lane Runner | `migrated-runner` | `game-center-plus.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 13 | Star Catch | `migrated-catch` | `game-center-plus.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 14 | Street Pursuit | `migrated-pursuit` | `game-center-expansion.js` + upgrade patches / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 15 | Nightshift Racing | `migrated-nightshift` | `game-center-expansion.js` + upgrade patches / Canvas 2D | SOURCE PRESENT; 3D UPGRADE IN BRANCH; original remains selectable |
+| 16 | Velocity Moto | `migrated-moto` | `game-center-expansion.js` + upgrade patches / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 17 | Garden Guardians | `migrated-garden` | `game-center-expansion.js` + upgrade patches / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 18 | Battle Forge | `migrated-forge` | `game-center-expansion.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 19 | World Strikers | `migrated-strikers` | `game-center-expansion.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 20 | Skybound Adventure | `migrated-skybound` | `game-center-expansion.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 21 | Void Frontier | `migrated-void` | `game-center-expansion.js` / Canvas 2D | SOURCE PRESENT; not verified end-to-end |
+| 22 | Grandmaster Canvas | `migrated-chess` | `game-center-expansion.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+| 23 | Card Arena | `migrated-cards` | `game-center-expansion.js` / DOM + Canvas shared runtime | SOURCE PRESENT; not verified end-to-end |
+
+## Progression preservation issue found and corrected on this branch
+
+Before this branch, `src/App.tsx` performed a one-time localStorage cleanup that deleted old game-save keys, best-score keys, recent-game history and favourites. The cleanup is removed on this branch. The original legacy engine files and their save-key readers/writers remain intact. The legacy README now requires non-destructive, versioned migration and rollback-safe retention of original records. The Garden Guardians resume path also previously deleted its saved checkpoint immediately after loading it; that startup deletion is removed, while the intentional clear on a completed 20-wave victory remains.
+
+No user-specific records were copied to the repository or development tooling. No live database data was modified by this code change.
+
+## Nightshift Racing work in this branch
+
+- Adds a native WebGL scene with a 3D circuit, track boundaries, curbs, scenery geometry, lighting, a chase camera, player vehicle geometry and AI rival cars.
+- Adds a deterministic gameplay simulation for throttle, braking, steering/lateral movement, off-track loss of grip, collisions, rival movement, lap completion, position and best-lap timing.
+- Adds keyboard, touchscreen and browser Gamepad API controls.
+- Adds pause, resume, restart, race completion, graphics quality (low/high), steering sensitivity, and local best-lap persistence.
+- Adds a fallback control back to the pre-existing 2D Nightshift game. The existing game ID remains unchanged.
+- Adds automated simulation checks for acceleration, braking, steering, off-track penalty, AI movement, lap timing and race completion.
+
+## Verification still required before publication
+
+- CI typecheck and production build on this branch.
+- CI GameWave contract and deterministic simulation checks.
+- Browser end-to-end playthrough in desktop and mobile viewports.
+- Actual physical gamepad testing across supported browser/device combinations.
+- WebGL context-loss, low-memory and long-session stability tests.
+- Visual review of the 3D scene on real mobile and desktop hardware.
+- Per-game hands-on regression of all 23 entries before marking them production-ready.
+- Full review of the remaining racing and non-racing reference catalogue.
+
+
+## Source-level gameplay mechanisms observed
+
+These are findings from reading the implementations, not a substitute for interactive QA. Where the shared source uses Canvas 2D, this table records the mechanism that exists in code; it does not imply modern 3D visuals or commercial-grade completeness.
+
+| Game | Source-level mechanics observed |
+|---|---|
+| Neon Drift | Canvas 2D survival dodger with deterministic time-based movement and obstacle spawning, difficulty-scaled traffic speeds, three presets, survival scoring, collision elimination, persistent best score, keyboard/touch/controller input, pause/resume/restart, and shared server-authoritative multiplayer state. |
+| Orbit Breaker | Canvas 2D brick-breaker with 50-brick levels, durable bricks on later levels, circle/rectangle collision handling, side/top wall rebounds, hit-position paddle angle, lives/respawn, combo scoring, best-score persistence and level progression; keyboard/touch/controller inputs; the same simulation core is used by server-authoritative multiplayer state. |
+| Memory Match | Randomized emoji-pair deck; selectable 6/8/12 pair sizes by difficulty; open/matched card state, turn count, matching lock and win detection. |
+| Mines | 8×8/10 mines (beginner), 9×9/12 mines (intermediate) and 12×12/30 mines (advanced); neighbour-count grid, safe-first-click placement, recursive empty-cell reveal, flag mode and win/loss state. |
+| Number Merge | 4×4/5×5 tile grid by difficulty; 2/4 tile seeding, directional line compaction and merges, score accumulation, 2048 win state and full-board completion logic. |
+| Snake | Grid-based snake, interval movement, food generation, growth, self-collision, selectable edge wrap/wall behavior, pause and directional touch buttons. |
+| Simon Says | Four-colour sequence, timed light/sound playback, player sequence validation, increasing rounds, difficulty-dependent playback gap and best-round state. |
+| Math Challenge | Generated arithmetic questions, multiple-choice answers, score and a 60-second countdown with final result state. |
+| Word Scramble | Selected word and shuffled letters, typed answer validation, skip action, progressive initial-letter reveal and solved counter. |
+| Capital Cities | Randomized country/capital questions, multiple-choice options, answer feedback and score counter. |
+| Typing Test | Difficulty-selected text passages, input capture, elapsed time, words-per-minute and character accuracy calculation. |
+| Lane Runner | Canvas 2D continuous loop, left/right player movement, falling obstacle spawn, pass scoring and collision/game-over logic; keyboard and pointer controls with pause/restart. |
+| Star Catch | Canvas 2D continuous loop, horizontal basket movement, falling collectibles and bombs, catch/miss logic, score and game-over state. |
+| Street Pursuit | Shared road-racer engine configured with traffic, rivals, time/life state, nitro and an active police pursuit system; the enhancement layer adds vehicle/track/mission selection and progression options. |
+| Nightshift Racing | Shared road-racer circuit/traffic/rival/nitro loop; the branch adds a separate WebGL 3D three-lap edition with AI rivals and leaves the original Canvas 2D game reachable. |
+| Velocity Moto | Shared road-racer engine with motorcycle-specific dimensions/vehicle configuration, traffic, rivals and nitro; original implementation is Canvas 2D. |
+| Garden Guardians | Lane-based tower defence with plant placement/upgrades, energy, multiple enemy types, wave progression, periodic boss waves, 20-wave victory and a local checkpoint. Its resume-time checkpoint deletion was removed on this branch; the intentional victory cleanup remains. |
+| Battle Forge | 2D player-versus-CPU fighter; health, facing, movement, jump/air state, punch/kick attacks, cooldowns, hit detection, blocking, combo and multi-round win state. |
+| World Strikers | Top-down football/arcade sports implementation with two teams, player movement, ball velocity, goals, shots and CPU opponent behavior. |
+| Skybound Adventure | 2D platformer with level geometry, horizontal movement, gravity, jump action, collision resolution and level progression. |
+| Void Frontier | 2D sci-fi arena shooter with player movement, aimed firing/projectiles, enemy waves, hit/damage and survival scoring/progression. |
+| Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
+| Card Arena | Turn-based card duel against an adaptive CPU; card/effect comparison, element matchup, opponent-pick adaptation based on player history, health and win/loss resolution. |
+
+## What remains unverified for every entry
+
+## Automated launch smoke test (completed 2026-12-25)
+
+The latest GameWave CI run [51788570537](https://github.com/ravaunrichards/GameWave/actions/runs/51788570537) passed the Playwright Chromium launch sweep for all 23 existing entries:
+- All 21 migrated legacy game IDs opened through the real `public/legacy/play.html?game=...` player route.
+- Every legacy route rendered a game title, populated player interface and at least one canvas or interactive input surface, with no uncaught browser page errors.
+- Neon Drift and Orbit Breaker both launched through the normal GameWave library/launcher and created non-zero Canvas 2D drawing surfaces.
+- Nightshift Racing 3D passed a separate desktop/mobile Chromium gameplay test: WebGL context and drawing buffer initialized, keyboard throttle accelerated the car, pause/resume worked, classic 2D fallback and return to 3D worked, and emulated mobile touch throttle accelerated the car.
+
+## What remains unverified for every entry
+
+The browser checks prove launch and rendering smoke only. They do not prove every control combination works, every puzzle or match can be completed, every save restores correctly across a fresh session, long-session stability, actual hardware gamepad behavior, or every viewport/device combination. All 23 entries therefore remain **LAUNCH SMOKE PASSED / FULL GAMEPLAY QA NOT COMPLETE**; source inspection or launch success alone does not promote a game to APPROVED or PUBLISHED.
+
+## Orbit Breaker upgrade (branch increment)
+
+- Adds a shared deterministic simulation core used by the standalone Canvas game and the Supabase authoritative multiplayer simulation.
+- Fixes edge and collision behavior with ball-radius side/top wall clamping, swept paddle-crossing detection, hit-position paddle angle and circle-to-rectangle brick collision response.
+- Adds durable bricks in higher levels, point values by row, combo multiplier, score preservation and a Next Level progression loop.
+- Keeps the existing `gamewave.orbitbreaker.best` local best-score key and improves persistence by recording a new best immediately when it is earned.
+- Adds pause/resume, restart, touch input, configured keyboard and controller inputs, gamepad rumble, responsive score/level/combo HUD and hit feedback.
+- Browser CI now checks paddle movement, pause/resume and touch controls, alongside deterministic simulation and server-side collision/life tests.
+- Does not claim online matchmaking or cross-device cloud progression for Orbit Breaker; it reuses the existing host-managed multiplayer game-state path.
+
+
+## Neon Drift upgrade (branch increment)
+
+- Adds a shared deterministic simulation core used by local browser play and the Supabase server-authoritative game-state function.
+- Normalizes movement and scoring to elapsed time rather than render-frame count.
+- Uses server timestamps to calculate bounded simulation elapsed time, preventing multiple multiplayer players' input events from multiplying the world speed.
+- Generates repeatable obstacles from a deterministic sequence and elapsed-time spawn schedule; supports Rookie, Standard and Expert obstacle-speed presets.
+- Preserves per-player alive state and scores in multiplayer; eliminated players cannot continue submitting gameplay input while other players remain active.
+- Refreshes the 2D scene into a neon city circuit with perspective track lines, city skyline, glowing traffic hazards, ship outline and survival HUD.
+- Adds pause/resume, automatic pause on window blur, restart, saved difficulty preference, responsive touch controls, configured keyboard/gamepad input and rumble on collision.
+- Retains the existing `gamewave.neondrift.best` local best-score key.
+- Adds deterministic simulation tests and Chromium checks for keyboard movement, touch movement, pause/resume and difficulty selection.
