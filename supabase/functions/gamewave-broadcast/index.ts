@@ -233,8 +233,12 @@ Deno.serve(async request => {
       const host = livekitUrl.replace(/^wss:/i, "https:");
       const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
       await livekit.room.deleteRoom("gamewave-" + body.roomId);
-    } catch {
-      return response({ error: "livekit_room_end_failed" }, 502);
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
+      // A prepared authorization may be ended before the host ever creates a LiveKit room.
+      if (!message.includes("not found") && !message.includes("not_found")) {
+        return response({ error: "livekit_room_end_failed" }, 502);
+      }
     }
   }
 
