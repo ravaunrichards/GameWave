@@ -75,6 +75,7 @@ const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/
 const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadcast_sessions.sql", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
+const controllerSettings = readFileSync("src/components/ControllerSettings.tsx", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
 const sessionSync = readFileSync("src/hooks/useGameWaveSessionSync.ts", "utf8");
@@ -316,3 +317,9 @@ assert.match(supabaseAdapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
 assert.match(supabaseAdapter, /bindTikoraSupabaseClient/);
 assert.match(supabaseAdapter, /gameWaveMode !== "tikora"/);
 assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getGameWaveSupabase/);
+
+assert.match(controller, /leftButtonIndex/);
+assert.match(controller, /rightButtonIndex/);
+assert.match(controller, /selectedGamepadIndex/);
+assert.match(controllerSettings, /Press a button/);
+assert.match(controllerSettings, /Selected controller/);
