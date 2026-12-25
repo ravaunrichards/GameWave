@@ -3,8 +3,8 @@
   "project": "GameWave",
   "naming": "NNN_gamewave_descriptive_title.sql",
   "nativeSupabaseCompatibility": "The clean numbered source files are materialized as <14-digit-version>_<filename>.sql in an isolated Supabase CLI workdir. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "All 16 previously applied standalone Supabase migration versions are preserved exactly. Renaming source files never rewrites remote schema_migrations history.",
-  "integrationPolicy": "When integrated into TIKORA, these SQL bodies are appended to TIKORA's single global migration sequence (currently 187-202); never copy the 001-016 filenames into TIKORA's root migration folder.",
+  "historyPolicy": "All 17 previously applied standalone Supabase migration versions are preserved exactly. Renaming source files never rewrites remote schema_migrations history.",
+  "integrationPolicy": "When integrated into TIKORA, these SQL bodies are appended to TIKORA's single global migration sequence (currently 187-203); never copy the 001-017 filenames into TIKORA's root migration folder.",
   "entries": [
     {
       "sequence": 1,
@@ -101,6 +101,12 @@
       "version": "20261225043329",
       "file": "016_gamewave_room_moderation.sql",
       "gitBlobSha1": "9ffd732a3c1b1e9eccd6d2a384a1736e7b09eb2d"
+    },
+    {
+      "sequence": 17,
+      "version": "20261225044242",
+      "file": "017_gamewave_ban_management.sql",
+      "gitBlobSha1": "196d2d25932d5fdf2f5b1cf717a3212cf651e51b"
     }
   ]
 }
