@@ -10,6 +10,7 @@ import {
   redeemRoomInvite,
   startRoomSession,
   setSessionStatus,
+  updateRoomPresence,
   leaveRoom,
   type GameWaveRpcClient,
   type GameWaveRoomVisibility
@@ -100,6 +101,8 @@ export default function MultiplayerHub() {
     const channel = gameWaveSupabase.channel(`gamewave-room:${createdRoomId}`, {
       config: { presence: { key: session.user.id } }
     });
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let disposed = false;
     channel.on("presence", { event: "sync" }, () => {
       const state = channel.presenceState<{ user_id: string; label: string; role: string }>();
       setRoomPresence(Object.values(state).flat());
@@ -111,9 +114,27 @@ export default function MultiplayerHub() {
           label: `Player ${session.user.id.slice(0, 6)}`,
           role: roomRole
         });
+        if (disposed) return;
+        void updateRoomPresence(rpcClient(), createdRoomId, "connected").catch(error => {
+          setMessage(error instanceof Error ? error.message : "Could not update room presence.");
+        });
+        if (!heartbeat) {
+          heartbeat = setInterval(() => {
+            void updateRoomPresence(rpcClient(), createdRoomId, "connected").catch(() => {
+              // Realtime presence remains the immediate roster; the next heartbeat retries persistence.
+            });
+          }, 30_000);
+        }
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        if (heartbeat) clearInterval(heartbeat);
+        heartbeat = undefined;
+        void updateRoomPresence(rpcClient(), createdRoomId, "reconnecting").catch(() => undefined);
       }
     });
     return () => {
+      disposed = true;
+      if (heartbeat) clearInterval(heartbeat);
+      void updateRoomPresence(rpcClient(), createdRoomId, "disconnected").catch(() => undefined);
       void gameWaveSupabase?.removeChannel(channel);
     };
   }, [createdRoomId, roomRole, session]);
