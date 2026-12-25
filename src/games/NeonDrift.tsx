@@ -169,7 +169,7 @@ export default function NeonDrift({
   const touchDirection = useRef(0);
   const localStateRef = useRef<NeonDriftState>(createNeonDriftState());
   const pausedRef = useRef(false);
-  const bestRef = useRef(0);
+  const bestRef = useRef(best);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => {
     try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
@@ -186,7 +186,6 @@ export default function NeonDrift({
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
-  useEffect(() => { bestRef.current = best; }, [best]);
   useEffect(() => { pausedRef.current = paused; }, [paused]);
 
   useEffect(() => {
@@ -253,9 +252,6 @@ export default function NeonDrift({
           setScore(currentScore);
         }
         saveBest(currentScore);
-        if (player && player.x !== playerX) {
-          // Player position state is sampled below to avoid a React update on every frame.
-        }
         if (player?.alive === false || state.status === "finished") {
           playGamepadRumble(profile.vibrationEnabled, 180, 0.65, profile.selectedGamepadIndex);
           setGameOver(true);
@@ -364,7 +360,7 @@ export default function NeonDrift({
       <canvas ref={canvasRef} className="neon-canvas neon-drift-canvas" aria-label="Neon Drift. Dodge incoming traffic using configured keyboard controls, touchscreen buttons or a connected gamepad."/>
       <div className="neon-stage-hud">
         <span><small>BEST</small><b>{best.toString().padStart(5, "0")}</b></span>
-        <span><small>DIFFICULTY</small><b>{difficulty.toUpperCase()}</b></span>
+        <span><small>DIFFICULTY</small><b>{multiplayerSessionId ? "SERVER" : difficulty.toUpperCase()}</b></span>
         <span><small>MODE</small><b>{multiplayerSessionId ? "ONLINE" : "SOLO"}</b></span>
       </div>
       {!multiplayerSessionId && paused && !finished && <div className="game-over neon-overlay">
