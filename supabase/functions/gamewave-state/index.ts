@@ -97,9 +97,9 @@ Deno.serve(async request => {
   if (!Number.isSafeInteger(sequence) || (sequence ?? 0) < 1) return response({ error: "invalid_sequence" }, 400);
   if (state === null || typeof state !== "object" || Array.isArray(state)) return response({ error: "invalid_state" }, 400);
 
-  let serialized: string;
+  let serialized: string | undefined;
   try { serialized = JSON.stringify(state); } catch { return response({ error: "invalid_state" }, 400); }
-  if (serialized.length > 16000) return response({ error: "state_too_large" }, 413);
+  if (!serialized || serialized.length > 16000) return response({ error: "state_too_large" }, 413);
 
   const { data: latest, error: latestError } = await service
     .from("gamewave_state_snapshots")
