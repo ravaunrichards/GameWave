@@ -27,7 +27,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 - Supabase security, performance and health advisor checks report complete with no findings.
 - supabase/tests/gamewave_phase4_integration.sql passed against the dedicated database in a rollback transaction. Coverage includes room capacity, one-use invites, host authorization, active-room recovery, presence heartbeat/stale expiry, pause/resume, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization and host close/session abort.
 - Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
-- CI run #51717034407 passed on exact PR head f80b84334a3b151b1e7e502c5a37c25e6d5a3d25: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests. This run predates the current placeholder-env and compositor commits; the new head must pass CI before those changes are marked verified.
+- CI run #51717595355 passed on exact implementation head 866e8dcf3d8e49ed3cf3d40b58b2d36264192c75: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests. The run includes the placeholder-only environment template, composed program stage, recording-stream integration, and source-loss cleanup. The checklist-only update after this run still requires its own CI confirmation.
 - PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
 
 ## Phase 4 remaining completion gates
