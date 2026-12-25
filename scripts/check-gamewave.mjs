@@ -42,6 +42,7 @@ const required = [
   "supabase/functions/gamewave-broadcast/validation.test.ts",
   "supabase/migrations/015_gamewave_broadcast_sessions.sql",
   "supabase/migrations/016_gamewave_room_moderation.sql",
+  "supabase/migrations/017_gamewave_ban_management.sql",
   "supabase/tests/gamewave_phase7_moderation.sql",
   "supabase/migrations/001_gamewave_standalone_core.sql",
   "supabase/migrations/002_gamewave_room_operations.sql",
