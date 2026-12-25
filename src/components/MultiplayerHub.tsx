@@ -67,9 +67,10 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
 
   // Restore the user's active room and host/session controls after a reload or reconnect.
   useEffect(() => {
-    if (!gameWaveSupabase || !session) return;
+    const backend = gameWaveSupabase;
+    if (!backend || !session) return;
     let active = true;
-    void gameWaveSupabase.rpc("gamewave_get_my_active_room").then(async ({ data, error }) => {
+    void backend.rpc("gamewave_get_my_active_room").then(async ({ data, error }) => {
       if (!active) return;
       if (error) {
         setMessage(error.message);
@@ -83,7 +84,7 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
         session_status?: "created" | "running" | "paused" | "finished" | "aborted" | null;
       };
       if (!restored.room_id || !restored.role) return;
-      const { data: restoredRoom } = await gameWaveSupabase.from("gamewave_rooms").select("game_key").eq("id", restored.room_id).maybeSingle();
+      const { data: restoredRoom } = await backend.from("gamewave_rooms").select("game_key").eq("id", restored.room_id).maybeSingle();
       setRoomGameKey(restoredRoom?.game_key === "orbit-breaker" ? "orbit-breaker" : "neon-drift");
       setCreatedRoomId(restored.room_id);
       setRoomRole(restored.role);
