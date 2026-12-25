@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Camera, Gamepad2, MessageSquare, MonitorPlay, RotateCcw, Save, Users } from "lucide-react";
+import { publishLayoutProfile } from "../lib/layout-profile";
 
 type Tile = "game" | "camera" | "chat" | "players";
 type Profile = { name: string; preset: string; tiles: Tile[]; hidden: Tile[] };
@@ -40,7 +41,9 @@ export default function LayoutStudio() {
   const visible = useMemo(() => profile.tiles.filter(tile => !profile.hidden.includes(tile)), [profile]);
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(profiles)); } catch { /* storage may be disabled */ }
-  }, [profiles]);
+    const activeProfile = profiles[Math.min(active, profiles.length - 1)] ?? defaults[0];
+    publishLayoutProfile(activeProfile);
+  }, [profiles, active]);
 
   function patch(next: Partial<Profile>) {
     setProfiles(current => current.map((item, index) => index === active ? { ...item, ...next } : item));
