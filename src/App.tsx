@@ -22,7 +22,7 @@ const games = [
   { id: "orbit-breaker", name: "Orbit Breaker", genre: "Arcade action", mode: "Solo", color: "blue", description: "Clear the field, chain your hits, and beat your best score." },
 ];
 
-export default function App() {
+export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [tab, setTab] = useState<Tab>("overview");
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
@@ -81,7 +81,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Zap size={22} fill="currentColor" /></div><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
-      <div className="workspace-label">WORKSPACE</div>
+      <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
       <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div><div className="profile"><div className="avatar">GW</div><div><b>Player One</b><small>Standalone profile</small></div><Settings2 size={17}/></div></div>
     </aside>
