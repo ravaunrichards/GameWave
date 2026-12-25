@@ -20,6 +20,7 @@ const required = [
   "supabase/functions/gamewave-state/simulation.ts",
   "supabase/functions/gamewave-state/simulation.test.ts",
   "supabase/tests/gamewave_phase4_integration.sql",
+  "supabase/tests/gamewave_broadcast_authorization.sql",
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
@@ -84,6 +85,7 @@ const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "u
 const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
 const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
 const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integration.sql", "utf8");
+const broadcastDatabaseTest = readFileSync("supabase/tests/gamewave_broadcast_authorization.sql", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
@@ -244,6 +246,9 @@ assert.match(broadcastMigration, /enable row level security/);
 assert.match(broadcastMigration, /revoke all on table public\\.gamewave_broadcast_sessions from public, anon, authenticated/);
 assert.match(broadcastMigration, /to service_role/);
 assert.match(broadcastMigration, /where status = 'prepared'/);
+assert.match(broadcastDatabaseTest, /broadcast_sessions_rls_not_enabled/);
+assert.match(broadcastDatabaseTest, /broadcast_sessions_client_privileges_exposed/);
+assert.match(broadcastDatabaseTest, /broadcast_sessions_service_role_privileges_missing/);
 assert.match(supabaseConfig, /\\[functions\\.gamewave-broadcast\\]\\nverify_jwt = true/);
 
 assert.match(programStage, /screen\?\.getAudioTracks\(\)/);
