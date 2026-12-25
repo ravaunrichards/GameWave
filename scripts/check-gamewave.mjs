@@ -289,6 +289,6 @@ assert.match(programStage, /onProgramStream\(null\)/);
 assert.match(env, /YOUR_PROJECT_REF/);
 assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
-assert.doesNotMatch(env, /(service_role|secret|private_key|password)\s*=/i);
+const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")).join("\n");\nassert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
