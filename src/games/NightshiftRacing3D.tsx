@@ -43,9 +43,7 @@ const TAU = Math.PI * 2;
 const START_ANGLE = -Math.PI / 2;
 const SKY: [number, number, number] = [0.40, 0.56, 0.68];
 const GREEN: [number, number, number] = [0.10, 0.23, 0.16];
-const GRASS: [number, number, number] = [0.12, 0.31, 0.19];
 const ROAD: [number, number, number] = [0.105, 0.12, 0.135];
-const RED: [number, number, number] = [0.72, 0.12, 0.13];
 
 function clamp(value: number, min: number, max: number) { return Math.max(min, Math.min(max, value)); }
 function identity(): Float32Array {
