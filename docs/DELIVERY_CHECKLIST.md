@@ -8,10 +8,10 @@ This checklist is the source of truth for the independent GameWave repository. A
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift playable prototype committed; other game runtimes and QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — schema, RLS, host/player/spectator roles, public join, hashed invites and room/session RPCs committed; backend deployment and realtime state sync pending |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated UI, Supabase auth client, room create/join/invite RPC integration and Realtime subscriptions implemented; migrations still require deployment and live policy/RPC tests |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
 | 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
-| 7 | Backend, persistence, authentication, APIs, moderation | NOT STARTED |
+| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — Supabase browser auth and trusted database RPC boundary wired; apply migrations to the dedicated GameWave project, configure public client values, and verify authorization before production |
 | 8 | Native platform adapters and device integrations | NOT STARTED |
 | 9 | Security, accessibility, performance, observability | NOT STARTED |
 | 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
@@ -35,8 +35,8 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 - Playable first-party games with input integration and tests.
 - Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.
-- Apply the dedicated GameWave Supabase migrations in a separate backend project and run policy/RPC integration tests before enabling room creation.
-- Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
+- Apply the dedicated GameWave Supabase migrations in the dedicated GameWave Supabase project (or approved TIKORA shared project for embedded mode), then run policy/RPC integration tests before enabling room creation.
+- Validate authenticated multiplayer RPCs for host/player/spectator membership, invite redemption, room capacity, session lifecycle, presence, and reconnect. Game state synchronization remains outstanding.
 - Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
 - Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
 - Persistent user settings, room/session recovery, and layout editor.
