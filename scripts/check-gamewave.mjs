@@ -23,6 +23,7 @@ const required = [
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
+  "src/components/BroadcastRecorder.tsx",
   "supabase/migrations/20261225025537_gamewave_standalone_core.sql",
   "supabase/migrations/20261225025539_gamewave_room_operations.sql",
   "supabase/migrations/20261225025541_gamewave_session_lifecycle.sql",
@@ -48,6 +49,7 @@ const app = readFileSync("src/App.tsx", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
+const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
@@ -183,6 +185,14 @@ assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
 assert.match(capture, /getDisplayMedia/);
 assert.match(capture, /getUserMedia/);
+assert.match(app, /<BroadcastRecorder screen=\{screen\?\.stream/);
+assert.match(recorder, /new MediaRecorder/);
+assert.match(recorder, /aria-live="polite"/);
+assert.match(recorder, /URL\.createObjectURL/);
+assert.match(recorder, /URL\.revokeObjectURL/);
+assert.match(recorder, /selectedVideo/);
+assert.match(recorder, /audioTracks/);
+assert.match(recorder, /not a livestream/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
 assert.doesNotMatch(env, /(service_role|secret|private_key|password)\s*=/i);
 
