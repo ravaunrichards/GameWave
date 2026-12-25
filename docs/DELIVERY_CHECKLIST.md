@@ -22,7 +22,7 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 
 | Phase | Scope | Current status | Evidence / remaining completion gates |
 |---|---|---|---|
-| 0 | Repository foundation, safe configuration and database architecture | **IMPLEMENTED; integration verification pending** | Standalone repo, lockfile, CI, migration manifest/materializer and server-only credential design exist. The standalone Supabase database has 17 migrations. TIKORA has Academy at global migration 187; GameWave must map to 188–204 and TIKORA Admin controls to 205. Do not recreate the repo, rewrite standalone applied versions or apply TIKORA migrations until current-head disposable CI passes. |
+| 0 | Repository foundation, safe configuration and database architecture | **IMPLEMENTED; integration verification pending** | Standalone repo, lockfile, CI, migration manifest/materializer and server-only credential design exist. The standalone Supabase database has 18 migrations, verified live in project `uqvdyzsyajcctdbnlrny`. All 18 source migration records are present. TIKORA has Academy global migrations 187–189; GameWave maps to global migrations 190–207 (18 modules), and TIKORA Admin controls map to 208. Do not recreate the repo, rewrite standalone applied versions or apply TIKORA migrations until current-head disposable CI passes. |
 | 1 | Workspace, navigation and responsive UI | **IMPLEMENTED; accessibility/device QA pending** | Standalone GameWave workspace and embedded TIKORA route exist. TIKORA navigation uses the premium 3D GameWave icon. Latest TIKORA browser smoke passed on the preceding head after duplicate icon keys were removed; rerun on the newest exact PR head remains required. |
 | 2 | Integrated game library and playable runtimes | **PARTIAL** | Neon Drift and Orbit Breaker are playable prototypes. Broader library/catalogue, game lifecycle QA, balancing and external game capture across device types remain incomplete. |
 | 3 | Universal controller system | **IMPLEMENTED IN WEB SOURCE; physical-device QA pending** | Gamepad discovery, controller profiles, keyboard/button remapping, axis/deadzone/inversion, touch controls and best-effort vibration exist. Per-guest controller assignment/locking and a real Bluetooth/USB/console/mobile device matrix are not yet verified. |
@@ -38,20 +38,20 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 
 ### Standalone GameWave
 - Repository: https://github.com/ravaunrichards/GameWave
-- Standalone PR #1: https://github.com/ravaunrichards/GameWave/pull/1 (open, draft).
+- Standalone PR #1: https://github.com/ravaunrichards/GameWave/pull/1 (merged 2026-12-25).
 - Standalone Supabase project: `uqvdyzsyajcctdbnlrny`.
-- The live standalone project records all 17 module migrations.
+- The live standalone project records all 18 module migrations, including Realtime room events.
 - `gamewave-state` is ACTIVE v6 with JWT verification enabled.
 - `gamewave-broadcast` is ACTIVE v2 with JWT verification enabled.
-- The exact standalone implementation head previously checked, `e81326c4070b2905789af1034b141892013c98f0`, passed PR CI run `51727164528`. That proves the automated code pipeline for that head, not physical-device or production functionality.
+- The merged standalone main head is `1e81cbe2d1a68e231165e8a55e0b4aba44c2564e`; GameWave CI run `51735822428` passed. This proves the automated code pipeline, not physical-device or production functionality.
 
 ### TIKORA integration
 - TIKORA PR #534: https://github.com/ravaunrichards/Tikora/pull/534 (open, draft, unmerged).
 - Integrated mode uses TIKORA's existing Supabase Auth singleton and existing LiveKit room/project; no second production LiveKit project is intended.
-- TIKORA's live database contains 187 migrations, with Academy at global sequence 187 and native version `20261225051318`. No GameWave schema/function has been applied to TIKORA production.
-- Correct integrated mapping: GameWave standalone module sources 001–017 → TIKORA global migrations **188–204**; TIKORA GameWave Admin Centre controls → migration **205**.
-- The latest integration PR head has the migration delimiter fix and updated migration-manifest blob hash. Its corrected-head CI must pass before migration validation is marked complete.
-- The previous disposable migration test did apply migrations through 205 but failed on the malformed DO delimiter in 205. That syntax has been corrected; the failed run must not be reported as a passing migration test.
+- TIKORA's live database currently records 189 migrations, with Academy at global sequences 187–189 (latest native version `20261225053356`). GameWave migrations 190–208 and its Edge Functions are not yet applied/deployed to TIKORA production.
+- Correct integrated mapping: GameWave standalone module sources 001–018 → TIKORA global migrations **190–207**; TIKORA GameWave Admin Centre controls → migration **208**.
+- TIKORA PR #534 is open, draft and mergeable. Its latest head is `a59d0224a41c258ca712b0dc71f3c365604ca7a6`. The previous CI run exposed a manifest hash mismatch in the renamed Admin migration; the native version comment and manifest hash have been corrected, and a fresh CI cycle is queued. Do not mark integration migration validation complete until that current-head CI passes.
+- The corrected Academy-first migration sequence is 001–208, with all 208 manifest entries sequential. The current-head disposable migration test must confirm the complete sequence before release.
 - TIKORA PR #533: https://github.com/ravaunrichards/Tikora/pull/533 (separate open draft Android/native workstream). Its documented Android capture remains video-only.
 
 ## Release rules
