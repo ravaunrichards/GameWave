@@ -72,7 +72,20 @@ try {
       try {
         await board.waitFor({ state: "visible", timeout: 8000 });
       } catch (error) {
-        console.log(JSON.stringify({ id, chessStartupPanel: await page.locator("#gcPanel").innerText().catch(() => "<panel unavailable>") }));
+        const chessDom = await page.evaluate(() => {
+          const board = document.querySelector("#chBoard");
+          const root = document.querySelector("#gcxDom");
+          const rect = board?.getBoundingClientRect();
+          return {
+            boardCount: document.querySelectorAll("#chBoard").length,
+            boardHtml: board?.outerHTML.slice(0, 550) ?? null,
+            boardDisplay: board ? getComputedStyle(board).display : null,
+            boardVisibility: board ? getComputedStyle(board).visibility : null,
+            boardRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+            rootHtml: root?.innerHTML.slice(0, 900) ?? null
+          };
+        });
+        console.log(JSON.stringify({ id, chessStartupPanel: await page.locator("#gcPanel").innerText().catch(() => "<panel unavailable>"), chessDom }));
         throw error;
       }
       await page.locator("#chMode").click();
