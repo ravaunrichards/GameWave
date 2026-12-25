@@ -1,4 +1,4 @@
-import { gameWaveAnonKey, gameWaveSupabase, gameWaveSupabaseUrl } from "./supabase";
+import { gameWaveAnonKey, getGameWaveSupabase, gameWaveSupabaseUrl } from "./supabase";
 
 export interface GameWaveStateSnapshot<T = Record<string, unknown>> {
   sequence: number;
@@ -7,6 +7,7 @@ export interface GameWaveStateSnapshot<T = Record<string, unknown>> {
 }
 
 async function authorizedRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const gameWaveSupabase = getGameWaveSupabase();
   if (!gameWaveSupabase || !gameWaveSupabaseUrl || !gameWaveAnonKey) {
     throw new Error("GameWave backend is not configured.");
   }
