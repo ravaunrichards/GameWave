@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Copy, DoorOpen, LogOut, Mail, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { Ban, Copy, DoorOpen, Flag, LogOut, Mail, RefreshCw, ShieldCheck, UserX, Users } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 import { gameWaveSupabase } from "../lib/supabase";
@@ -28,6 +28,16 @@ type PublicRoom = {
 
 const rpcClient = () => gameWaveSupabase as unknown as GameWaveRpcClient;
 
+type RoomReport = {
+  id: string;
+  reporter_user_id: string;
+  reported_user_id: string | null;
+  category: string;
+  details: string;
+  status: "open" | "reviewing" | "resolved" | "dismissed";
+  created_at: string;
+};
+
 export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void; onBroadcastRoomChange?: (roomId: string | null, isHost: boolean) => void }) {
   const { session, loading, configured } = useGameWaveAuth();
   const [email, setEmail] = useState("");
@@ -43,6 +53,11 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
   const [activeSessionId, setActiveSessionId] = useState("");
   const [sessionStatus, setSessionStatusState] = useState<"running" | "paused" | "finished" | "aborted" | "">("");
   const [roomPresence, setRoomPresence] = useState<{ user_id: string; label: string; role: string }[]>([]);
+  const [reportTargetUserId, setReportTargetUserId] = useState("");
+  const [reportCategory, setReportCategory] = useState("disruptive_behavior");
+  const [reportDetails, setReportDetails] = useState("");
+  const [roomReports, setRoomReports] = useState<RoomReport[]>([]);
+  const [reportsVisible, setReportsVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const sessionSync = useGameWaveSessionSync(activeSessionId || null, Boolean(activeSessionId), roomRole !== "spectator");
 
@@ -296,6 +311,101 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
     }
   }
 
+  async function moderateRoomMember(targetUserId: string, action: "kick" | "ban") {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost || !targetUserId || targetUserId === session?.user.id) return;
+    setBusy(true);
+    try {
+      const reason = action === "ban" ? "Banned by the GameWave room host." : "Removed by the GameWave room host.";
+      const { error } = await gameWaveSupabase.rpc("gamewave_moderate_room_member", {
+        p_room_id: createdRoomId,
+        p_target_user_id: targetUserId,
+        p_action: action,
+        p_reason: reason,
+        p_duration_seconds: action === "ban" ? 3600 : null
+      });
+      if (error) throw error;
+
+      setRoomPresence(current => current.filter(member => member.user_id !== targetUserId));
+      let liveDisconnectNote = "";
+      const { data: removal, error: removalError } = await gameWaveSupabase.functions.invoke("gamewave-broadcast", {
+        body: { action: "remove_participant", roomId: createdRoomId, targetUserId }
+      });
+      if (removalError) {
+        liveDisconnectNote = " Live broadcast disconnection could not be confirmed: " + removalError.message;
+      } else if (removal?.providerConfigured === false) {
+        liveDisconnectNote = " Live broadcast disconnect is unavailable until the shared TIKORA LiveKit server secrets are configured.";
+      } else if (removal?.removed !== true) {
+        liveDisconnectNote = " Live broadcast disconnection was not confirmed.";
+      }
+      setMessage(action === "ban"
+        ? "Member banned for one hour and removed from the room." + liveDisconnectNote
+        : "Member removed from the room." + liveDisconnectNote);
+      await loadRooms();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Room moderation failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitRoomReport(event: FormEvent) {
+    event.preventDefault();
+    if (!gameWaveSupabase || !createdRoomId || !reportTargetUserId) return;
+    setBusy(true);
+    try {
+      const { error } = await gameWaveSupabase.rpc("gamewave_report_room_member", {
+        p_room_id: createdRoomId,
+        p_reported_user_id: reportTargetUserId,
+        p_category: reportCategory,
+        p_details: reportDetails.trim()
+      });
+      if (error) throw error;
+      setReportTargetUserId("");
+      setReportDetails("");
+      setMessage("Your report was submitted to the room host for review.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not submit your report.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadRoomReports() {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost) return;
+    setBusy(true);
+    try {
+      const { data, error } = await gameWaveSupabase.rpc("gamewave_list_room_reports", { p_room_id: createdRoomId });
+      if (error) throw error;
+      setRoomReports(Array.isArray(data) ? data as RoomReport[] : []);
+      setReportsVisible(true);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not load room reports.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reviewRoomReport(reportId: string, status: "reviewing" | "resolved" | "dismissed") {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost) return;
+    setBusy(true);
+    try {
+      const { error } = await gameWaveSupabase.rpc("gamewave_review_room_report", {
+        p_report_id: reportId,
+        p_status: status
+      });
+      if (error) throw error;
+      setRoomReports(current => current.map(report => report.id === reportId ? {
+        ...report,
+        status
+      } : report));
+      setMessage("Report marked " + status + ".");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not update the report.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function leaveCurrentRoom() {
     if (!gameWaveSupabase || !createdRoomId) return;
     setBusy(true);
@@ -362,7 +472,37 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
         <label>Game<select value={roomGameKey} onChange={event => setRoomGameKey(event.target.value)}><option value="neon-drift">Neon Drift</option><option value="orbit-breaker">Orbit Breaker</option></select></label>
         <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
         <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
-        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code><button type="button" className="small-button" onClick={leaveCurrentRoom} disabled={busy}>Leave room</button>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}<div className="room-presence"><Users size={13}/><span>{roomPresence.length} online in this room</span>{roomPresence.map(member => <small key={member.user_id}>{member.label} · {member.role}</small>)}</div>{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}{activeSessionId && <div className="session-sync-status" role="status"><span>Game state sync · {sessionSync.connectionState}</span>{sessionSync.snapshot && <small>Latest update #{sessionSync.snapshot.sequence}</small>}{sessionSync.error && <small>{sessionSync.error}</small>}{sessionSync.snapshot && <small>Authoritative tick {String(sessionSync.snapshot.state.tick ?? 0)}</small>}{roomRole !== "spectator" && <div className="session-input-controls"><button type="button" className="small-button" onClick={() => void sendSessionInput(-1)} disabled={!sessionSync.ready || busy}>◀ Move left</button><button type="button" className="small-button" onClick={() => void sendSessionInput(0)} disabled={!sessionSync.ready || busy}>Hold</button><button type="button" className="small-button" onClick={() => void sendSessionInput(1)} disabled={!sessionSync.ready || busy}>Move right ▶</button></div>}{roomRole === "spectator" && <small>Watch-only role · gameplay input disabled</small>}</div>}</div>}
+        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code><button type="button" className="small-button" onClick={leaveCurrentRoom} disabled={busy}>Leave room</button>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}<div className="room-presence"><Users size={13}/><span>{roomPresence.length} online in this room</span>
+          {roomPresence.map(member => <div className="room-presence-member" key={member.user_id}>
+            <small>{member.label} · {member.role}</small>
+            {member.user_id !== session?.user.id && isRoomHost && member.role !== "host" && <>
+              <button type="button" className="small-button moderation-kick" onClick={() => void moderateRoomMember(member.user_id,"kick")} disabled={busy} title="Remove this member"><UserX size={12}/> Remove</button>
+              <button type="button" className="small-button moderation-ban" onClick={() => void moderateRoomMember(member.user_id,"ban")} disabled={busy} title="Ban this member for one hour"><Ban size={12}/> Ban 1h</button>
+            </>}
+            {member.user_id !== session?.user.id && !isRoomHost && <button type="button" className="small-button" onClick={() => setReportTargetUserId(member.user_id)} disabled={busy}><Flag size={12}/> Report</button>}
+          </div>)}
+        </div>
+        {reportTargetUserId && <form className="room-report-form" onSubmit={submitRoomReport}>
+          <div><b>Report room member</b><small>Reports are visible to the room host.</small></div>
+          <select value={reportCategory} onChange={event => setReportCategory(event.target.value)}>
+            <option value="disruptive_behavior">Disruptive behavior</option><option value="harassment">Harassment</option><option value="cheating">Cheating</option><option value="spam">Spam</option><option value="safety_concern">Safety concern</option><option value="other">Other</option>
+          </select>
+          <textarea value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={1000} rows={2} placeholder="Optional details (up to 1,000 characters)"/>
+          <div className="room-report-actions"><button type="submit" className="small-button" disabled={busy}>Submit report</button><button type="button" className="small-button" onClick={() => setReportTargetUserId("")}>Cancel</button></div>
+        </form>}
+        {isRoomHost && <div className="room-moderation-panel">
+          <button type="button" className="secondary-button" onClick={() => reportsVisible ? setReportsVisible(false) : void loadRoomReports()} disabled={busy}><ShieldCheck size={14}/>{reportsVisible ? "Hide reports" : "Review room reports"}</button>
+          {reportsVisible && (roomReports.length ? roomReports.map(report => <article className="room-report-card" key={report.id}>
+            <div className="room-report-card-head"><b>{report.category.replaceAll("_"," ")}</b><span>{report.status}</span></div>
+            <p>{report.details || "No additional details supplied."}</p>
+            <small>Reporter {report.reporter_user_id.slice(0,8)} · Reported {report.reported_user_id?.slice(0,8) ?? "room"}</small>
+            {report.status !== "resolved" && report.status !== "dismissed" && <div className="room-report-actions">
+              {report.status === "open" && <button type="button" className="small-button" onClick={() => void reviewRoomReport(report.id,"reviewing")} disabled={busy}>Mark reviewing</button>}
+              <button type="button" className="small-button" onClick={() => void reviewRoomReport(report.id,"resolved")} disabled={busy}>Resolve</button>
+              <button type="button" className="small-button" onClick={() => void reviewRoomReport(report.id,"dismissed")} disabled={busy}>Dismiss</button>
+            </div>}
+          </article>) : <p className="muted">No room reports have been submitted.</p>)}
+        </div>}{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}{activeSessionId && <div className="session-sync-status" role="status"><span>Game state sync · {sessionSync.connectionState}</span>{sessionSync.snapshot && <small>Latest update #{sessionSync.snapshot.sequence}</small>}{sessionSync.error && <small>{sessionSync.error}</small>}{sessionSync.snapshot && <small>Authoritative tick {String(sessionSync.snapshot.state.tick ?? 0)}</small>}{roomRole !== "spectator" && <div className="session-input-controls"><button type="button" className="small-button" onClick={() => void sendSessionInput(-1)} disabled={!sessionSync.ready || busy}>◀ Move left</button><button type="button" className="small-button" onClick={() => void sendSessionInput(0)} disabled={!sessionSync.ready || busy}>Hold</button><button type="button" className="small-button" onClick={() => void sendSessionInput(1)} disabled={!sessionSync.ready || busy}>Move right ▶</button></div>}{roomRole === "spectator" && <small>Watch-only role · gameplay input disabled</small>}</div>}</div>}
         {inviteToken && <div className="invite-copy"><code>{inviteToken}</code><button type="button" className="small-button" onClick={copyInvite}><Copy size={13}/> Copy</button></div>}
       </form>
       <div className="room-discovery-panel">
