@@ -70,8 +70,8 @@ export function stepNightshiftRace(state, input, deltaSeconds, steeringSensitivi
   for (const opponent of state.opponents) opponent.progress += (opponent.speed * dt) / (NIGHTSHIFT_TRACK_RADIUS * TAU);
   if (state.collisionCooldown <= 0 && state.speed > 8) {
     for (const opponent of state.opponents) {
-      const progressGap = Math.abs(opponent.progress - state.progress);
-      const wrappedGap = Math.min(progressGap, Math.abs(progressGap - 1), Math.abs(progressGap + 1));
+      const progressGap = Math.abs(opponent.progress - state.progress) % 1;
+      const wrappedGap = Math.min(progressGap, 1 - progressGap);
       const gapMeters = wrappedGap * TAU * NIGHTSHIFT_TRACK_RADIUS;
       if (gapMeters < 6.2 && Math.abs(state.lateral - opponent.lateral) < 3.6) {
         state.speed *= 0.52;
