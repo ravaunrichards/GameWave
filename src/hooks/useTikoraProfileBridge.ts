@@ -6,6 +6,7 @@ export type TikoraGameWaveProfile = {
   username: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  profileRevision: string;
 };
 
 type SyncMessage = {
@@ -55,6 +56,7 @@ function parseSyncMessage(value: unknown): SyncMessage | null {
       username: safeText(candidate.username, 40).replace(/^@/, ""),
       avatarUrl: safeImageUrl(candidate.avatarUrl),
       coverUrl: safeImageUrl(candidate.coverUrl),
+      profileRevision: safeText(message.profileRevision, 512) || [userId, safeText(candidate.displayName, 80), safeText(candidate.username, 40), safeImageUrl(candidate.avatarUrl) || '', safeImageUrl(candidate.coverUrl) || ''].join('|'),
     },
   };
 }
@@ -138,6 +140,7 @@ export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile 
         type: "GAMEWAVE_PROFILE_SYNC_ACK_V1",
         version: 1,
         userId: message.profile?.userId ?? null,
+        profileRevision: message.profile?.profileRevision ?? null,
       }, event.origin);
     };
     window.addEventListener("message", onMessage);
