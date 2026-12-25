@@ -14,6 +14,8 @@ type SyncMessage = {
   profile: TikoraGameWaveProfile | null;
 };
 
+const PROFILE_CACHE_KEY = "gamewave.tikora-profile.v1";
+const PROFILE_CACHE_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const TRUSTED_TIKORA_ORIGINS = new Set([
   "https://tikora-main.onrender.com",
   "https://tikora-frontend-v2-tgs5.onrender.com",
@@ -56,15 +58,44 @@ function parseSyncMessage(value: unknown): SyncMessage | null {
   };
 }
 
+function readCachedProfile(): TikoraGameWaveProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return null;
+    const cache = JSON.parse(raw) as { profile?: unknown; syncedAt?: number };
+    if (typeof cache.syncedAt !== "number" || Date.now() - cache.syncedAt > PROFILE_CACHE_MAX_AGE_MS) {
+      localStorage.removeItem(PROFILE_CACHE_KEY);
+      return null;
+    }
+    return parseSyncMessage({ type: "TIKORA_PROFILE_SYNC_V1", version: 1, profile: cache.profile })?.profile ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function cacheProfile(profile: TikoraGameWaveProfile | null): void {
+  try {
+    if (!profile) {
+      localStorage.removeItem(PROFILE_CACHE_KEY);
+      return;
+    }
+    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ profile, syncedAt: Date.now() }));
+  } catch {
+    // Storage can be unavailable or full; the live profile still works in the iframe.
+  }
+}
+
 /** Receives public profile display data from the authenticated TIKORA parent.
  *  No access token, refresh token, or privileged credential crosses the iframe boundary.
+ *  The public display snapshot is cached locally so the standalone page can reuse
+ *  it on this browser; it is not an authentication credential or cross-device sync.
  */
 export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile | null {
   const [profile, setProfile] = useState<TikoraGameWaveProfile | null>(null);
 
   useEffect(() => {
     if (!enabled || window.parent === window) {
-      setProfile(null);
+      setProfile(enabled ? null : readCachedProfile());
       return;
     }
     const onMessage = (event: MessageEvent) => {
@@ -72,6 +103,7 @@ export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile 
       const message = parseSyncMessage(event.data);
       if (!message) return;
       setProfile(message.profile);
+      cacheProfile(message.profile);
       window.parent.postMessage({
         type: "GAMEWAVE_PROFILE_SYNC_ACK_V1",
         version: 1,
