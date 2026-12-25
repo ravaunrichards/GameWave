@@ -34,7 +34,7 @@ The manifest maps these clean filenames to the exact 17 native Supabase migratio
 
 ### TIKORA integration
 
-TIKORA's migration history remains the only production history after integration. TIKORA has global migrations 001–186 already; GameWave schema is imported byte-for-byte as TIKORA migrations 187–202. Do not copy GameWave's 001–017 names into TIKORA root. No production TIKORA migration has been applied by these feature-branch commits.
+TIKORA's migration history remains the only production history after integration. TIKORA has global migrations 001–186 already; GameWave schema is imported byte-for-byte as TIKORA migrations 187–203. Do not copy GameWave's 001–017 names into TIKORA root. No production TIKORA migration has been applied by these feature-branch commits.
 
 - GameWave PR #1: https://github.com/ravaunrichards/GameWave/pull/1
 - TIKORA migration PR #534: https://github.com/ravaunrichards/Tikora/pull/534
@@ -43,7 +43,7 @@ TIKORA's migration history remains the only production history after integration
 ## Verified standalone backend
 
 - GameWave Supabase project: uqvdyzsyajcctdbnlrny.
-- 17 migrations are recorded in the live migration ledger, including gamewave_room_moderation.
+- 17 migrations are recorded in the live migration ledger, including gamewave_room_moderation and gamewave_ban_management.
 - gamewave-state and gamewave-broadcast Edge Functions are deployed with JWT verification enabled.
 - Moderation SQL test passed in a rollback transaction after applying migration 016. It covers host kick, timed ban, blocked rejoin, unban, member reporting, host review, non-host rejection and table privilege boundaries.
 - Supabase security/performance/health advisor checks last returned no findings.
