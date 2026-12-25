@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Room, RoomEvent, Track } from "livekit-client";
 import { Radio, Wifi, WifiOff } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
@@ -27,6 +27,12 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Not connected to a live broadcast.");
   const [remoteCount, setRemoteCount] = useState(0);
+
+  useEffect(() => () => {
+    const room = roomRef.current;
+    roomRef.current = null;
+    if (room) void room.disconnect();
+  }, []);
 
   async function connect() {
     if (!gameWaveSupabase || !session || !roomId) {
