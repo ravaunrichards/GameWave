@@ -15,7 +15,7 @@ export const gameWaveAnonKey = gameWaveMode === "tikora"
   ? (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim()
   : import.meta.env.VITE_GAMEWAVE_SUPABASE_ANON_KEY?.trim();
 
-let gameWaveSupabase: SupabaseClient | null = gameWaveSupabaseUrl && gameWaveAnonKey
+export let gameWaveSupabase: SupabaseClient | null = gameWaveSupabaseUrl && gameWaveAnonKey
   ? createClient(gameWaveSupabaseUrl, gameWaveAnonKey, {
       auth: {
         persistSession: true,
