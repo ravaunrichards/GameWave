@@ -15,6 +15,7 @@ const required = [
   "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
   "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
+  "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
   "src/games/neon-drift-core.d.ts",
@@ -532,6 +533,9 @@ neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed
 const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const worldStrikersDoc = readFileSync("docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(worldStrikersDoc, /Shoot action/);
+assert.match(worldStrikersDoc, /Pass action/);
 const worldStrikersSource = readFileSync("public/legacy/game-center-expansion.js", "utf8");
 const worldStrikersStart = worldStrikersSource.indexOf("MODULES.strikers =");
 const worldStrikersEnd = worldStrikersSource.indexOf("MODULES.skybound =", worldStrikersStart);
