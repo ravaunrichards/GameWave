@@ -60,3 +60,32 @@ export async function redeemRoomInvite(client: GameWaveRpcClient, token: string)
 export async function startRoomSession(client: GameWaveRpcClient, roomId: string): Promise<string> {
   return requireData(await client.rpc<string>("gamewave_start_session", { p_room_id: roomId }));
 }
+
+export async function setSessionStatus(
+  client: GameWaveRpcClient,
+  sessionId: string,
+  status: "running" | "paused" | "finished" | "aborted"
+): Promise<void> {
+  const result = await client.rpc<null>("gamewave_set_session_status", {
+    p_session_id: sessionId,
+    p_status: status
+  });
+  if (result.error) throw new Error(result.error.message);
+}
+
+export async function updateRoomPresence(
+  client: GameWaveRpcClient,
+  roomId: string,
+  state: "connected" | "reconnecting" | "disconnected"
+): Promise<void> {
+  const result = await client.rpc<null>("gamewave_update_member_presence", {
+    p_room_id: roomId,
+    p_state: state
+  });
+  if (result.error) throw new Error(result.error.message);
+}
+
+export async function leaveRoom(client: GameWaveRpcClient, roomId: string): Promise<void> {
+  const result = await client.rpc<null>("gamewave_leave_room", { p_room_id: roomId });
+  if (result.error) throw new Error(result.error.message);
+}
