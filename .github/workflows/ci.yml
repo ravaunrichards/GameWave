@@ -19,7 +19,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run check:migrations
       - run: node scripts/materialize-supabase-migrations.mjs --out "$RUNNER_TEMP/gamewave-supabase-stage"
-      - run: test "$(find "$RUNNER_TEMP/gamewave-supabase-stage/supabase/migrations" -maxdepth 1 -name '*.sql' | wc -l)" -eq 17
+      - run: test "$(find "$RUNNER_TEMP/gamewave-supabase-stage/supabase/migrations" -maxdepth 1 -name '*.sql' | wc -l)" -eq 18
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
