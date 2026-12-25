@@ -50,9 +50,13 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 - Integrated mode uses TIKORA's existing Supabase Auth singleton and existing LiveKit room/project; no second production LiveKit project is intended.
 - TIKORA's live database currently records 189 migrations, with Academy at global sequences 187–189 (latest native version `20261225053356`). GameWave migrations 190–208 and its Edge Functions are not yet applied/deployed to TIKORA production.
 - Correct integrated mapping: GameWave standalone module sources 001–018 → TIKORA global migrations **190–207**; TIKORA GameWave Admin Centre controls → migration **208**.
-- TIKORA PR #534 is open, draft and mergeable. Its latest head is `a59d0224a41c258ca712b0dc71f3c365604ca7a6`. The previous CI run exposed a manifest hash mismatch in the renamed Admin migration; the native version comment and manifest hash have been corrected, and a fresh CI cycle is queued. Do not mark integration migration validation complete until that current-head CI passes.
-- The corrected Academy-first migration sequence is 001–208, with all 208 manifest entries sequential. The current-head disposable migration test must confirm the complete sequence before release.
+- TIKORA PR #534 remains open, draft and mergeable. The previous CI run exposed a manifest hash mismatch in the renamed Admin migration; the native version comment and manifest hash have been corrected. A fresh CI cycle is running on the current head. Do not mark integration migration validation complete until that current-head CI passes.
+- The corrected Academy-first migration sequence is 001–208, with all 208 manifest entries sequential. The current-head disposable migration test must confirm the complete sequence before release. TIKORA production remains at Academy migration 189; no GameWave migrations or GameWave Edge Functions are deployed there.
 - TIKORA PR #533: https://github.com/ravaunrichards/Tikora/pull/533 (separate open draft Android/native workstream). Its documented Android capture remains video-only.
+
+## Release and rollback runbook
+
+TIKORA's controlled production deployment order, mandatory release gates and rollback procedure are documented in [GAMEWAVE_RELEASE_AND_ROLLBACK.md](https://github.com/ravaunrichards/Tikora/blob/feat/gamewave-database-migrations/docs/GAMEWAVE_RELEASE_AND_ROLLBACK.md). The runbook explicitly keeps production blocked until native, device, security, accessibility, performance and migration verification are complete.
 
 ## Release rules
 
