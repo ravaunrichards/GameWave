@@ -93,7 +93,7 @@ try {
       await app.waitForTimeout(650);
       await app.keyboard.up("ArrowRight");
       const after = Number(await orbit.getAttribute("data-paddle-x"));
-      console.log(JSON.stringify({ test: "orbit-breaker-keyboard-diagnostic", before, after, configuredControls }));
+      console.log(JSON.stringify({ test: "orbit-breaker-keyboard-controls", before, after, configuredControls }));
       assert.ok(after > before, "Orbit Breaker keyboard input must move the paddle to the right");
       await app.keyboard.press("p");
       await app.locator('.orbit-breaker-premium[data-orbit-paused="true"]').waitFor({ state: "visible" });
@@ -101,10 +101,13 @@ try {
       await app.keyboard.press("p");
       await app.locator('.orbit-breaker-premium[data-orbit-paused="false"]').waitFor({ state: "visible" });
       const touchLeft = orbit.getByRole("button", { name: "Move left" });
+      const beforeTouch = Number(await orbit.getAttribute("data-paddle-x"));
       await touchLeft.dispatchEvent("pointerdown", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
-      await app.waitForTimeout(220);
+      await app.waitForTimeout(350);
       await touchLeft.dispatchEvent("pointerup", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
-      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardPaddleMoved: true, pauseResume: true, touchControls: true }));
+      const afterTouch = Number(await orbit.getAttribute("data-paddle-x"));
+      assert.ok(afterTouch < beforeTouch, "Orbit Breaker mobile touch input must move the paddle to the left");
+      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardPaddleMoved: true, pauseResume: true, touchPaddleMoved: true }));
     } else {
       console.log(JSON.stringify({ id, launched: true, canvas: size }));
     }
