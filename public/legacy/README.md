@@ -11,6 +11,9 @@ This folder contains the original first-party game engines migrated from TIKORA 
 
 The GameWave React library owns all game discovery, card presentation and selection. The old grouped legacy lobby is retired; these files remain as game engines only. The Academy keeps course quizzes and formal learning assessments.
 
-## Progress reset
+## Progress preservation
 
-On first load of the unified GameWave library, the client clears the previous migrated-game best-score keys, saved sessions and old recent/favourite game records once. New games start with a clean score of zero. Per-player settings are preserved.
+GameWave preserves existing local player saves, best scores, recent-game history and favourites. Do not clear legacy keys during app startup or migration. Garden Guardians retains its checkpoint after resume; only its intentional completed-victory cleanup may remove that game's save.
+
+If a future save-format migration is necessary, create a versioned, non-destructive copy, validate the migrated record, and retain the original key until rollback is no longer required.
+
