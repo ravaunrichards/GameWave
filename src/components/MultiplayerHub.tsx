@@ -38,6 +38,19 @@ type RoomReport = {
   created_at: string;
 };
 
+type RoomBan = {
+  id: string;
+  user_id: string;
+  reason: string;
+  created_at: string;
+  expires_at: string | null;
+};
+
+function isRoomMembershipRevoked(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return message.includes("room_membership_required");
+}
+
 export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void; onBroadcastRoomChange?: (roomId: string | null, isHost: boolean) => void }) {
   const { session, loading, configured } = useGameWaveAuth();
   const [email, setEmail] = useState("");
@@ -58,8 +71,26 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
   const [reportDetails, setReportDetails] = useState("");
   const [roomReports, setRoomReports] = useState<RoomReport[]>([]);
   const [reportsVisible, setReportsVisible] = useState(false);
+  const [roomBans, setRoomBans] = useState<RoomBan[]>([]);
+  const [bansVisible, setBansVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const sessionSync = useGameWaveSessionSync(activeSessionId || null, Boolean(activeSessionId), roomRole !== "spectator");
+
+  const clearLocalRoomState = useCallback((reason: string) => {
+    setCreatedRoomId("");
+    setIsRoomHost(false);
+    setRoomRole("member");
+    setActiveSessionId("");
+    setSessionStatusState("");
+    setRoomPresence([]);
+    setInviteToken("");
+    setReportTargetUserId("");
+    setRoomReports([]);
+    setReportsVisible(false);
+    setRoomBans([]);
+    setBansVisible(false);
+    setMessage(reason);
+  }, []);
 
   useEffect(() => {
     onSessionChange?.(activeSessionId || null, roomRole, roomGameKey);
@@ -146,12 +177,24 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
         });
         if (disposed) return;
         void updateRoomPresence(rpcClient(), createdRoomId, "connected").catch(error => {
+          if (isRoomMembershipRevoked(error)) {
+            clearLocalRoomState("You were removed from this room. Room access has been revoked.");
+            void channel.untrack();
+            void gameWaveSupabase?.removeChannel(channel);
+            return;
+          }
           setMessage(error instanceof Error ? error.message : "Could not update room presence.");
         });
         if (!heartbeat) {
           heartbeat = setInterval(() => {
-            void updateRoomPresence(rpcClient(), createdRoomId, "connected").catch(() => {
-              // Realtime presence remains the immediate roster; the next heartbeat retries persistence.
+            void updateRoomPresence(rpcClient(), createdRoomId, "connected").catch(error => {
+              if (isRoomMembershipRevoked(error)) {
+                clearLocalRoomState("You were removed from this room. Room access has been revoked.");
+                void channel.untrack();
+                void gameWaveSupabase?.removeChannel(channel);
+                return;
+              }
+              // Transient failures retry on the next presence heartbeat.
             });
           }, 30_000);
         }
@@ -167,7 +210,7 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
       void updateRoomPresence(rpcClient(), createdRoomId, "disconnected").catch(() => undefined);
       void gameWaveSupabase?.removeChannel(channel);
     };
-  }, [createdRoomId, roomRole, session]);
+  }, [createdRoomId, roomRole, session, clearLocalRoomState]);
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -385,6 +428,42 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
     }
   }
 
+  async function loadRoomBans() {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost) return;
+    setBusy(true);
+    try {
+      const { data, error } = await gameWaveSupabase.rpc("gamewave_list_room_bans", { p_room_id: createdRoomId });
+      if (error) throw error;
+      setRoomBans(Array.isArray(data) ? data as RoomBan[] : []);
+      setBansVisible(true);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not load active room bans.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function unbanRoomMember(targetUserId: string) {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost || !targetUserId) return;
+    setBusy(true);
+    try {
+      const { error } = await gameWaveSupabase.rpc("gamewave_moderate_room_member", {
+        p_room_id: createdRoomId,
+        p_target_user_id: targetUserId,
+        p_action: "unban",
+        p_reason: "Unbanned by the GameWave room host.",
+        p_duration_seconds: null
+      });
+      if (error) throw error;
+      setRoomBans(current => current.filter(ban => ban.user_id !== targetUserId));
+      setMessage("Member ban revoked. The user may join again if room access permits.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not unban this room member.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function reviewRoomReport(reportId: string, status: "reviewing" | "resolved" | "dismissed") {
     if (!gameWaveSupabase || !createdRoomId || !isRoomHost) return;
     setBusy(true);
@@ -492,6 +571,13 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
         </form>}
         {isRoomHost && <div className="room-moderation-panel">
           <button type="button" className="secondary-button" onClick={() => reportsVisible ? setReportsVisible(false) : void loadRoomReports()} disabled={busy}><ShieldCheck size={14}/>{reportsVisible ? "Hide reports" : "Review room reports"}</button>
+          <button type="button" className="secondary-button" onClick={() => bansVisible ? setBansVisible(false) : void loadRoomBans()} disabled={busy}><Ban size={14}/>{bansVisible ? "Hide active bans" : "Manage active bans"}</button>
+          {bansVisible && (roomBans.length ? roomBans.map(ban => <article className="room-report-card room-ban-card" key={ban.id}>
+            <div className="room-report-card-head"><b>Banned user {ban.user_id.slice(0,8)}</b><span>ACTIVE</span></div>
+            <p>{ban.reason}</p>
+            <small>{ban.expires_at ? "Expires " + new Date(ban.expires_at).toLocaleString() : "No expiry set"}</small>
+            <div className="room-report-actions"><button type="button" className="small-button" onClick={() => void unbanRoomMember(ban.user_id)} disabled={busy}>Unban member</button></div>
+          </article>) : <p className="muted">No active bans in this room.</p>)}
           {reportsVisible && (roomReports.length ? roomReports.map(report => <article className="room-report-card" key={report.id}>
             <div className="room-report-card-head"><b>{report.category.replaceAll("_"," ")}</b><span>{report.status}</span></div>
             <p>{report.details || "No additional details supplied."}</p>
