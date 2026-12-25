@@ -1,3 +1,4 @@
+import { AccessToken } from "npm:livekit-server-sdk@2.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
@@ -22,11 +23,41 @@ function safeSession(session: { id: string; room_id: string; status: string; exp
     roomId: session.room_id,
     status: session.status,
     expiresAt: session.expires_at,
-    createdAt: session.created_at,
-    provider: null,
-    providerConfigured: false,
-    publishReady: false,
-    publishToken: null
+    createdAt: session.created_at
+  };
+}
+
+async function issueLiveKitToken(input: {
+  userId: string;
+  roomId: string;
+  canPublish: boolean;
+}) {
+  const serverUrl = Deno.env.get("LIVEKIT_URL")?.trim();
+  const apiKey = Deno.env.get("LIVEKIT_API_KEY")?.trim();
+  const apiSecret = Deno.env.get("LIVEKIT_API_SECRET")?.trim();
+  if (!serverUrl || !apiKey || !apiSecret || !/^wss:\/\//i.test(serverUrl)) {
+    throw new Error("livekit_not_configured");
+  }
+
+  // Room and participant identifiers are opaque UUIDs; no email or display name is sent to LiveKit.
+  const roomName = "gamewave-" + input.roomId;
+  const accessToken = new AccessToken(apiKey, apiSecret, {
+    identity: input.userId,
+    ttl: "15m"
+  });
+  accessToken.addGrant({
+    roomJoin: true,
+    room: roomName,
+    canPublish: input.canPublish,
+    canSubscribe: true
+  });
+  return {
+    provider: "livekit",
+    serverUrl,
+    roomName,
+    token: await accessToken.toJwt(),
+    canPublish: input.canPublish,
+    canSubscribe: true
   };
 }
 
@@ -80,7 +111,6 @@ Deno.serve(async request => {
     .eq("id", body.roomId)
     .maybeSingle();
   if (roomError || !room) return response({ error: "room_not_found" }, 404);
-  
 
   const { data: membership, error: membershipError } = await service
     .from("gamewave_room_members")
@@ -88,9 +118,49 @@ Deno.serve(async request => {
     .eq("room_id", body.roomId)
     .eq("user_id", authData.user.id)
     .maybeSingle();
-  if (membershipError || !isConnectedHost({ roomHostUserId: room.host_user_id, userId: authData.user.id, memberRole: membership?.role, memberState: membership?.state })) {
-    return response({ error: "active_host_membership_required" }, 403);
+  if (membershipError || !membership || membership.state !== "connected") {
+    return response({ error: "connected_room_membership_required" }, 403);
   }
+
+  const isHost = isConnectedHost({
+    roomHostUserId: room.host_user_id,
+    userId: authData.user.id,
+    memberRole: membership.role,
+    memberState: membership.state
+  });
+
+  if (body.action === "join") {
+    const { data: active, error: activeError } = await service
+      .from("gamewave_broadcast_sessions")
+      .select("id,room_id,status,expires_at,created_at")
+      .eq("room_id", body.roomId)
+      .eq("status", "prepared")
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (activeError) return response({ error: "broadcast_session_lookup_failed" }, 500);
+    if (!active) return response({ error: "broadcast_not_live" }, 404);
+    let credentials;
+    try {
+      credentials = await issueLiveKitToken({
+        userId: authData.user.id,
+        roomId: body.roomId,
+        canPublish: isHost
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "livekit_not_configured") {
+        return response({ error: "livekit_not_configured" }, 503);
+      }
+      return response({ error: "livekit_token_issue_failed" }, 500);
+    }
+    return response({
+      session: safeSession(active),
+      providerConfigured: true,
+      publishReady: isHost,
+      ...credentials
+    });
+  }
+
+  if (!isHost) return response({ error: "active_host_membership_required" }, 403);
 
   if (body.action === "status") {
     const { data, error } = await service
@@ -104,8 +174,7 @@ Deno.serve(async request => {
     if (error) return response({ error: "broadcast_status_failed" }, 500);
     return response({
       session: data ? safeSession(data) : null,
-      providerConfigured: false,
-      publishReady: false
+      providerConfigured: Boolean(Deno.env.get("LIVEKIT_URL") && Deno.env.get("LIVEKIT_API_KEY") && Deno.env.get("LIVEKIT_API_SECRET"))
     });
   }
 
@@ -131,7 +200,7 @@ Deno.serve(async request => {
       .gt("expires_at", nowIso)
       .maybeSingle();
     if (existingError) return response({ error: "broadcast_session_lookup_failed" }, 500);
-    if (existing) return response({ session: safeSession(existing), providerConfigured: false, publishReady: false });
+    if (existing) return response({ session: safeSession(existing), providerConfigured: Boolean(Deno.env.get("LIVEKIT_URL") && Deno.env.get("LIVEKIT_API_KEY") && Deno.env.get("LIVEKIT_API_SECRET")) });
 
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
     const { data: created, error: createError } = await service
@@ -143,7 +212,7 @@ Deno.serve(async request => {
       if (createError.code === "23505") return response({ error: "broadcast_session_already_prepared" }, 409);
       return response({ error: "broadcast_session_create_failed" }, 500);
     }
-    return response({ session: safeSession(created), providerConfigured: false, publishReady: false }, 201);
+    return response({ session: safeSession(created), providerConfigured: Boolean(Deno.env.get("LIVEKIT_URL") && Deno.env.get("LIVEKIT_API_KEY") && Deno.env.get("LIVEKIT_API_SECRET")) }, 201);
   }
 
   const { data: target, error: targetError } = await service
@@ -164,5 +233,5 @@ Deno.serve(async request => {
     .select("id,room_id,status,expires_at,created_at")
     .single();
   if (endError || !ended) return response({ error: "broadcast_session_end_failed" }, 500);
-  return response({ session: safeSession(ended), providerConfigured: false, publishReady: false });
+  return response({ session: safeSession(ended), providerConfigured: Boolean(Deno.env.get("LIVEKIT_URL") && Deno.env.get("LIVEKIT_API_KEY") && Deno.env.get("LIVEKIT_API_SECRET")) });
 });
