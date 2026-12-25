@@ -6,6 +6,7 @@ const required = [
   "src/App.tsx",
   "public/legacy/README.md",
   "docs/GAME_LIBRARY_AUDIT.md",
+  "docs/REFERENCE_CATALOGUE_COMPLETE.md",
   "docs/REFERENCE_RESEARCH_TRACKER.md",
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
   "src/games/NeonDrift.tsx",
