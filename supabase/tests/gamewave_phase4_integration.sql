@@ -95,7 +95,7 @@ where room_id=current_setting('gamewave.test.room_id')::uuid
   and user_id=current_setting('gamewave.test.player_id')::uuid;
 reset role;
 set local role authenticated;
-do $
+do $$
 declare
   v_host uuid := current_setting('gamewave.test.host_id')::uuid;
   v_player uuid := current_setting('gamewave.test.player_id')::uuid;
@@ -108,11 +108,11 @@ begin
   if v_active->>'room_id' <> v_room::text then raise exception 'active_room_recovery_test_failed'; end if;
   select state into v_presence from public.gamewave_room_members where room_id=v_room and user_id=v_player;
   if v_presence <> 'disconnected' then raise exception 'stale_presence_expiry_test_failed'; end if;
-end $;
+end $$;
 
 reset role;
 set local role service_role;
-do $
+do $$
 declare
   v_session uuid := current_setting('gamewave.test.session_id')::uuid;
   v_player uuid := current_setting('gamewave.test.player_id')::uuid;
