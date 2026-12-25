@@ -545,7 +545,7 @@ const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
 const grandmasterDoc = readFileSync("docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md", "utf8");
-assert.match(grandmasterDoc, /threefold repetition/);
+assert.match(grandmasterDoc, /threefold-repetition/);
 assert.match(grandmasterDoc, /fifty-move rule/);
 assert.match(grandmasterDoc, /AI timer/);
 const expansionForChess = readFileSync("public/legacy/game-center-expansion.js", "utf8");
