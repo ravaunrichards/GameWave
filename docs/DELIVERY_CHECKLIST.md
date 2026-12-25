@@ -4,9 +4,9 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | IN PROGRESS |
-| 1 | Standalone shell, navigation, responsive workspace | PARTIAL |
-| 2 | Game library and playable first-party game runtimes | NOT STARTED |
+| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; automated CI has not yet reported a run |
+| 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
+| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift playable prototype committed; other game runtimes and QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser Gamepad detection only |
 | 4 | Multiplayer rooms, authoritative roles, synchronization | NOT STARTED |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
@@ -21,7 +21,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Standalone React + TypeScript + Vite application entry point.
 - Responsive command-center shell and navigation.
 - Capability reporting for browser gamepad, media capture, and secure context.
-- Browser Gamepad API connection detection and live polling.
+- Browser Gamepad API connection detection and live polling.\n- First playable GameWave original, Neon Drift, with keyboard, touch, and first-connected-gamepad steering.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
@@ -38,7 +38,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Persistent user settings, room/session recovery, and layout editor.
 - Native Android/iOS adapters where platform capabilities and permissions allow.
 - Database migrations, API contracts, rate limits, audit events, abuse controls, and operational dashboards.
-- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.
+- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.\n- Run the new repository integrity check, TypeScript typecheck, and production build in GitHub Actions on the exact current commit; no successful run is recorded yet.
 - CI green on the exact release commit; production deployment smoke tests and rollback plan.
 
 ## Platform truth
