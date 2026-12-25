@@ -40,7 +40,10 @@ export async function publishGameState<T extends Record<string, unknown>>(
 }
 
 export async function readLatestGameState<T = Record<string, unknown>>(
-  sessionId: string
-): Promise<{ status: string; snapshot: GameWaveStateSnapshot<T> | null }> {
-  return authorizedRequest(`?sessionId=${encodeURIComponent(sessionId)}`);
+  sessionId: string,
+  afterSequence = 0,
+  signal?: AbortSignal
+): Promise<{ status: string; snapshot: GameWaveStateSnapshot<T> | null; unchanged?: boolean }> {
+  const query = new URLSearchParams({ sessionId, afterSequence: String(afterSequence) });
+  return authorizedRequest(`?${query.toString()}`, { signal });
 }
