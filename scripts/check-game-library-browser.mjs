@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const baseURL = process.env.GAMEWAVE_TEST_URL ?? "http://127.0.0.1:4173";
+const legacyGames = [
+  ["memory", "Memory Match"],
+  ["mines", "Mines"],
+  ["merge", "Number Merge"],
+  ["snake", "Snake"],
+  ["simon", "Simon Says"],
+  ["math", "Math Challenge"],
+  ["scramble", "Word Scramble"],
+  ["capitals", "Capital Cities"],
+  ["typing", "Typing Test"],
+  ["runner", "Lane Runner"],
+  ["catch", "Star Catch"],
+  ["pursuit", "Street Pursuit"],
+  ["nightshift", "Nightshift Racing"],
+  ["moto", "Velocity Moto"],
+  ["garden", "Garden Guardians"],
+  ["forge", "Battle Forge"],
+  ["strikers", "World Strikers"],
+  ["skybound", "Skybound Adventure"],
+  ["void", "Void Frontier"],
+  ["chess", "Grandmaster Canvas"],
+  ["cards", "Card Arena"]
+];
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+});
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  const failures = [];
+  page.on("pageerror", error => failures.push(error.message));
+
+  for (const [id, expectedName] of legacyGames) {
+    const startErrors = failures.length;
+    await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
+    const card = page.locator("#gcPanel .gc-card");
+    await card.waitFor({ state: "visible", timeout: 20000 });
+    await page.waitForTimeout(350);
+
+    const result = await page.locator("#gcPanel").evaluate(panel => {
+      const cardElement = panel.querySelector(".gc-card");
+      const title = cardElement?.querySelector(".gc-bar h3")?.textContent?.trim() ?? "";
+      const text = cardElement?.textContent?.trim() ?? "";
+      const canvas = cardElement?.querySelector("canvas");
+      const interactive = cardElement?.querySelector("button,input,select,[onclick]");
+      const gameOver = cardElement?.querySelector(".gcx-overlay,.game-over");
+      return {
+        title,
+        textLength: text.length,
+        canvas: Boolean(canvas),
+        canvasWidth: canvas?.width ?? 0,
+        canvasHeight: canvas?.height ?? 0,
+        interactive: Boolean(interactive),
+        hasVisiblePlayerSurface: Boolean(canvas || panel.querySelector("#gcxDom") || cardElement?.querySelector("#gcBoard"))
+      };
+    });
+
+    assert.ok(result.title.length > 0, id + " must render a real game title");
+    assert.ok(result.textLength > 15, id + " must render a game interface");
+    assert.ok(result.hasVisiblePlayerSurface, id + " must expose a real game/player surface");
+    assert.ok(result.interactive || result.canvas, id + " must expose at least one gameplay input or canvas");
+    assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
+    console.log(JSON.stringify({ id, expectedName, launched: true, title: result.title, canvas: result.canvas, interactive: result.interactive }));
+  }
+
+  const app = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const appErrors = [];
+  app.on("pageerror", error => appErrors.push(error.message));
+  await app.goto(baseURL, { waitUntil: "networkidle", timeout: 60000 });
+  await app.getByRole("button", { name: "Explore games" }).click();
+
+  for (const id of ["neon-drift", "orbit-breaker"]) {
+    await app.locator('[data-game-id="' + id + '"]').click();
+    await app.getByRole("button", { name: /Launch game/i }).click();
+    const canvas = app.locator(".game-launch-stage canvas.neon-canvas");
+    await canvas.waitFor({ state: "visible", timeout: 20000 });
+    const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
+    assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
+    console.log(JSON.stringify({ id, launched: true, canvas: size }));
+    await app.locator(".game-launch-stage").getByRole("button", { name: /Exit/i }).click();
+  }
+
+  assert.deepEqual(appErrors, [], "The first-party 2D game launch flow must not produce uncaught errors");
+  console.log(JSON.stringify({ test: "full-existing-library-launch-smoke", passed: true, legacyGames: legacyGames.length, firstPartyGames: 2 }));
+} finally {
+  await browser.close();
+}
