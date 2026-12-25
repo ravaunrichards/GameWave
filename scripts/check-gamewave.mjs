@@ -200,6 +200,8 @@ assert.match(programStage, /canvas\.captureStream\(30\)/);
 assert.match(programStage, /drawCover\(context, cameraVideo/);
 assert.match(programStage, /track\.clone\(\)/);
 assert.match(programStage, /cancelAnimationFrame/);
+assert.match(programStage, /sourceVideoTracks/);
+assert.match(programStage, /onSourceVideoEnded/);
 assert.match(programStage, /onProgramStream\(null\)/);
 assert.match(env, /YOUR_PROJECT_REF/);
 assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
