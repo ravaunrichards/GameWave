@@ -28,13 +28,14 @@ export default function MultiplayerHub() {
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{
-    if(!supabase || !user) {setRooms([]);return;}
+    const client=supabase;
+    if(!client || !user) {setRooms([]);return;}
     void loadRooms();
-    const channel=supabase.channel("gamewave-room-updates")
+    const channel=client.channel("gamewave-room-updates")
       .on("postgres_changes",{event:"*",schema:"public",table:"gamewave_rooms"},()=>void loadRooms())
       .on("postgres_changes",{event:"*",schema:"public",table:"gamewave_room_members"},()=>void loadRooms())
       .subscribe();
-    return ()=>{void supabase.removeChannel(channel);};
+    return ()=>{void client.removeChannel(channel);};
   },[user]);
 
   async function authenticate(event:FormEvent) {
