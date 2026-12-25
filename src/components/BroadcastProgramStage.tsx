@@ -21,6 +21,15 @@ function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: nu
 export default function BroadcastProgramStage({ screen, av, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("Waiting for a screen or camera source.");
+  const [showCameraOverlay, setShowCameraOverlay] = useState(true);
+  const [includeMicrophone, setIncludeMicrophone] = useState(true);
+  const showCameraOverlayRef = useRef(showCameraOverlay);
+  const programAudioTracksRef = useRef<MediaStreamTrack[]>([]);
+  showCameraOverlayRef.current = showCameraOverlay;
+
+  useEffect(() => {
+    programAudioTracksRef.current.forEach(track => { track.enabled = includeMicrophone; });
+  }, [includeMicrophone]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -67,15 +76,18 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       for (const track of av?.getAudioTracks() ?? []) {
         if (track.readyState === "live") {
           const clone = track.clone();
+          clone.enabled = includeMicrophone;
           clonedAudio.push(clone);
           output.addTrack(clone);
         }
       }
+      programAudioTracksRef.current = clonedAudio;
       onProgramStream(output);
       setStatus("Program output ready. Screen is the main source; camera appears as a picture-in-picture overlay.");
     } catch (cause) {
       output?.getTracks().forEach(track => track.stop());
       clonedAudio.forEach(track => track.stop());
+      programAudioTracksRef.current = [];
       setStatus(cause instanceof Error ? cause.message : "Unable to create program output.");
       onProgramStream(null);
     }
@@ -98,7 +110,7 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
         context.fillText("Start screen capture or camera to populate the stage", WIDTH / 2, HEIGHT / 2 + 28);
       }
 
-      if (screenReady && cameraReady) {
+      if (showCameraOverlayRef.current && screenReady && cameraReady) {
         const insetWidth = 320;
         const insetHeight = 180;
         const insetX = WIDTH - insetWidth - 28;
@@ -130,6 +142,7 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       screenVideo.srcObject = null;
       cameraVideo.srcObject = null;
       clonedAudio.forEach(track => track.stop());
+      programAudioTracksRef.current = [];
       output?.getVideoTracks().forEach(track => track.stop());
       onProgramStream(null);
     };
@@ -142,6 +155,10 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
         <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Screen-first composition with an optional camera picture-in-picture overlay. Microphone audio is carried as a separate program track.</p>
       </div>
       <span role="status" aria-live="polite">{status}</span>
+    </div>
+    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+      <button type="button" aria-pressed={showCameraOverlay} onClick={() => setShowCameraOverlay(value => !value)} disabled={!screen || !av?.getVideoTracks().some(track => track.readyState === "live")}>{showCameraOverlay ? "Hide camera overlay" : "Show camera overlay"}</button>
+      <button type="button" aria-pressed={includeMicrophone} onClick={() => setIncludeMicrophone(value => !value)} disabled={!av?.getAudioTracks().some(track => track.readyState === "live")}>{includeMicrophone ? "Mute program microphone" : "Unmute program microphone"}</button>
     </div>
     <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="Composed broadcast program preview" style={{ display: "block", width: "100%", aspectRatio: "16 / 9", background: "#080d18", borderRadius: 10 }} />
   </section>;
