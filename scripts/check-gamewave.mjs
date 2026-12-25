@@ -368,16 +368,21 @@ for (const file of ["game-center.js", "game-center-plus.js", "game-center-expans
   assert.ok(existsSync("public/legacy/" + file), "Missing migrated legacy game runtime: " + file);
   assert.ok(legacyIndex.includes('src="' + file + '"'), "Legacy entry point does not load " + file);
 }
-assert.match(legacyIndex, /Classic Game Library/);
-assert.match(readFileSync("src/App.tsx", "utf8"), /tab === "classic"/);
-assert.match(readFileSync("src/App.tsx", "utf8"), /Classic Arcade &amp; Puzzle Library/);
-console.log("PASS: migrated Academy-origin game collection is included in the GameWave library.");
-
 const gamewaveApp = readFileSync("src/App.tsx", "utf8");
-assert.match(gamewaveApp, /id: "classic", label: "Classic games"/);
-assert.match(gamewaveApp, /tab === "classic"/);
-assert.match(gamewaveApp, /src="\/legacy\//);
-assert.match(gamewaveApp, /Play Classic Games/);
+const migratedIds = ["memory","mines","merge","snake","simon","math","scramble","capitals","typing","runner","catch","pursuit","nightshift","moto","garden","forge","strikers","skybound","void","chess","cards"];
+for (const id of migratedIds) {
+  assert.ok(gamewaveApp.includes('sourceGameId: "' + id + '"'), "Missing individual library card for " + id);
+}
+assert.ok(gamewaveApp.includes('[...games, ...migratedGames].map'));
+assert.ok(gamewaveApp.includes('play.html?game='));
+assert.ok(!gamewaveApp.includes('Classic games'));
+assert.ok(!gamewaveApp.includes('Classic Arcade'));
+assert.ok(!gamewaveApp.includes('tab === "classic"'));
+assert.ok(gamewaveApp.includes('chcn_gc_save_'));
+assert.ok(gamewaveApp.includes('chcn_gcp_best_'));
+assert.ok(gamewaveApp.includes('chcn_gcx_best_'));
+assert.ok(gamewaveApp.includes('gamewave:migrated-game-records-reset:v1'));
+assert.ok(existsSync("public/legacy/play.html"), "Individual game launch page is missing");
 const mainEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(mainEntry, /get\("embedded"\) === "1"/);
-console.log("PASS: classic migrated games render inside the GameWave library tab.");
+console.log("PASS: all 21 migrated games are individual cards with direct launch and one-time old score/save reset.");
