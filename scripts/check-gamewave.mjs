@@ -17,6 +17,7 @@ const required = [
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md",
   "docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md",
+  "docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
@@ -542,6 +543,22 @@ neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed
 const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const grandmasterDoc = readFileSync("docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(grandmasterDoc, /threefold repetition/);
+assert.match(grandmasterDoc, /fifty-move rule/);
+assert.match(grandmasterDoc, /AI timer/);
+const expansionForChess = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const chessStart = expansionForChess.indexOf("MODULES.chess =");
+const chessEnd = expansionForChess.indexOf("MODULES.cards =", chessStart);
+assert.ok(chessStart >= 0 && chessEnd > chessStart, "Grandmaster Canvas must remain registered");
+const chessModule = expansionForChess.slice(chessStart, chessEnd);
+assert.match(chessModule, /ST\.halfmove >= 100/);
+assert.match(chessModule, /currentPositionCount\(\) >= 3/);
+assert.match(chessModule, /insufficientMaterial\(\)/);
+assert.match(chessModule, /function cancelAI\(\)/);
+assert.match(chessModule, /token !== aiToken/);
+assert.match(chessModule, /data-position-count/);
+assert.match(chessModule, /if \(committed && ST\.positions\.length > 1\)/);
 const voidFrontierDoc = readFileSync("docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md", "utf8");
 assert.match(voidFrontierDoc, /Brute:\*\* larger and slower/);
 assert.match(voidFrontierDoc, /invulnerability/);
