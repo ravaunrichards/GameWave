@@ -6,7 +6,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 |---|---|---|
 | 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; automated CI has not yet reported a run |
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
-| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift playable prototype committed; other game runtimes and QA pending |
+| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; Pixel Arena and broader game QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
 | 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, session lifecycle and RLS RPCs committed; backend deployment and realtime game-state sync pending |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
@@ -23,7 +23,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Capability reporting for browser gamepad, media capture, and secure context.
 - Browser Gamepad API connection detection and live polling.
 - Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
-- First playable GameWave original, Neon Drift, with keyboard, touch, and first-connected-gamepad steering.
+- Two playable GameWave originals: Neon Drift and Orbit Breaker, both supporting configured keyboard, touch, and gamepad-axis steering with saved best scores.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
