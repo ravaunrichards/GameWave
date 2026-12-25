@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Mic, Play, Square, Wifi, ChevronRight, Zap } from "lucide-react";
+import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Play, Square, Wifi, ChevronRight, Zap } from "lucide-react";
 import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
 import { startCameraAndMicrophone, startScreenCapture, type CaptureSession } from "./lib/capture";
@@ -30,7 +30,8 @@ export default function App() {
     return () => { if (previewRef.current) previewRef.current.srcObject = null; };
   }, [screen]);
 
-  useEffect(() => () => { screen?.stop(); av?.stop(); }, [screen, av]);
+  useEffect(() => () => { screen?.stop(); }, [screen]);
+  useEffect(() => () => { av?.stop(); }, [av]);
 
   async function beginScreen() {
     try { setNotice(""); const session = await startScreenCapture(); setScreen(old => { old?.stop(); return session; }); }
