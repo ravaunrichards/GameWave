@@ -1,4 +1,4 @@
-export type BroadcastAction = "prepare" | "status" | "end" | "join";
+export type BroadcastAction = "prepare" | "status" | "end" | "join" | "remove_participant";
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" &&
@@ -6,7 +6,7 @@ export function isUuid(value: unknown): value is string {
 }
 
 export function isBroadcastAction(value: unknown): value is BroadcastAction {
-  return value === "prepare" || value === "status" || value === "end" || value === "join";
+  return value === "prepare" || value === "status" || value === "end" || value === "join" || value === "remove_participant";
 }
 
 export function isConnectedHost(input: {
