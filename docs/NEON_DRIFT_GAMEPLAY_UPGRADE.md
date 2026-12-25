@@ -44,3 +44,8 @@ This uses the existing authenticated state endpoint and snapshot commit procedur
 ## Remaining limitations
 
 This is a 2D arcade survival game and remains 2D by design. It does not yet include projectile combat, pickups, shield powerups, audio mix controls, multi-stage levels, cloud-saved progression or continuous server tick scheduling. Physical Android touch/hardware gamepad testing and long-session performance review remain outstanding.
+
+
+## Latest verified browser run
+
+The exact branch head passed GitHub Actions [run 51800885593](https://github.com/ravaunrichards/GameWave/actions/runs/51800885593) on 2026-12-25. In addition to the deterministic Deno simulation tests, the actual GameWave Chromium browser test passed keyboard movement, pause/resume, touch movement and Expert difficulty selection. Physical mobile devices and hardware controllers remain untested.
