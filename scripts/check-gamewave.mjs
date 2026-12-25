@@ -31,6 +31,8 @@ const required = [
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
   "src/components/BroadcastProgramStage.tsx",
+  "src/components/LayoutStudio.tsx",
+  "src/lib/layout-profile.ts",
   "src/components/BroadcastSessionControl.tsx",
   "src/components/LiveKitBroadcastRoom.tsx",
   "supabase/functions/gamewave-broadcast/index.ts",
@@ -293,6 +295,17 @@ assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
 const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")).join("\n");
 assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
+
+
+const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
+const layoutProfile = readFileSync("src/lib/layout-profile.ts", "utf8");
+assert.match(layoutStudio, /publishLayoutProfile/);
+assert.match(layoutProfile, /active-layout-profile/);
+assert.match(layoutProfile, /gamewave:layout-profile-change/);
+assert.match(programStage, /readActiveLayoutProfile/);
+assert.match(programStage, /profile\.preset === "split"/);
+assert.match(programStage, /profile\.preset === "community"/);
+assert.match(programStage, /drawPanel\(context/);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
 
