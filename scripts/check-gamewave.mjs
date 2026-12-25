@@ -19,6 +19,7 @@ const required = [
   "supabase/functions/gamewave-state/index.ts",
   "supabase/functions/gamewave-state/simulation.ts",
   "supabase/functions/gamewave-state/simulation.test.ts",
+  "supabase/tests/gamewave_phase4_integration.sql",
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
@@ -68,6 +69,7 @@ const inputRateLimits = readFileSync("supabase/migrations/20261225030150_gamewav
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
 const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
+const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integration.sql", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
@@ -168,7 +170,7 @@ assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(stateRelay, /simulation\.ts/);
 assert.match(simulation, /export function advanceAuthoritativeState/);
 assert.match(simulationTests, /Neon Drift applies player input/);
-assert.match(simulationTests, /Orbit Breaker resolves brick collisions/);
+assert.match(simulationTests, /Orbit Breaker resolves brick collisions/);\nassert.match(databaseIntegration, /gamewave_create_room/);\nassert.match(databaseIntegration, /gamewave_commit_simulation_snapshot/);\nassert.match(databaseIntegration, /input_rate_limit_test_failed/);\nassert.match(databaseIntegration, /rollback;/i);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
