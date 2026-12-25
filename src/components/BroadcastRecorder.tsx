@@ -23,10 +23,13 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       setError("Local recording is not supported by this browser.");
       return;
     }
+    const programVideoTracks = program?.getVideoTracks().filter(track => track.readyState === "live") ?? [];
     const videoTracks = screen?.getVideoTracks().filter(track => track.readyState === "live") ?? [];
     const cameraTracks = av?.getVideoTracks().filter(track => track.readyState === "live") ?? [];
-    const audioTracks = av?.getAudioTracks().filter(track => track.readyState === "live") ?? [];
-    const selectedVideo = videoTracks.length ? videoTracks : cameraTracks;
+    const audioTracks = program
+      ? program.getAudioTracks().filter(track => track.readyState === "live")
+      : av?.getAudioTracks().filter(track => track.readyState === "live") ?? [];
+    const selectedVideo = programVideoTracks.length ? programVideoTracks : videoTracks.length ? videoTracks : cameraTracks;
     if (!selectedVideo.length) {
       setError("Start screen capture or camera capture before recording.");
       return;
