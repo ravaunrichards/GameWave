@@ -27,7 +27,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 - Supabase security, performance and health advisor checks report complete with no findings.
 - supabase/tests/gamewave_phase4_integration.sql passed against the dedicated database in a rollback transaction. Coverage includes room capacity, one-use invites, host authorization, active-room recovery, presence heartbeat/stale expiry, pause/resume, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization and host close/session abort.
 - Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
-- Latest exact PR-head CI run #51716087824 passed on bbbd11bb4dcefc1abb04d4f3346dcee8daed0dc0: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests.
+- Latest verified CI run #51716190249 passed on exact PR head 04955c050c6d655bde5de7101fbfde8446ffdea0: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests.
 - PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
 
 ## Phase 4 remaining completion gates
@@ -49,3 +49,17 @@ This is the authoritative phase tracker for the independent GameWave repository.
 ## Platform truth
 
 Browser Gamepad API support and media capture depend on browser, OS, device, secure context and explicit user permissions. Browser screen capture does not guarantee system/game audio capture. A local MediaStream preview is not a livestream. Native device capture, external console capture and arbitrary device-controller control require separately implemented and tested platform adapters.
+
+
+## Next phase — Phase 5 broadcast studio
+
+Phase 5 is the next implementation phase, but it is not release-complete. The current studio only captures a local screen and camera/microphone preview. It does not yet provide a composed program output, local recording lifecycle, provider connection, server-issued publishing authorization, or a verified live broadcast.
+
+Implementation order:
+1. Build a single program-stage compositor that combines gameplay/screen and optional camera/microphone sources without taking ownership of the game audio path.
+2. Add recording controls with explicit permission, start/stop/error handling, track cleanup, and a downloadable recording artifact.
+3. Add provider-neutral broadcast session lifecycle and server-side authorization; never place provider secrets in browser environment variables.
+4. Integrate a selected streaming provider only after provider choice, credentials/secrets, allowed origins, and deployment target are configured.
+5. Verify a real publish/receive session, reconnect behavior, audio routing, source removal, and cleanup on browser/device changes.
+
+Phase 5 acceptance is blocked on the provider and production deployment configuration. Local preview or local recording must never be described as a live broadcast.
