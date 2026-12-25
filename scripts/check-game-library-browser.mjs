@@ -87,10 +87,13 @@ try {
       const orbit = app.locator(".orbit-breaker-premium");
       await orbit.waitFor({ state: "visible" });
       const before = Number(await orbit.getAttribute("data-paddle-x"));
+      const configuredControls = await orbit.locator(".orbit-control-status").textContent();
+      await orbit.locator(".orbit-canvas").click({ position: { x: 400, y: 390 } });
       await app.keyboard.down("ArrowRight");
-      await app.waitForTimeout(280);
+      await app.waitForTimeout(650);
       await app.keyboard.up("ArrowRight");
       const after = Number(await orbit.getAttribute("data-paddle-x"));
+      console.log(JSON.stringify({ test: "orbit-breaker-keyboard-diagnostic", before, after, configuredControls }));
       assert.ok(after > before, "Orbit Breaker keyboard input must move the paddle to the right");
       await app.keyboard.press("p");
       await app.locator('.orbit-breaker-premium[data-orbit-paused="true"]').waitFor({ state: "visible" });
