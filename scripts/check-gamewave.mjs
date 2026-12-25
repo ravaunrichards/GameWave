@@ -417,6 +417,15 @@ assert.match(gamewaveApp, /Switch to 3D edition/);
 const legacyMain = readFileSync("public/legacy/game-center.js", "utf8");
 const legacyPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
 const legacyExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
+const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
+const gardenRestoreEnd = gardenUpgrade.indexOf("function cellOf", gardenRestoreStart);
+assert.ok(gardenRestoreStart >= 0 && gardenRestoreEnd > gardenRestoreStart, "Garden Guardians saved checkpoint restore path must exist");
+const gardenRestoreBlock = gardenUpgrade.slice(gardenRestoreStart, gardenRestoreEnd);
+assert.match(gardenRestoreBlock, /if\(saved&&saved\.wave>1\)/);
+assert.doesNotMatch(gardenRestoreBlock, /clearSave\(\)/, "Garden Guardians must not delete its only saved checkpoint immediately after restoring it");
+assert.match(gardenUpgrade, /if\(S\.waveLeft<=0&&S\.foes\.length===0\)writeSave\(\)/, "Garden Guardians must keep its normal checkpoint write path");
+
 assert.match(legacyMain, /chcn_gc_save_/);
 assert.match(legacyPlus, /chcn_gcp_best_/);
 assert.match(legacyExpansion, /chcn_gcx_best_/);
