@@ -8,10 +8,10 @@ This checklist is the source of truth for the independent GameWave repository. A
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; Pixel Arena and broader game QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, realtime room presence, host-controlled start/pause/resume/finish lifecycle and RLS RPCs committed; backend deployment and authoritative game-state sync pending |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, realtime room presence, host-controlled start/pause/resume/finish lifecycle, and host-authorized state snapshot relay committed; backend deployment, integration tests, and server-simulated game authority pending |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
 | 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
-| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — dedicated Supabase client/auth integration, RPC client and schema migrations committed; project provisioning, migration execution, moderation and realtime state service pending |
+| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — dedicated Supabase client/auth integration, RPC client, Edge Function state relay and schema migrations committed; project provisioning, migration execution, rate limits, moderation and authoritative simulation service pending |
 | 8 | Native platform adapters and device integrations | NOT STARTED |
 | 9 | Security, accessibility, performance, observability | NOT STARTED |
 | 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
