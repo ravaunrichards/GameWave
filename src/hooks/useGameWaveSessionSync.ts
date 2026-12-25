@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { publishGameState, readLatestGameState, type GameWaveStateSnapshot } from "../lib/game-state";
+
+export type GameWaveSyncConnection = "idle" | "connecting" | "connected" | "reconnecting";
+
+export function useGameWaveSessionSync<T extends Record<string, unknown> = Record<string, unknown>>(
+  sessionId: string | null,
+  enabled = true
+) {
+  const [snapshot, setSnapshot] = useState<GameWaveStateSnapshot<T> | null>(null);
+  const [connectionState, setConnectionState] = useState<GameWaveSyncConnection>("idle");
+  const [sessionStatus, setSessionStatus] = useState("unknown");
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+  const lastSequence = useRef(0);
+  const sessionRef = useRef(sessionId);
+
+  useEffect(() => {
+    if (sessionRef.current !== sessionId) {
+      sessionRef.current = sessionId;
+      lastSequence.current = 0;
+      setSnapshot(null);
+      setReady(false);
+      setError("");
+      setSessionStatus("unknown");
+    }
+    if (!sessionId || !enabled) {
+      setConnectionState("idle");
+      setReady(false);
+      return;
+    }
+
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let controller: AbortController | undefined;
+    let delay = 750;
+    setConnectionState("connecting");
+
+    const poll = async () => {
+      controller = new AbortController();
+      try {
+        const result = await readLatestGameState<T>(sessionId, lastSequence.current, controller.signal);
+        if (disposed) return;
+        setSessionStatus(result.status);
+        if (result.snapshot && result.snapshot.sequence > lastSequence.current) {
+          lastSequence.current = result.snapshot.sequence;
+          setSnapshot(result.snapshot);
+        }
+        setReady(true);
+        setError("");
+        setConnectionState("connected");
+        delay = 750;
+      } catch (cause) {
+        if (disposed || (cause instanceof DOMException && cause.name === "AbortError")) return;
+        setConnectionState("reconnecting");
+        setError(cause instanceof Error ? cause.message : "Game state sync failed.");
+        delay = Math.min(Math.max(delay * 2, 1000), 5000);
+      } finally {
+        if (!disposed) timer = setTimeout(poll, delay);
+      }
+    };
+
+    void poll();
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      controller?.abort();
+    };
+  }, [sessionId, enabled]);
+
+  const publish = useCallback(async (state: T) => {
+    if (!sessionId || !enabled) throw new Error("Game state sync is not active.");
+    if (!ready) throw new Error("Game state sync is still establishing the latest sequence.");
+    const sequence = lastSequence.current + 1;
+    // Reserve before the request so concurrent callers cannot reuse a sequence.
+    lastSequence.current = sequence;
+    try {
+      await publishGameState(sessionId, sequence, state);
+      return sequence;
+    } catch (cause) {
+      // A failed write may have reached the server; the next poll reconciles the sequence.
+      setConnectionState("reconnecting");
+      throw cause;
+    }
+  }, [sessionId, enabled, ready]);
+
+  return { snapshot, connectionState, sessionStatus, error, ready, publish };
+}
