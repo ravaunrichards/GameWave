@@ -56,6 +56,37 @@ export default function MultiplayerHub() {
   }, [session]);
 
   useEffect(() => { void loadRooms(); }, [loadRooms]);
+
+  // Restore the user's active room and host/session controls after a reload or reconnect.
+  useEffect(() => {
+    if (!gameWaveSupabase || !session) return;
+    let active = true;
+    void gameWaveSupabase.rpc("gamewave_get_my_active_room").then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+      if (!data || typeof data !== "object" || Array.isArray(data)) return;
+      const restored = data as {
+        room_id?: string;
+        role?: "host" | "player" | "spectator";
+        session_id?: string | null;
+        session_status?: "created" | "running" | "paused" | "finished" | "aborted" | null;
+      };
+      if (!restored.room_id || !restored.role) return;
+      setCreatedRoomId(restored.room_id);
+      setRoomRole(restored.role);
+      setIsRoomHost(restored.role === "host");
+      if (restored.session_id && restored.session_status && ["created", "running", "paused"].includes(restored.session_status)) {
+        setActiveSessionId(restored.session_id);
+        setSessionStatusState(restored.session_status === "created" ? "" : restored.session_status);
+      }
+    }).catch(error => {
+      if (active) setMessage(error instanceof Error ? error.message : "Could not restore the active room.");
+    });
+    return () => { active = false; };
+  }, [session]);
   useEffect(() => {
     const invite = new URLSearchParams(window.location.search).get("invite");
     if (invite) setInviteToken(window.location.href);
