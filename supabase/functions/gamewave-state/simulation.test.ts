@@ -72,3 +72,38 @@ Deno.test("unsupported game keys and malformed state are rejected", () => {
   const unsafe = JSON.parse('{"__proto__":{"polluted":true}}');
   assert(validateStateShape(unsafe) === "invalid_state_key", "prototype keys must be rejected");
 });
+
+
+Deno.test("Orbit Breaker keeps the ball inside the side wall and bounces it back", () => {
+  const initial = initialGameState("orbit-breaker");
+  assert(initial !== null, "Orbit Breaker should initialize");
+  initial.ball = { x: 4, y: 200, vx: -5, vy: 1, radius: 8 };
+  const next = advanceAuthoritativeState("orbit-breaker", initial, "player-a", 0);
+  assert(next !== null, "wall collision should remain playable");
+  const ball = next.ball as { x: number; vx: number };
+  assert(ball.x === 8, "ball should be clamped to the left wall");
+  assert(ball.vx > 0, "ball should rebound to the right");
+});
+
+Deno.test("Orbit Breaker returns the ball after a missed paddle and consumes one life", () => {
+  const initial = initialGameState("orbit-breaker");
+  assert(initial !== null, "Orbit Breaker should initialize");
+  initial.ball = { x: 400, y: 455, vx: 1, vy: 5, radius: 8 };
+  const next = advanceAuthoritativeState("orbit-breaker", initial, "player-a", 0);
+  assert(next !== null, "a missed ball should not crash the session");
+  assert(next.lives === 2, "a missed paddle should consume one life");
+  const ball = next.ball as { x: number; y: number; vy: number };
+  assert(ball.x === 400 && ball.y === 390, "ball should reset to the launch position");
+  assert(ball.vy < 0, "a replacement ball should travel upward");
+});
+
+Deno.test("Orbit Breaker paddle contact changes the return angle", () => {
+  const initial = initialGameState("orbit-breaker");
+  assert(initial !== null, "Orbit Breaker should initialize");
+  initial.ball = { x: 430, y: 400, vx: 0.2, vy: 5, radius: 8 };
+  const next = advanceAuthoritativeState("orbit-breaker", initial, "player-a", 0);
+  assert(next !== null, "paddle collision should remain playable");
+  const ball = next.ball as { vx: number; vy: number };
+  assert(ball.vy < 0, "paddle hit should send the ball upward");
+  assert(ball.vx > 0, "right-of-centre paddle contact should angle the ball right");
+});
