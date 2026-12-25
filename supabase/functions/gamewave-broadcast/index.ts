@@ -1,4 +1,4 @@
-import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2.21.0";
+import { AccessToken, LiveKitAPI } from "npm:livekit-server-sdk@2.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
@@ -231,8 +231,8 @@ Deno.serve(async request => {
   if (livekitUrl && livekitKey && livekitSecret) {
     try {
       const host = livekitUrl.replace(/^wss:/i, "https:");
-      const roomService = new RoomServiceClient(host, livekitKey, livekitSecret);
-      await roomService.deleteRoom("gamewave-" + body.roomId);
+      const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
+      await livekit.room.deleteRoom("gamewave-" + body.roomId);
     } catch {
       return response({ error: "livekit_room_end_failed" }, 502);
     }
