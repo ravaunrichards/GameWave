@@ -502,7 +502,7 @@ assert.match(orbitComponent, /stepOrbitBreaker/);
 assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
 assert.match(orbitComponent, /Pause game/);
 assert.match(orbitComponent, /Next level/);
-assert.match(orbitComponent, /navigator/);
+assert.match(orbitComponent, /readGamepadDirection/);
 assert.match(orbitComponent, /multiplayerRole === "spectator"/);
 assert.match(styles, /\.orbit-stage/);
 assert.match(styles, /\.orbit-hud/);
