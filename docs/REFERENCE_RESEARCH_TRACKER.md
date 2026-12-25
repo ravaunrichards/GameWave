@@ -95,3 +95,47 @@ The remaining per-game research still includes official publisher/version/platfo
 - **RESEARCHED** — the applicable per-game checklist is complete with platform distinctions and evidence.
 - **BLOCKED** — source or platform information is unavailable or restricted; document why.
 - **REFERENCE ONLY** — the game is a benchmark, not an authorized GameWave integration.
+
+## Additional verified reference research (initial controls / accessibility pass)
+
+The following sources add official evidence for selected titles outside racing. Each title is still **RESEARCHED - PARTIAL**: this verifies a subset of controls, settings or accessibility behavior, not the full 48-point checklist.
+
+8. **Fortnite Battle Royale — Epic Games official support: changing controls on PC or console**  
+   https://www.epicgames.com/help/c-1/a10326284  
+   Official support documents separate settings tabs for keyboard/mouse and gamepad, and notes that available settings can vary by game mode.  
+   **Additional official Epic pages:**  
+   - Keyboard keybind changes: https://www.epicgames.com/help/c-34254770/c-33726977/a12569045  
+   - Controller presets/custom mapping (Old School, Quick Builder, Combat Pro, Builder Pro, Custom): https://www.epicgames.com/help/c-34254770/a23146860  
+   - Invert mouse/controller view: https://www.epicgames.com/help/c-34254770/c-33726977/a14183280
+
+9. **Resident Evil 4 (Remake) — Capcom official web manual**  
+   - PS4 controller control types A/B/C: https://game.capcom.com/manual/re4/en/ps4/page/2/1  
+   - PS5 VR-specific controls: https://game.capcom.com/manual/re4/en/ps5/page/15/4  
+   The manual documents different controller layouts, movement, camera, aiming, shooting, knife/parry, inventory, pause, reload, crouch and quick-turn controls. Do not merge the VR input map with standard console controls.
+
+10. **eFootball — Konami official controller manual and mode guide**  
+    - Controller mapping and supported mobile Bluetooth controllers: https://www.konami.com/efootball/en/page/mobile_controller  
+    - Mode/controller support and Smart Assist settings: https://www.konami.com/efootball/en/page/overview  
+    Konami lists DualSense, DUALSHOCK 4 and Xbox wireless controllers as tested Bluetooth controllers for supported mobile play, with OS caveats. Controller input is supported in matches but not all menu navigation; the documented inputs differ between mobile and console/PC.
+
+11. **The Crew Motorfest — Ubisoft official support**  
+    - Input remapping: https://www.ubisoft.com/en-gb/help/the-crew-motorfest/gameplay/article/customising-controls-in-the-crew-motorfest/000105226  
+    - Camera views: https://www.ubisoft.com/en-us/help/the-crew-motorfest/gameplay/article/changing-the-camera-type-in-the-crew-motorfest/000105247  
+    Ubisoft documents keyboard and controller remapping plus steering/throttle/brake presets. Camera options include Static, Exploration, Hood, Bumper, Interior and Dynamic, with a keyboard shortcut and controller shortcut. These claims are specific to The Crew Motorfest.
+
+12. **EA SPORTS FC 25 — EA official gameplay notes**  
+    https://www.ea.com/games/ea-sports-fc/fc-25/news/pitch-notes-fc-25-gameplay-deep-dive  
+    EA documents specific skill-move input sequences and revisions to gameplay animations. The source is an FC 25 gameplay note, not a universal control manual for all EA FC/FIFA editions.
+
+13. **The Sims 4 — EA player guide (PC controls)**  
+    https://cdn-assets-ts4.pulse.ea.com/Guide/TheSims4_PlayersGuide_ENGLISH.pdf  
+    The guide documents PC camera navigation with arrows/WASD, Shift-fast movement, zoom controls, map toggle, pause/simulation speeds and build-mode undo/redo. It is a PC guide; do not infer that the same bindings apply to console.
+
+14. **Astro Bot — PlayStation official support / accessibility**  
+    - Support and accessibility overview: https://www.playstation.com/en-us/support/games/astro-bot-support/  
+    - Official game and accessibility feature details: https://www.playstation.com/en-us/games/astro-bot  
+    PlayStation lists 3D audio, controller remapping (basic), adjustable stick inversion, vibration/trigger effect options, tutorial/control reminders and pausing. These are PS5 title features, not general Nintendo or Xbox control standards.
+
+## Research coverage update
+
+The catalogue now has additional official-source partial coverage for Fortnite, Resident Evil, eFootball, The Crew Motorfest, EA SPORTS FC, The Sims 4 and Astro Bot. This still represents an initial controls/accessibility slice. Official technical documentation, platform/version distinctions and the full game-specific 48-point research checklist remain outstanding for most listed references.
