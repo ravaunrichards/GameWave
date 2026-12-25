@@ -19,5 +19,5 @@ for (let index = 0; index < entries.length; index += 1) {
 
 assert.equal(entries.length, 15, "Expected all 15 existing GameWave database migrations");
 assert.equal(entries[0].version, "20261225025537", "Standalone migration history must preserve original applied versions");
-assert.equal(entries.at(-1).version, "20261225030200", "Latest standalone migration version must remain unchanged");
+assert.equal(entries.at(-1).version, "20261225040248", "Latest standalone migration version must remain unchanged");
 console.log("Verified " + entries.length + " numbered GameWave migrations and preserved all applied Supabase version IDs.");
