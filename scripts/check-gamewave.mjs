@@ -32,6 +32,7 @@ const required = [
   "supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql",
   "supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql",
   "supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql",
+  "supabase/migrations/20261225025900_gamewave_authoritative_simulation.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -59,6 +60,7 @@ const scopedPresence = readFileSync("supabase/migrations/20261225025549_gamewave
 const rpcHardening = readFileSync("supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
 const tableHardening = readFileSync("supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql", "utf8");
 const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql", "utf8");
+const authoritativeSimulation = readFileSync("supabase/migrations/20261225025900_gamewave_authoritative_simulation.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
@@ -117,21 +119,21 @@ assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
 assert.match(stateRelay, /host_authority_required/);
 assert.match(stateRelay, /stale_sequence/);
-assert.match(stateRelay, /gamewave_write_snapshot/);
+assert.match(stateRelay, /gamewave_commit_simulation_snapshot/);
 assert.doesNotMatch(stateRelay, /\.from\("gamewave_state_snapshots"\)\s*\.insert/);
 assert.match(atomicWrites, /pg_advisory_xact_lock/);
 assert.match(atomicWrites, /gamewave_write_snapshot/);
 assert.match(atomicWrites, /to service_role/);
 assert.match(stateRelay, /invalid_body/);
-assert.match(stateRelay, /typeof sequence !== "number"/);
+assert.match(stateRelay, /invalid_input/);\nassert.match(stateRelay, /advanceAuthoritativeState/);\nassert.match(stateRelay, /player_role_required/);\nassert.doesNotMatch(stateRelay, /body\.state/);
 assert.match(stateRelay, /function validateStateShape/);
 assert.match(stateRelay, /afterSequence/);
 assert.match(stateRelay, /unchanged: true/);
-assert.match(gameState, /afterSequence/);
+assert.match(gameState, /afterSequence/);\nassert.match(gameState, /submitGameInput/);
 assert.match(gameState, /signal\?: AbortSignal/);
 assert.match(sessionSync, /useGameWaveSessionSync/);
 assert.match(sessionSync, /setTimeout\(poll, delay\)/);
-assert.match(sessionSync, /lastSequence\.current \+ 1/);
+assert.match(sessionSync, /submitGameInput/);
 assert.match(sessionSync, /lastReadSequence\.current/);
 assert.match(sessionSync, /lastReadSequence/);
 assert.match(sessionSync, /publishQueue\.current\.then/);
@@ -139,7 +141,7 @@ assert.match(multiplayer, /Room names must contain 1/);
 assert.match(multiplayer, /Invite expiry must be between/);
 assert.match(multiplayer, /requireRoomId\(sessionId\)/);
 assert.match(sessionSync, /AbortController/);
-assert.match(multiplayerUi, /Game state sync/);
+assert.match(multiplayerUi, /Game state sync/);\nassert.match(multiplayerUi, /sendSessionInput/);\nassert.match(multiplayerUi, /Move left/);\nassert.match(authoritativeSimulation, /gamewave_commit_simulation_snapshot/);\nassert.match(authoritativeSimulation, /role in \\(\x27host\x27,\x27player\x27\\)/);
 assert.match(stateRelay, /state_too_complex/);
 assert.match(stateRelay, /state_too_deep/);
 assert.match(stateRelay, /forbiddenKeys/);
