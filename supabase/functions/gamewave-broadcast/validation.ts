@@ -8,3 +8,14 @@ export function isUuid(value: unknown): value is string {
 export function isBroadcastAction(value: unknown): value is BroadcastAction {
   return value === "prepare" || value === "status" || value === "end";
 }
+
+export function isConnectedHost(input: {
+  roomHostUserId: string;
+  userId: string;
+  memberRole: string | undefined;
+  memberState: string | undefined;
+}): boolean {
+  return input.roomHostUserId === input.userId &&
+    input.memberRole === "host" &&
+    input.memberState === "connected";
+}
