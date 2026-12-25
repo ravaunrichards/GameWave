@@ -8,6 +8,7 @@ const required = [
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
   "src/hooks/useGameWaveAuth.ts",
+  "src/hooks/useTikoraProfileBridge.ts",
   "src/lib/supabase.ts",
   "src/lib/game-state.ts",
   "src/lib/capabilities.ts",
@@ -67,6 +68,8 @@ for (const path of required) {
 }
 
 const app = readFileSync("src/App.tsx", "utf8");
+const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
+const styles = readFileSync("src/styles.css", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
@@ -160,6 +163,19 @@ assert.match(scopedPresence, /v_room_id is null/);
 assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_active_room/);
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
+assert.match(identityBridge, /TIKORA_PROFILE_SYNC_V1/);
+assert.match(identityBridge, /event\.source !== window\.parent/);
+assert.match(identityBridge, /TRUSTED_TIKORA_ORIGINS/);
+assert.match(identityBridge, /avatarUrl: safeImageUrl/);
+assert.ok(identityBridge.includes("gamewave.tikora-profile.v1"));
+assert.match(identityBridge, /cacheProfile/);
+assert.match(identityBridge, /PROFILE_CACHE_MAX_AGE_MS/);
+assert.match(app, /useTikoraProfileBridge\(embedded\)/);
+assert.match(app, /TIKORA profile · synced/);
+assert.match(app, /premium-game-card/);
+assert.match(app, /GAMEWAVE PREMIUM/);
+assert.match(styles, /premium-card-badge/);
+assert.match(styles, /perspective\(900px\)/);
 assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
 assert.match(stateRelay, /player_role_required/);
@@ -383,4 +399,4 @@ assert.ok(gamewaveApp.includes('gamewave:migrated-game-records-reset:v1'));
 assert.ok(existsSync("public/legacy/play.html"), "Individual game launch page is missing");
 const mainEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(mainEntry, /get\("embedded"\) === "1"/);
-console.log("PASS: all 21 migrated games are individual cards with direct launch and one-time old score/save reset.");
+console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, and premium 3D card styling checks.");

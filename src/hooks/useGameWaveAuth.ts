@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { gameWaveSupabase } from "../lib/supabase";
 
-export function useGameWaveAuth() {
+export function useGameWaveAuth(enabled = true) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(Boolean(gameWaveSupabase));
 
   useEffect(() => {
-    if (!gameWaveSupabase) {
+    if (!enabled || !gameWaveSupabase) {
       setLoading(false);
       return;
     }
@@ -24,7 +24,7 @@ export function useGameWaveAuth() {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [enabled]);
 
   return { session, loading, configured: Boolean(gameWaveSupabase) };
 }
