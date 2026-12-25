@@ -40,7 +40,7 @@
 | Counter-Strike 2 | DISCOVERED |
 | Valorant | DISCOVERED |
 | Overwatch 2 | DISCOVERED |
-| Rainbow Six Siege | DISCOVERED |
+| Rainbow Six Siege | RESEARCHED - PARTIAL |
 | Battlefield | DISCOVERED |
 | Halo Infinite | DISCOVERED |
 | Destiny 2 | DISCOVERED |
@@ -97,7 +97,7 @@
 | The Witcher 3: Wild Hunt | DISCOVERED |
 | Cyberpunk 2077 | DISCOVERED |
 | Elden Ring | DISCOVERED |
-| Genshin Impact | DISCOVERED |
+| Genshin Impact | RESEARCHED - PARTIAL |
 | Wuthering Waves | DISCOVERED |
 | Hogwarts Legacy | DISCOVERED |
 | Watch Dogs 2 | DISCOVERED |
@@ -337,7 +337,7 @@
 | Free Fire | DISCOVERED |
 | PUBG Mobile | DISCOVERED |
 | Call of Duty Mobile | DISCOVERED |
-| Genshin Impact | DISCOVERED |
+| Genshin Impact | RESEARCHED - PARTIAL |
 | Honkai: Star Rail | DISCOVERED |
 | Roblox | DISCOVERED |
 | Minecraft | DISCOVERED |
