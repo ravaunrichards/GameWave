@@ -25,7 +25,11 @@ export function normalizeControllerProfile(value: unknown): ControllerProfile {
     typeof key === "string" && key.length > 0 && key.length <= 32 && !/[\u0000-\u001f]/.test(key);
   const leftKey = validKey(parsed.leftKey) ? parsed.leftKey : DEFAULT_CONTROLLER_PROFILE.leftKey;
   let rightKey = validKey(parsed.rightKey) ? parsed.rightKey : DEFAULT_CONTROLLER_PROFILE.rightKey;
-  if (leftKey.toLowerCase() === rightKey.toLowerCase()) rightKey = DEFAULT_CONTROLLER_PROFILE.rightKey;
+  if (leftKey.toLowerCase() === rightKey.toLowerCase()) {
+    rightKey = leftKey.toLowerCase() === DEFAULT_CONTROLLER_PROFILE.rightKey.toLowerCase()
+      ? DEFAULT_CONTROLLER_PROFILE.leftKey
+      : DEFAULT_CONTROLLER_PROFILE.rightKey;
+  }
   const axisIndex = Number.isInteger(parsed.axisIndex) && (parsed.axisIndex ?? -1) >= 0 && (parsed.axisIndex ?? 99) <= 7
     ? parsed.axisIndex!
     : DEFAULT_CONTROLLER_PROFILE.axisIndex;
