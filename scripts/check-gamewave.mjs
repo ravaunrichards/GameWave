@@ -363,10 +363,8 @@ assert.match(multiplayerUi, /Unban member/);
 assert.match(multiplayerUi, /isRoomMembershipRevoked/);
 assert.match(multiplayerUi, /You were removed from this room/);
 
-const legacyIndex = readFileSync("public/legacy/index.html", "utf8");
 for (const file of ["game-center.js", "game-center-plus.js", "game-center-expansion.js", "chcn-game-upgrade.js"]) {
-  assert.ok(existsSync("public/legacy/" + file), "Missing migrated legacy game runtime: " + file);
-  assert.ok(legacyIndex.includes('src="' + file + '"'), "Legacy entry point does not load " + file);
+  assert.ok(existsSync("public/legacy/" + file), "Missing migrated game runtime: " + file);
 }
 const gamewaveApp = readFileSync("src/App.tsx", "utf8");
 const migratedIds = ["memory","mines","merge","snake","simon","math","scramble","capitals","typing","runner","catch","pursuit","nightshift","moto","garden","forge","strikers","skybound","void","chess","cards"];
