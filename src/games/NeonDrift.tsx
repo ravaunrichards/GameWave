@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Gauge, Pause, Play, RotateCcw, Sparkles, Trophy } from "lucide-react";
+import { ArrowLeft, Gauge, Pause, Play, RotateCcw, Trophy } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
@@ -51,7 +51,7 @@ function drawNeonDriftScene(
     [235, 65, 50, 77], [300, 44, 44, 98], [358, 76, 51, 66], [422, 36, 49, 106],
     [483, 62, 56, 80], [553, 20, 49, 122], [614, 59, 56, 83], [683, 37, 46, 105], [743, 71, 57, 71]
   ];
-  buildings.forEach(([x, y, w, h], index) => {
+  buildings.forEach(([x, , w, h], index) => {
     ctx.fillStyle = index % 3 === 0 ? "#19264a" : "#111c39";
     ctx.fillRect(x, horizon - h, w, h);
     ctx.fillStyle = "#5c83d333";
@@ -169,11 +169,11 @@ export default function NeonDrift({
   const touchDirection = useRef(0);
   const localStateRef = useRef<NeonDriftState>(createNeonDriftState());
   const pausedRef = useRef(false);
-  const bestRef = useRef(best);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => {
     try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
+  const bestRef = useRef(best);
   const [difficulty, setDifficulty] = useState<NeonDriftDifficulty>(loadDifficulty);
   const [playerX, setPlayerX] = useState(NEON_DRIFT_WIDTH / 2);
   const [gameOver, setGameOver] = useState(false);
