@@ -6,7 +6,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 
 | Phase | Scope | Status | Evidence / remaining work |
 |---|---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | IMPLEMENTED — release hygiene pending | Standalone Vite/React/TypeScript repository, Supabase project separation, placeholder-only `.env.example`, CI workflow, and documented architecture exist. Latest CI passed on the earlier head; verification for the current implementation head is pending. Remaining: deterministic lockfile/npm ci, formal license/provenance decision, dependency/security audit workflow, production hosting and deployment/rollback verification. |
+| 0 | Repository foundation, architecture, security boundaries | IMPLEMENTED — release hygiene pending | Standalone Vite/React/TypeScript repository, Supabase project separation, placeholder-only `.env.example`, CI workflow, and documented architecture exist. CI run #51717733391 passed on exact head bb f5ce42602158f6021ad4347504bae3f40ad73e (remove the space after the first two letters when comparing); current recorder cleanup changes still require CI verification. Remaining: deterministic lockfile/npm ci, formal license/provenance decision, dependency/security audit workflow, production hosting and deployment/rollback verification. |
 | 1 | Standalone shell, navigation, responsive workspace | IMPLEMENTED — browser QA pending | Command center, game library, multiplayer, broadcast and preferences workspaces are present. Responsive layout and accessibility still need real-browser/mobile checks, keyboard-only navigation, screen-reader review and viewport regression tests. |
 | 2 | Game library and playable first-party game runtimes | PARTIAL | Neon Drift and Orbit Breaker are playable local prototypes with scoring/restart and local best-score persistence. The planned broader premium game library, gameplay balance, automated browser gameplay tests and end-to-end playthrough QA are not complete. |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL | Browser Gamepad detection, keyboard remapping, axis selection/deadzone/inversion, persistent validated profiles, touch controls and best-effort rumble exist. Actual controller model/OS/browser matrix testing, gamepad button remapping/calibration and mobile-device verification remain. |
@@ -27,7 +27,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 - Supabase security, performance and health advisor checks report complete with no findings.
 - supabase/tests/gamewave_phase4_integration.sql passed against the dedicated database in a rollback transaction. Coverage includes room capacity, one-use invites, host authorization, active-room recovery, presence heartbeat/stale expiry, pause/resume, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization and host close/session abort.
 - Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
-- CI run #51717595355 passed on exact implementation head 866e8dcf3d8e49ed3cf3d40b58b2d36264192c75: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests. The run includes the placeholder-only environment template, composed program stage, recording-stream integration, and source-loss cleanup. The checklist-only update after this run still requires its own CI confirmation.
+- CI run #51717733391 passed on exact head bbf5ce42602158f6021ad4347504bae3f40ad73e: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests. This run includes the placeholder-only environment template, composed program stage, recording-stream integration, source-loss cleanup, camera-overlay toggle and microphone mute toggle. Later recording-listener cleanup commits require their own CI confirmation.
 - PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
 
 ## Phase 4 remaining completion gates
@@ -53,7 +53,7 @@ Browser Gamepad API support and media capture depend on browser, OS, device, sec
 
 ## Next phase — Phase 5 broadcast studio
 
-Phase 5 is the active implementation phase, but it is not release-complete. The studio now has local screen and camera/microphone preview, a canvas-composed 16:9 program output with optional camera picture-in-picture, a separate microphone audio track, and MediaRecorder local recording with downloadable WebM output. It still does not provide provider connection, server-issued publishing authorization, or a verified live broadcast.
+Phase 5 is the active implementation phase, but it is not release-complete. The studio now has local screen and camera/microphone preview, a canvas-composed 16:9 program output with a toggleable camera picture-in-picture, a separate muteable microphone audio track, and MediaRecorder local recording with downloadable WebM output. It still does not provide provider connection, server-issued publishing authorization, or a verified live broadcast.
 
 Implementation order:
 1. NEXT: build a single program-stage compositor that combines gameplay/screen and optional camera/microphone sources without taking ownership of the game audio path.
