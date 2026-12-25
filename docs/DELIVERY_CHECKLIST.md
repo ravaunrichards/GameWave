@@ -29,6 +29,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 - Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
 - CI run #51718461848 passed on exact head ce1bb73383dc4b64fbf92a906c3322821384b006: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. This verifies local audio routing and recorder changes. CI run #51719381365 passed on exact implementation head a67d6a65171a447174c0884e4aa6a7a362827e0f: npm integrity tests, TypeScript, Vite build, both Edge Function type-checks, game simulation tests and broadcast action/UUID/connected-host authorization tests all passed. The SQL RLS/privilege contract test is committed but awaits applying the new migration to the remote database.
 - PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
+- Latest exact-head CI verification: run #51720616464 passed on `25633d9d8acb91cd77821e6b11db8ce4db55dc36`; it ran npm integrity tests, TypeScript, Vite production build, Deno checks for both Edge Functions, simulation tests and broadcast authorization tests. The immediately preceding run #230 failed on an outdated UI assertion; the corrected current-head run #231 passed.
 
 ## Phase 4 remaining completion gates
 
