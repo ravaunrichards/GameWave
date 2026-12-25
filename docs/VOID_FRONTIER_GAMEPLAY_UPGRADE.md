@@ -40,3 +40,8 @@
 ## Remaining limitations
 
 This remains a 2D top-down arcade arena shooter. It does not claim first-person shooter camera/combat, weapon inventory, manual aiming, projectile patterns fired by enemies, multiplayer, cloud progression, campaign story or cinematic sequences. Physical controller hardware and extended mobile performance remain untested.
+
+
+## Latest verified browser run
+
+GitHub Actions [run 51803026995](https://github.com/ravaunrichards/GameWave/actions/runs/51803026995) passed on 2026-12-25. The normal legacy game page confirmed keyboard movement (70 px X-coordinate change) and that the auto-targeting cannon fired at least one actual shot. The entire 21-legacy + 2-first-party launch sweep passed. This is browser emulation, not physical device or controller hardware QA.
