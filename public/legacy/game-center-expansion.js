@@ -861,25 +861,29 @@
     };
   } };
 
-  MODULES.skybound = { kind: 'raf', w: 420, h: 300, help: 'Run with \u25C0\u25B6 (A/D / arrows), jump with \u25B2 / W / Space. Bounce on enemies to defeat them, grab the gems, and reach the glowing flag. Falling off costs a life.', make: function (G) {
+  MODULES.skybound = { kind: 'raf', w: 420, h: 300, help: 'Run with \u25C0\u25B6 (A/D / arrows), jump with \u25B2 / W / Space. Coyote-time and buffered jumps make platforming responsive. Bounce on enemies, collect gems and reach each flag. Falling costs a life.', make: function (G) {
     var ctx = G.ctx, W = G.w, H = G.h, d = diffNum(G.key);
     var LEVELS = [
       { plats: [[0,260,600,40],[220,210,90,16],[360,170,90,16],[520,210,120,16],[700,250,200,40],[950,200,120,16],[1120,250,400,50]], gems: [[250,185],[390,145],[560,185],[980,175],[1200,210]], foes: [[420,236,360,480],[760,226,700,900],[1200,236,1120,1480]], goal: [1460,180], end: 1520 },
       { plats: [[0,260,400,40],[300,200,80,16],[460,160,80,16],[620,210,80,16],[760,160,80,16],[920,230,500,40],[1200,180,100,16]], gems: [[330,175],[490,135],[650,185],[790,135],[1230,155]], foes: [[980,206,920,1380],[1120,206,980,1380]], goal: [1360,206], end: 1420 }
     ];
     var li = 0, cam = 0;
-    var P = { x: 40, y: 200, vx: 0, vy: 0, w: 20, h: 26, grd: false, face: 1 };
-    var S = { lives: 3, gems: 0, foes: [], done: false };
-    function load() { var L = LEVELS[li]; P.x = 40; P.y = 200; P.vx = P.vy = 0; cam = 0; S.foes = L.foes.map(function (f) { return { x: f[0], y: f[1], w: 22, h: 20, a: f[2], b: f[3], dir: 1, dead: 0 }; }); S.collected = {}; }
+    var P = { x: 40, y: 200, vx: 0, vy: 0, w: 20, h: 26, grd: false, face: 1, coyote: 0, jumpBuffer: 0, jumpHeld: false, jumpCount: 0 };
+    var S = { lives: 3, gems: 0, foes: [], done: false, invuln: 0 };
+    function load() { var L = LEVELS[li]; P.x = 40; P.y = 200; P.vx = P.vy = 0; P.grd = false; P.coyote = 0; P.jumpBuffer = 0; P.jumpHeld = false; cam = 0; S.invuln = 0.8; S.foes = L.foes.map(function (f) { return { x: f[0], y: f[1], w: 22, h: 20, a: f[2], b: f[3], dir: 1, dead: 0 }; }); S.collected = {}; }
     load();
     ENV.addPad([{ a: 'left', t: '\u25C0' }, { a: 'right', t: '\u25B6' }], [{ a: 'jump', t: '\u25B2' }]);
     function solid(x, y, w, h) { var L = LEVELS[li]; for (var i = 0; i < L.plats.length; i++) { var p = L.plats[i]; if (x + w > p[0] && x < p[0] + p[2] && y + h > p[1] && y < p[1] + p[3]) return p; } return null; }
-    function jump() { if (P.grd) { P.vy = -360; P.grd = false; ENV.sfx(600, 0.08, 'square'); } }
+    function jump(down) { if (!down) { P.jumpHeld = false; return; } if (P.jumpHeld) return; P.jumpHeld = true; P.jumpBuffer = 0.16; }
     return {
-      onKey: function (k, dn) { if (dn && (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W')) jump(); },
-      onAction: function (a, dn) { if (dn && a === 'jump') jump(); },
+      onKey: function (k, dn) { if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') jump(dn); },
+      onAction: function (a, dn) { if (a === 'jump') jump(dn); },
       update: function (dt) {
         var L = LEVELS[li];
+        S.invuln = Math.max(0, S.invuln - dt);
+        P.coyote = P.grd ? 0.14 : Math.max(0, P.coyote - dt);
+        P.jumpBuffer = Math.max(0, P.jumpBuffer - dt);
+        if (P.jumpBuffer > 0 && (P.grd || P.coyote > 0)) { P.vy = -360; P.grd = false; P.coyote = 0; P.jumpBuffer = 0; P.jumpCount++; ENV.sfx(600, 0.08, 'square'); }
         var mv = ((G.keys['ArrowRight'] || G.btn.right) ? 1 : 0) - ((G.keys['ArrowLeft'] || G.btn.left) ? 1 : 0);
         P.vx = mv * 160; if (mv) P.face = mv;
         P.vy += 980 * dt; if (P.vy > 520) P.vy = 520;
@@ -895,13 +899,13 @@
         L.gems.forEach(function (g, i) { if (!S.collected[i] && Math.abs(P.x + P.w / 2 - g[0]) < 18 && Math.abs(P.y + P.h / 2 - g[1]) < 20) { S.collected[i] = 1; S.gems++; ENV.setScore(S.gems * 10 + li * 100); ENV.sfx(1000, 0.07, 'triangle'); } });
         // foes
         S.foes.forEach(function (f) { if (f.dead) return; f.x += f.dir * (40 + d * 20) * dt; if (f.x < f.a) { f.x = f.a; f.dir = 1; } if (f.x > f.b) { f.x = f.b; f.dir = -1; }
-          if (P.x + P.w > f.x && P.x < f.x + f.w && P.y + P.h > f.y && P.y < f.y + f.h) {
+          if (S.invuln <= 0 && P.x + P.w > f.x && P.x < f.x + f.w && P.y + P.h > f.y && P.y < f.y + f.h) {
             if (P.vy > 0 && P.y + P.h - f.y < 16) { f.dead = 1; P.vy = -260; S.gems++; ENV.setScore(S.gems * 10 + li * 100); ENV.sfx(300, 0.1, 'square'); }
             else lose();
           }
         });
         // goal
-        if (P.x > L.goal[0]) { if (li < LEVELS.length - 1) { li++; load(); ENV.toast('Level ' + (li + 1)); } else { ENV.gameOver('World cleared!', 'Gems ' + S.gems + ' \u2022 all levels done'); } }
+        if (P.x + P.w > L.goal[0] && P.y + P.h > L.goal[1] - 50 && P.y < L.goal[1] + 12) { if (li < LEVELS.length - 1) { li++; load(); ENV.toast('Level ' + (li + 1)); } else { ENV.gameOver('World cleared!', 'Gems ' + S.gems + ' \u2022 all levels done'); } }
         cam = Math.max(0, Math.min(L.end - W, P.x - W * 0.4));
         ENV.setInfo('\u2764\uFE0F' + S.lives + '  \uD83D\uDC8E' + S.gems + '  Lv' + (li + 1));
         function lose() { S.lives--; ENV.sfx(140, 0.3, 'sawtooth'); ENV.vibrate(120); if (S.lives <= 0) ENV.gameOver('Game Over', 'Gems ' + S.gems); else load(); }
@@ -914,8 +918,13 @@
         L.gems.forEach(function (gm, i) { if (S.collected[i]) return; ctx.fillStyle = '#22d3ee'; ctx.save(); ctx.translate(gm[0], gm[1] + Math.sin(Date.now() / 300 + i) * 3); ctx.rotate(0.78); ctx.fillRect(-6, -6, 12, 12); ctx.restore(); });
         S.foes.forEach(function (f) { if (f.dead) return; ctx.fillStyle = '#7c3aed'; ctx.fillRect(f.x, f.y, f.w, f.h); ctx.fillStyle = '#fff'; ctx.fillRect(f.x + 4, f.y + 5, 4, 4); ctx.fillRect(f.x + 14, f.y + 5, 4, 4); });
         ctx.fillStyle = '#64748b'; ctx.fillRect(L.goal[0], L.goal[1] - 50, 4, 50); ctx.fillStyle = '#facc15'; ctx.fillRect(L.goal[0] + 4, L.goal[1] - 50, 26, 16);
-        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.fillStyle = '#fde047'; ctx.fillRect(P.x + (P.face > 0 ? 12 : 2), P.y + 5, 5, 5);
+        if (S.invuln <= 0 || Math.floor(Date.now() / 80) % 2 === 0) { ctx.fillStyle = '#1d4ed8'; ctx.fillRect(P.x, P.y, P.w, P.h); ctx.fillStyle = '#fde047'; ctx.fillRect(P.x + (P.face > 0 ? 12 : 2), P.y + 5, 5, 5); }
         ctx.restore();
+        ctx.canvas.setAttribute('data-player-x', String(Math.round(P.x)));
+        ctx.canvas.setAttribute('data-player-y', String(Math.round(P.y)));
+        ctx.canvas.setAttribute('data-jump-count', String(P.jumpCount));
+        ctx.canvas.setAttribute('data-level', String(li + 1));
+        ctx.canvas.setAttribute('data-lives', String(S.lives));
       },
       destroy: function () {}
     };
