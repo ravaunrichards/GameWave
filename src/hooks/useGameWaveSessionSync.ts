@@ -14,6 +14,7 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
   const [ready, setReady] = useState(false);
   const lastSequence = useRef(0);
   const sessionRef = useRef(sessionId);
+  const publishQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     if (sessionRef.current !== sessionId) {
@@ -75,7 +76,9 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
     // Reserve before the request so concurrent callers cannot reuse a sequence.
     lastSequence.current = sequence;
     try {
-      await publishGameState(sessionId, sequence, state);
+      const write = publishQueue.current.then(() => publishGameState(sessionId, sequence, state));
+      publishQueue.current = write.then(() => undefined, () => undefined);
+      await write;
       return sequence;
     } catch (cause) {
       // A failed write may have reached the server; the next poll reconciles the sequence.
