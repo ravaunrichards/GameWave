@@ -1,0 +1,187 @@
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Copy, DoorOpen, LogOut, Mail, RefreshCw, ShieldCheck, Users, X } from "lucide-react";
+import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
+import { gameWaveSupabase } from "../lib/supabase";
+import {
+  createRoom,
+  createRoomInvite,
+  joinPublicRoom,
+  redeemRoomInvite,
+  type GameWaveRpcClient,
+  type GameWaveRoomVisibility
+} from "../lib/multiplayer";
+
+type PublicRoom = {
+  id: string;
+  name: string;
+  game_key: string;
+  max_players: number;
+  spectator_limit: number;
+  created_at: string;
+};
+
+const rpcClient = () => gameWaveSupabase as unknown as GameWaveRpcClient;
+
+export default function MultiplayerHub() {
+  const { session, loading, configured } = useGameWaveAuth();
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [roomName, setRoomName] = useState("GameWave room");
+  const [visibility, setVisibility] = useState<GameWaveRoomVisibility>("private");
+  const [rooms, setRooms] = useState<PublicRoom[]>([]);
+  const [inviteToken, setInviteToken] = useState("");
+  const [createdRoomId, setCreatedRoomId] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const loadRooms = useCallback(async () => {
+    if (!gameWaveSupabase || !session) return;
+    const { data, error } = await gameWaveSupabase
+      .from("gamewave_rooms")
+      .select("id,name,game_key,max_players,spectator_limit,created_at")
+      .eq("visibility", "public")
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) setMessage(error.message);
+    else setRooms((data ?? []) as PublicRoom[]);
+  }, [session]);
+
+  useEffect(() => { void loadRooms(); }, [loadRooms]);
+
+  async function signIn(event: FormEvent) {
+    event.preventDefault();
+    if (!gameWaveSupabase) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await gameWaveSupabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: window.location.origin }
+    });
+    setMessage(error ? error.message : "Check your email for the secure GameWave sign-in link.");
+    setBusy(false);
+  }
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    if (!gameWaveSupabase) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const roomId = await createRoom(rpcClient(), {
+        name: roomName,
+        gameKey: "neon-drift",
+        visibility,
+        maxPlayers: 4,
+        spectatorLimit: 20
+      });
+      setCreatedRoomId(roomId);
+      setMessage("Room created. Generate a one-time invite or share the public room listing.");
+      await loadRooms();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not create room.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function makeInvite(role: "player" | "spectator") {
+    if (!gameWaveSupabase || !createdRoomId) return;
+    setBusy(true);
+    try {
+      const token = await createRoomInvite(rpcClient(), createdRoomId, role, 3600, 1);
+      const inviteUrl = new URL(window.location.href);
+      inviteUrl.searchParams.set("invite", token);
+      setInviteToken(inviteUrl.toString());
+      setMessage("Invite generated. It expires in one hour and can be used once.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not create invite.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function redeem(event: FormEvent) {
+    event.preventDefault();
+    if (!gameWaveSupabase || !inviteToken.trim()) return;
+    setBusy(true);
+    try {
+      const token = inviteToken.includes("invite=")
+        ? new URL(inviteToken).searchParams.get("invite") ?? inviteToken
+        : inviteToken.trim();
+      const roomId = await redeemRoomInvite(rpcClient(), token);
+      setCreatedRoomId(roomId);
+      setMessage("Invite accepted. You are now a member of the room.");
+      await loadRooms();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Invite could not be redeemed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function join(roomId: string, role: "player" | "spectator") {
+    if (!gameWaveSupabase) return;
+    setBusy(true);
+    try {
+      await joinPublicRoom(rpcClient(), roomId, role);
+      setCreatedRoomId(roomId);
+      setMessage(`Joined public room as ${role}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not join room.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    if (!gameWaveSupabase) return;
+    await gameWaveSupabase.auth.signOut();
+    setCreatedRoomId("");
+    setInviteToken("");
+    setMessage("Signed out of GameWave.");
+  }
+
+  async function copyInvite() {
+    if (!inviteToken) return;
+    try {
+      await navigator.clipboard.writeText(inviteToken);
+      setMessage("Invite link copied.");
+    } catch {
+      setMessage("Copy is unavailable here. Select and copy the invite link manually.");
+    }
+  }
+
+  if (!configured) return <section className="page">
+    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3></div></div>
+    <div className="backend-setup"><ShieldCheck size={30}/><h3>Connect the standalone GameWave backend</h3><p>Multiplayer is ready to connect, but this deployment has no GameWave Supabase URL or public anon key. Configure the dedicated GameWave project using the variables in .env.example, apply the migrations, then rebuild the app. Do not use TIKORA's service-role key or share private credentials in the browser.</p><code>VITE_GAMEWAVE_SUPABASE_URL</code><code>VITE_GAMEWAVE_SUPABASE_ANON_KEY</code></div>
+  </section>;
+
+  if (loading) return <div className="multiplayer-panel">Checking GameWave sign-in…</div>;
+
+  if (!session) return <section className="page">
+    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Sign in to create rooms, invite players, and join public sessions.</p></div></div>
+    <form className="auth-panel" onSubmit={signIn}><div className="panel-icon"><Mail size={28}/></div><h3>Sign in to GameWave</h3><p>A secure one-time sign-in link will be sent to your email.</p><input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com"/><button className="primary-button" disabled={busy}><Mail size={15}/> Send sign-in link</button></form>
+    {message && <div className="notice" role="status">{message}</div>}
+  </section>;
+
+  return <section className="page">
+    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Signed in as {session.user.email ?? "GameWave player"}</p></div><button className="secondary-button" onClick={signOut}><LogOut size={14}/> Sign out</button></div>
+    {message && <div className="notice" role="status">{message}<button onClick={() => setMessage("")}>Dismiss</button></div>}
+    <div className="multiplayer-workspace">
+      <form className="room-create-panel" onSubmit={create}>
+        <div className="panel-icon"><Users size={27}/></div><h3>Create a room</h3><p>Start an independent GameWave room. The backend enforces host and participant permissions.</p>
+        <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={80} required/></label>
+        <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
+        <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
+        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code><div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div></div>}
+        {inviteToken && <div className="invite-copy"><code>{inviteToken}</code><button type="button" className="small-button" onClick={copyInvite}><Copy size={13}/> Copy</button></div>}
+      </form>
+      <div className="room-discovery-panel">
+        <div className="room-panel-heading"><div><h3>Public rooms</h3><p>Open rooms you can join now.</p></div><button className="icon-button" onClick={() => void loadRooms()} aria-label="Refresh rooms"><RefreshCw size={16}/></button></div>
+        {rooms.length ? rooms.map(room => <div className="public-room" key={room.id}><div><b>{room.name}</b><small>{room.game_key} · up to {room.max_players} players · {room.spectator_limit} spectators</small></div><div className="room-actions"><button className="small-button" onClick={() => join(room.id,"player")} disabled={busy}>Play</button><button className="small-button" onClick={() => join(room.id,"spectator")} disabled={busy}>Watch</button></div></div>) : <div className="empty-rooms"><Users size={24}/><span>No public rooms are open right now.</span></div>}
+        <form className="redeem-invite" onSubmit={redeem}><label>Have an invite link?<input value={inviteToken} onChange={event => setInviteToken(event.target.value)} placeholder="Paste invite link or token" required/></label><button className="secondary-button" disabled={busy}><DoorOpen size={14}/> Redeem invite</button></form>
+      </div>
+    </div>
+    <p className="multiplayer-footnote"><ShieldCheck size={14}/> Room membership, invites and session permissions are enforced by the GameWave database functions. Game state snapshots remain server-write-only.</p>
+  </section>;
+}
