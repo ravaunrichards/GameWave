@@ -108,6 +108,7 @@ export default function MultiplayerHub() {
       setRoomPresence(Object.values(state).flat());
     });
     channel.subscribe(async status => {
+      if (disposed) return;
       if (status === "SUBSCRIBED") {
         await channel.track({
           user_id: session.user.id,
