@@ -1,3 +1,4 @@
+import { stepOrbitBreaker, createOrbitBreakerState, type OrbitBreakerState } from "../../../src/games/orbit-breaker-core.js";
 export function validateStateShape(value: unknown): string | null {
   let visited = 0;
   const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
@@ -46,11 +47,7 @@ function clamp(value: number, min: number, max: number): number {
 export function initialGameState(gameKey: string): JsonRecord | null {
   if (gameKey === "neon-drift") return { gameKey, tick: 0, players: {}, obstacles: [], status: "running" };
   if (gameKey === "orbit-breaker") {
-    const bricks = [];
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 10; col++) bricks.push({ id: row * 10 + col, x: 45 + col * 72, y: 55 + row * 28, alive: true });
-    }
-    return { gameKey, tick: 0, paddleX: 345, ball: { x: 400, y: 390, vx: 3.3, vy: -4 }, bricks, score: 0, lives: 3, status: "running" };
+    return { ...createOrbitBreakerState() } as unknown as JsonRecord;
   }
   return null;
 }
@@ -83,33 +80,8 @@ export function advanceAuthoritativeState(gameKey: string, previous: unknown, us
     return next;
   }
   if (gameKey === "orbit-breaker") {
-    const oldBall = isRecord(base.ball) ? base.ball : { x: 400, y: 390, vx: 3.3, vy: -4 };
-    let x = numberOr(oldBall.x, 400), y = numberOr(oldBall.y, 390);
-    let vx = numberOr(oldBall.vx, 3.3), vy = numberOr(oldBall.vy, -4);
-    const paddleX = clamp(numberOr(base.paddleX, 345) + direction * 14, 0, 690);
-    const bricks = Array.isArray(base.bricks) ? base.bricks.filter(isRecord).map(item => ({ ...item })) : [];
-    let score = numberOr(base.score, 0), lives = numberOr(base.lives, 3);
-    x += vx; y += vy;
-    if (x < 9 || x > 791) vx *= -1;
-    if (y < 9) vy *= -1;
-    if (y + 8 >= 412 && x >= paddleX && x <= paddleX + 110 && vy > 0) {
-      vy = -Math.abs(vy);
-      vx = ((x - (paddleX + 55)) / 55) * 5;
-    }
-    const hitIndex = bricks.findIndex(brick => brick.alive !== false &&
-      x > numberOr(brick.x, -100) && x < numberOr(brick.x, -100) + 62 &&
-      y > numberOr(brick.y, -100) && y < numberOr(brick.y, -100) + 16);
-    if (hitIndex >= 0) {
-      bricks[hitIndex] = { ...bricks[hitIndex], alive: false };
-      vy *= -1;
-      score += 10;
-    }
-    if (y > 462) {
-      lives -= 1;
-      x = 400; y = 390; vx = 3.3; vy = -4;
-    }
-    const status = lives <= 0 ? "lost" : bricks.every(brick => brick.alive === false) ? "won" : "running";
-    return { gameKey, tick, paddleX, ball: { x, y, vx, vy }, bricks, score, lives, status };
+    const state = stepOrbitBreaker(base as unknown as OrbitBreakerState, direction);
+    return state ? { ...state, tick } as unknown as JsonRecord : null;
   }
   return null;
 }
