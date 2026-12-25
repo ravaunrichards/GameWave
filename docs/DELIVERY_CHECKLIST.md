@@ -21,18 +21,21 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Standalone React + TypeScript + Vite application entry point.
 - Responsive command-center shell and navigation.
 - Capability reporting for browser gamepad, media capture, and secure context.
-- Browser Gamepad API connection detection and live polling.\n- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
+- Browser Gamepad API connection detection and live polling.
+- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
 - First playable GameWave original, Neon Drift, with keyboard, touch, and first-connected-gamepad steering.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
 - Explicit UI messaging that local capture is not a published livestream.
-- Typed standalone multiplayer RPC client and Supabase schema/RLS migrations for rooms, memberships, invites, sessions, snapshots, profiles, and audit events.\n- No TIKORA dependency and no hard-coded service credentials.
+- Typed standalone multiplayer RPC client and Supabase schema/RLS migrations for rooms, memberships, invites, sessions, snapshots, profiles, and audit events.
+- No TIKORA dependency and no hard-coded service credentials.
 
 ## Required before calling the product complete
 
 - Playable first-party games with input integration and tests.
-- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.\n- Apply the dedicated GameWave Supabase migrations in a separate backend project and run policy/RPC integration tests before enabling room creation.
+- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.
+- Apply the dedicated GameWave Supabase migrations in a separate backend project and run policy/RPC integration tests before enabling room creation.
 - Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
 - Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
 - Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
