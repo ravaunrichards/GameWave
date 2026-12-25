@@ -152,7 +152,8 @@ begin
   update public.gamewave_invites
   set uses = uses + 1
   where token_hash=encode(digest(p_token,'sha256'),'hex')
-    and revoked_at is null and expires_at > now() and uses < max_uses\n    and not exists (select 1 from public.gamewave_room_members m where m.room_id=gamewave_invites.room_id and m.user_id=v_user_id)
+    and revoked_at is null and expires_at > now() and uses < max_uses
+    and not exists (select 1 from public.gamewave_room_members m where m.room_id=gamewave_invites.room_id and m.user_id=v_user_id)
   returning room_id,role into v_room_id,v_role;
   if v_room_id is null then raise exception 'invite_invalid_expired_or_exhausted'; end if;
 
