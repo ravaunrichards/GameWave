@@ -78,9 +78,13 @@ Deno.serve(async request => {
   let sessionId = "";
   let sequence: number | null = null;
   let state: unknown = null;
+  let afterSequence = 0;
   if (request.method === "GET") {
     const url = new URL(request.url);
     sessionId = url.searchParams.get("sessionId") ?? "";
+    const rawAfterSequence = url.searchParams.get("afterSequence") ?? "0";
+    afterSequence = Number(rawAfterSequence);
+    if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) return response({ error: "invalid_after_sequence" }, 400);
   } else {
     const contentLength = Number(request.headers.get("content-length") ?? "0");
     if (contentLength > 20000) return response({ error: "payload_too_large" }, 413);
@@ -125,7 +129,10 @@ Deno.serve(async request => {
       .limit(1)
       .maybeSingle();
     if (error) return response({ error: "snapshot_read_failed" }, 500);
-    return response({ sessionId, status: session.status, snapshot: snapshot ?? null });
+    if (snapshot && snapshot.sequence <= afterSequence) {
+      return response({ sessionId, status: session.status, snapshot: null, unchanged: true });
+    }
+    return response({ sessionId, status: session.status, snapshot: snapshot ?? null, unchanged: false });
   }
 
   if (authData.user.id !== session.host_user_id || membership.role !== "host") {
