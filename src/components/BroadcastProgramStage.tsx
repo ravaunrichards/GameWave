@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutProfile } from "../lib/layout-profile";
 
 type Props = {
   screen: MediaStream | null;
@@ -10,6 +11,7 @@ const WIDTH = 1280;
 const HEIGHT = 720;
 
 function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: number, y: number, width: number, height: number) {
+  if (video.videoWidth <= 0 || video.videoHeight <= 0) return;
   const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
   const sourceWidth = width / scale;
   const sourceHeight = height / scale;
@@ -18,17 +20,71 @@ function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: nu
   ctx.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
 }
 
+function drawPanel(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, title: string, detail: string) {
+  ctx.save();
+  ctx.fillStyle = "rgba(8, 13, 27, .94)";
+  ctx.fillRect(x, y, width, height);
+  ctx.strokeStyle = "rgba(183, 151, 255, .72)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
+  ctx.fillStyle = "#e8ddff";
+  ctx.textAlign = "left";
+  ctx.font = "700 20px system-ui, sans-serif";
+  ctx.fillText(title, x + 20, y + 34);
+  ctx.fillStyle = "#a8b4cc";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText(detail, x + 20, y + 62, Math.max(30, width - 40));
+  ctx.restore();
+}
+
+function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: number, y: number) {
+  const insetWidth = width;
+  const insetHeight = width * 9 / 16;
+  const x = WIDTH - insetWidth - 28;
+  const insetY = y;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.45)";
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(x - 4, insetY - 4, insetWidth + 8, insetHeight + 8);
+  ctx.restore();
+  drawCover(ctx, video, x, insetY, insetWidth, insetHeight);
+  ctx.strokeStyle = "rgba(255,255,255,.9)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(x, insetY, insetWidth, insetHeight);
+}
+
 export default function BroadcastProgramStage({ screen, av, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("Waiting for a screen or camera source.");
   const [showCameraOverlay, setShowCameraOverlay] = useState(true);
   const [includeMicrophone, setIncludeMicrophone] = useState(true);
   const [includeSharedAudio, setIncludeSharedAudio] = useState(true);
+  const [layoutProfile, setLayoutProfile] = useState<LayoutProfile>(readActiveLayoutProfile);
   const showCameraOverlayRef = useRef(showCameraOverlay);
+  const layoutProfileRef = useRef(layoutProfile);
   const programAudioTracksRef = useRef<MediaStreamTrack[]>([]);
   const microphoneTracksRef = useRef<MediaStreamTrack[]>([]);
   const sharedAudioTracksRef = useRef<MediaStreamTrack[]>([]);
   showCameraOverlayRef.current = showCameraOverlay;
+  layoutProfileRef.current = layoutProfile;
+
+  useEffect(() => {
+    const onLayoutChange = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (isLayoutProfile(detail)) setLayoutProfile(detail);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "gamewave.active-layout-profile.v1") setLayoutProfile(readActiveLayoutProfile());
+    };
+    window.addEventListener(layoutProfileEvent, onLayoutChange);
+    window.addEventListener("storage", onStorage);
+    setLayoutProfile(readActiveLayoutProfile());
+    return () => {
+      window.removeEventListener(layoutProfileEvent, onLayoutChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
 
   useEffect(() => {
     microphoneTracksRef.current.forEach(track => { track.enabled = includeMicrophone; });
@@ -108,7 +164,7 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       sharedAudioTracksRef.current = sharedAudioClones;
       programAudioTracksRef.current = clonedAudio;
       onProgramStream(output);
-      setStatus("Program output ready. Screen is the main source; camera appears as a picture-in-picture overlay.");
+      setStatus("Program output ready. Your selected saved layout controls the composed stage.");
     } catch (cause) {
       output?.getTracks().forEach(track => track.stop());
       clonedAudio.forEach(track => track.stop());
@@ -125,34 +181,60 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       context.fillRect(0, 0, WIDTH, HEIGHT);
       const screenReady = !!screen && screenVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && screenVideo.videoWidth > 0;
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
+      const profile = layoutProfileRef.current;
+      const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
+      const chatVisible = !profile.hidden.includes("chat");
+      const playersVisible = !profile.hidden.includes("players");
 
-      if (screenReady) drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
-      else if (cameraReady) drawCover(context, cameraVideo, 0, 0, WIDTH, HEIGHT);
-      else {
-        context.fillStyle = "#a8b4cc";
-        context.textAlign = "center";
-        context.font = "600 30px system-ui, sans-serif";
-        context.fillText("GAMEWAVE PROGRAM STAGE", WIDTH / 2, HEIGHT / 2 - 12);
-        context.font = "20px system-ui, sans-serif";
-        context.fillText("Start screen capture or camera to populate the stage", WIDTH / 2, HEIGHT / 2 + 28);
+      if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
+        const gutter = 12;
+        const panelWidth = (WIDTH - gutter) / 2;
+        drawCover(context, screenVideo, 0, 0, panelWidth, HEIGHT);
+        drawCover(context, cameraVideo, panelWidth + gutter, 0, panelWidth, HEIGHT);
+        context.fillStyle = "#080d18";
+        context.fillRect(panelWidth, 0, gutter, HEIGHT);
+      } else if (profile.preset === "community" && screenReady) {
+        const mainWidth = 900;
+        const sideX = 916;
+        drawCover(context, screenVideo, 0, 0, mainWidth, HEIGHT);
+        if (cameraVisible && cameraReady) drawCover(context, cameraVideo, sideX, 0, WIDTH - sideX, 260);
+        else drawPanel(context, sideX, 0, WIDTH - sideX, 260, "CAMERA", "Camera panel is hidden or unavailable.");
+        let nextY = 276;
+        if (playersVisible) {
+          drawPanel(context, sideX, nextY, WIDTH - sideX, chatVisible ? 190 : HEIGHT - nextY, "PLAYERS", "Room participants appear in this panel.");
+          nextY += 206;
+        }
+        if (chatVisible) drawPanel(context, sideX, nextY, WIDTH - sideX, HEIGHT - nextY, "LIVE CHAT", "Chat messages appear here when the host app connects its chat feed.");
+      } else {
+        if (screenReady) drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
+        else if (cameraReady) drawCover(context, cameraVideo, 0, 0, WIDTH, HEIGHT);
+        else {
+          context.fillStyle = "#a8b4cc";
+          context.textAlign = "center";
+          context.font = "600 30px system-ui, sans-serif";
+          context.fillText("GAMEWAVE PROGRAM STAGE", WIDTH / 2, HEIGHT / 2 - 12);
+          context.font = "20px system-ui, sans-serif";
+          context.fillText("Start screen capture or camera to populate the stage", WIDTH / 2, HEIGHT / 2 + 28);
+        }
+
+        if (cameraVisible && screenReady && cameraReady) {
+          const pipWidth = profile.preset === "pip" ? 420 : 320;
+          drawPip(context, cameraVideo, pipWidth, profile.preset === "pip" ? 28 : HEIGHT - pipWidth * 9 / 16 - 28);
+        }
+        if (chatVisible || playersVisible) {
+          const panelWidth = 270;
+          const panelHeight = 76;
+          const panels = Number(chatVisible) + Number(playersVisible);
+          const startX = WIDTH - 28 - panelWidth;
+          let y = HEIGHT - 28 - panels * (panelHeight + 8);
+          if (playersVisible) {
+            drawPanel(context, startX, y, panelWidth, panelHeight, "PLAYERS", "Room roster panel");
+            y += panelHeight + 8;
+          }
+          if (chatVisible) drawPanel(context, startX, y, panelWidth, panelHeight, "LIVE CHAT", "Chat feed panel");
+        }
       }
 
-      if (showCameraOverlayRef.current && screenReady && cameraReady) {
-        const insetWidth = 320;
-        const insetHeight = 180;
-        const insetX = WIDTH - insetWidth - 28;
-        const insetY = HEIGHT - insetHeight - 28;
-        context.save();
-        context.shadowColor = "rgba(0,0,0,.45)";
-        context.shadowBlur = 24;
-        context.fillStyle = "#111827";
-        context.fillRect(insetX - 4, insetY - 4, insetWidth + 8, insetHeight + 8);
-        context.restore();
-        drawCover(context, cameraVideo, insetX, insetY, insetWidth, insetHeight);
-        context.strokeStyle = "rgba(255,255,255,.9)";
-        context.lineWidth = 3;
-        context.strokeRect(insetX, insetY, insetWidth, insetHeight);
-      }
       frame = requestAnimationFrame(draw);
     };
 
@@ -181,7 +263,7 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
       <div>
         <h3 id="program-stage-title" style={{ margin: 0 }}>Composed program stage</h3>
-        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Screen-first composition with an optional camera picture-in-picture overlay. Microphone and browser-supported shared-screen audio are carried as separate program tracks.</p>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Your saved layout controls screen, camera, chat and participant regions in the actual canvas stream. Audio remains independently muteable.</p>
       </div>
       <span role="status" aria-live="polite">{status}</span>
     </div>
