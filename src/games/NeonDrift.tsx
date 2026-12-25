@@ -9,7 +9,7 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
   const [best, setBest] = useState(0);
   const [running, setRunning] = useState(true);
   const [gameOver, setGameOver] = useState(false);
-  const [touchDirection, setTouchDirection] = useState(0);
+  const touchDirection = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -41,8 +41,8 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
       frame++;
       const pad = navigator.getGamepads?.()[0];
       const axis = pad?.axes?.[0] ?? 0;
-      const left = keys.has("arrowleft") || keys.has("a") || touchDirection < 0 || axis < -0.2;
-      const right = keys.has("arrowright") || keys.has("d") || touchDirection > 0 || axis > 0.2;
+      const left = keys.has("arrowleft") || keys.has("a") || touchDirection.current < 0 || axis < -0.2;
+      const right = keys.has("arrowright") || keys.has("d") || touchDirection.current > 0 || axis > 0.2;
       if (left) playerX -= 5.5;
       if (right) playerX += 5.5;
       playerX = Math.max(28, Math.min(width - 28, playerX));
@@ -99,7 +99,7 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [running, gameOver, touchDirection]);
+  }, [running, gameOver]);
 
   function restart() {
     setScore(0);
@@ -112,6 +112,6 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
     <div className="neon-game-head"><button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button><div><span className="eyebrow">GAMEWAVE ORIGINAL</span><h2>NEON DRIFT</h2></div><div className="game-score"><span>SCORE</span><b>{score.toString().padStart(4, "0")}</b></div></div>
     <canvas ref={canvasRef} className="neon-canvas" aria-label="Neon Drift arcade game. Use left and right arrow keys, A and D, or a connected gamepad."/>
     {gameOver && <div className="game-over"><Trophy size={30}/><h3>Run complete</h3><p>Final score: {score}</p><button className="primary-button" onClick={restart}><RotateCcw size={15}/> Play again</button></div>}
-    <div className="neon-controls"><span>← → / A D / GAMEPAD</span><div className="touch-controls"><button onPointerDown={() => setTouchDirection(-1)} onPointerUp={() => setTouchDirection(0)} onPointerLeave={() => setTouchDirection(0)}>◀</button><button onPointerDown={() => setTouchDirection(1)} onPointerUp={() => setTouchDirection(0)} onPointerLeave={() => setTouchDirection(0)}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
+    <div className="neon-controls"><span>← → / A D / GAMEPAD</span><div className="touch-controls"><button onPointerDown={() => touchDirection.current = -1} onPointerUp={() => touchDirection.current = 0} onPointerLeave={() => setTouchDirection(0)}>◀</button><button onPointerDown={() => touchDirection.current = 1} onPointerUp={() => setTouchDirection(0)} onPointerLeave={() => setTouchDirection(0)}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
   </div>;
 }
