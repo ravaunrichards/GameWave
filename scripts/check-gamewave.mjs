@@ -18,6 +18,7 @@ const required = [
   "docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md",
   "docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md",
   "docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md",
+  "docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
@@ -559,6 +560,10 @@ assert.match(chessModule, /function cancelAI\(\)/);
 assert.match(chessModule, /token !== aiToken/);
 assert.match(chessModule, /data-position-count/);
 assert.match(chessModule, /if \(committed && ST\.positions\.length > 1\)/);
+const grandmasterBrowser = readFileSync("scripts/check-game-library-browser.mjs", "utf8");
+assert.match(grandmasterBrowser, /e2-e4 must move the white pawn/);
+assert.match(grandmasterBrowser, /threefold repetition/);
+assert.match(grandmasterBrowser, /stale AI response must not change side-to-move/);
 const voidFrontierDoc = readFileSync("docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md", "utf8");
 assert.match(voidFrontierDoc, /Brute:\*\* larger and slower/);
 assert.match(voidFrontierDoc, /invulnerability/);
