@@ -74,7 +74,7 @@ function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: s
     if (oldPlayer.alive === false) return null;
     const x = clamp(numberOr(oldPlayer.x, 400) + direction * 8, 28, 772);
     const score = numberOr(oldPlayer.score, 0) + 1;
-    const obstacles = Array.isArray(base.obstacles)
+    const obstacles: JsonRecord[] = Array.isArray(base.obstacles)
       ? base.obstacles.filter(isRecord).map(item => ({ ...item, y: numberOr(item.y, 0) + numberOr(item.speed, 3) }))
       : [];
     if (tick % 24 === 0) {
