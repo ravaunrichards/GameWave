@@ -15,6 +15,7 @@ const required = [
   "src/lib/gamepad-haptics.ts",
   "src/lib/multiplayer.ts",
   "src/lib/game-state.ts",
+  "src/hooks/useGameWaveSessionSync.ts",
   "supabase/functions/gamewave-state/index.ts",
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
@@ -41,6 +42,8 @@ const capture = readFileSync("src/lib/capture.ts", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
+const sessionSync = readFileSync("src/hooks/useGameWaveSessionSync.ts", "utf8");
+const gameState = readFileSync("src/lib/game-state.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
 const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
@@ -115,6 +118,15 @@ assert.match(atomicWrites, /to service_role/);
 assert.match(stateRelay, /invalid_body/);
 assert.match(stateRelay, /typeof sequence !== "number"/);
 assert.match(stateRelay, /function validateStateShape/);
+assert.match(stateRelay, /afterSequence/);
+assert.match(stateRelay, /unchanged: true/);
+assert.match(gameState, /afterSequence/);
+assert.match(gameState, /signal\?: AbortSignal/);
+assert.match(sessionSync, /useGameWaveSessionSync/);
+assert.match(sessionSync, /setTimeout\(poll, delay\)/);
+assert.match(sessionSync, /lastSequence\.current \+ 1/);
+assert.match(sessionSync, /AbortController/);
+assert.match(multiplayerUi, /Game state sync/);
 assert.match(stateRelay, /state_too_complex/);
 assert.match(stateRelay, /state_too_deep/);
 assert.match(stateRelay, /forbiddenKeys/);
