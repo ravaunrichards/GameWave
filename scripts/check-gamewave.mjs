@@ -79,6 +79,8 @@ assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
 assert.match(stateRelay, /host_authority_required/);
 assert.match(stateRelay, /stale_sequence/);
+assert.match(stateRelay, /invalid_body/);
+assert.match(stateRelay, /typeof sequence !== "number"/);
 assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
