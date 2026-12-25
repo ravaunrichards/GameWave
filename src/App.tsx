@@ -64,7 +64,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     avatarUrl: typeof standaloneMetadata.avatar_url === "string" ? standaloneMetadata.avatar_url : typeof standaloneMetadata.picture === "string" ? standaloneMetadata.picture : null,
     coverUrl: null,
   } : null;
-  const activeProfile = embedded ? tikoraProfile : standaloneProfile;
+  const activeProfile = embedded ? tikoraProfile : tikoraProfile ?? standaloneProfile;
   const profileName = activeProfile?.displayName || (embedded ? "TIKORA player" : standaloneAuthLoading ? "Loading profile…" : "Guest player");
   const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
   const profileInitials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
@@ -143,9 +143,9 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       <div className="brand"><div className="brand-mark"><Zap size={22} fill="currentColor" /></div><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
       <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div><div className="profile">
+      <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div>{activeProfile?.coverUrl && <div className="profile-cover"><img src={activeProfile.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }}/></div>}<div className="profile">
         <div className="avatar profile-avatar-frame"><span>{profileInitials}</span>{activeProfile?.avatarUrl && <img className="profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
-        <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : activeProfile ? "GameWave account" : standaloneAuthLoading ? "Loading account…" : "Not signed in"}</small></div>
+        <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : tikoraProfile ? "TIKORA profile · synced on this browser" : activeProfile ? "GameWave account" : standaloneAuthLoading ? "Loading account…" : "Not signed in"}</small></div>
         <Settings2 size={17}/>
       </div></div>
     </aside>
