@@ -19,9 +19,9 @@ GameWave maintains one ordered SQL source set with clean module filenames in `su
 - `001_gamewave_standalone_core.sql`
 - `002_gamewave_room_operations.sql`
 - ...
-- `015_gamewave_broadcast_sessions.sql`
+- `016_gamewave_room_moderation.sql`
 
-The matching `supabase/migration-manifest.json` maps each clean filename to its original 14-digit Supabase migration version and Git blob SHA-1. This preserves the 15 migration versions already applied to the standalone GameWave Supabase project. **Do not rename, rewrite, or reapply the remote migration version IDs.**
+The matching `supabase/migration-manifest.json` maps each clean filename to its original 14-digit Supabase migration version and Git blob SHA-1. This preserves the 16 migration versions already applied to the standalone GameWave Supabase project. **Do not rename, rewrite, or reapply the remote migration version IDs.**
 
 The committed `supabase/config.toml` disables direct CLI migration processing, matching TIKORA's migration workflow. Before using Supabase CLI migration commands, run:
 
@@ -32,7 +32,7 @@ npm run migration:materialize -- --out /tmp/gamewave-supabase-stage
 
 The materializer creates an isolated Supabase CLI work directory with timestamp-prefixed filenames. Use that generated directory for `supabase db push` or migration status checks; do not run CLI migration commands directly against the clean numbered source folder.
 
-**When GameWave is integrated into TIKORA, TIKORA's migration manifest is authoritative.** TIKORA already has a single global sequence (currently 001–186). GameWave's 15 SQL bodies are appended there as TIKORA migrations 187–201 with globally unique versions. The GameWave 001–015 filenames are never copied into TIKORA's root migration directory, so there are no numbering, filename, or migration-history collisions. The same SQL is used in standalone and integrated deployments; only the repository-level sequence/manifest entry changes.
+**When GameWave is integrated into TIKORA, TIKORA's migration manifest is authoritative.** TIKORA already has a single global sequence (currently 001–186). GameWave's 16 SQL bodies are appended there as TIKORA migrations 187–202 with globally unique versions. The GameWave 001–016 filenames are never copied into TIKORA's root migration directory, so there are no numbering, filename, or migration-history collisions. The same SQL is used in standalone and integrated deployments; only the repository-level sequence/manifest entry changes.
 
 The standalone project and integrated TIKORA project are separate deployment targets. Do not apply the standalone migration history to the TIKORA database, and do not create a second GameWave migration ledger inside TIKORA.
 
