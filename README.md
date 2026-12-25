@@ -1,0 +1,25 @@
+# GameWave
+
+GameWave is an independent gaming and live-broadcasting workspace. It is designed to run as its own product first, with optional integrations into TIKORA added only after the standalone product is complete.
+
+## Product goals
+
+- A standalone game lobby and playable first-party game runtime.
+- Browser gamepad discovery and configurable input mappings.
+- Multiplayer rooms with host, player, and spectator roles.
+- Broadcast workspace for screen capture, camera, microphone, chat, and stream controls.
+- Saved player preferences and accessible layouts.
+- A backend boundary for identity, rooms, sessions, game state, moderation, and persistence.
+- Platform adapters that expose only capabilities actually supported by the current browser or device.
+
+## Development
+
+The initial repository foundation is being established in small, verifiable increments. Browser APIs such as Gamepad, getDisplayMedia, getUserMedia, and WebRTC require secure contexts and explicit user permission. Device-level capture and native controller support are platform-specific and must not be represented as universally available.
+
+## Security
+
+Never commit credentials. Use environment variables and keep privileged service keys server-side. Room membership, role checks, game state validation, and broadcast authorization must be enforced by a trusted backend before production use.
+
+## Delivery status
+
+See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase implementation and verification status.
