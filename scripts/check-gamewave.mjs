@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
 import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
+import { createNeonDriftState, stepNeonDriftState } from "../src/games/neon-drift-core.js";
 
 const required = [
   "src/App.tsx",
@@ -12,7 +13,10 @@ const required = [
   "docs/REFERENCE_RESEARCH_TRACKER.md",
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
   "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
+  "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
+  "src/games/neon-drift-core.js",
+  "src/games/neon-drift-core.d.ts",
   "src/games/OrbitBreaker.tsx",
   "src/games/orbit-breaker-core.js",
   "src/games/orbit-breaker-core.d.ts",
@@ -498,6 +502,33 @@ assert.equal(finishTest.finished, true, "The final lap must end the race");
 assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
 
 
+const neonComponent = readFileSync("src/games/NeonDrift.tsx", "utf8");
+assert.match(neonComponent, /stepNeonDriftState/);
+assert.match(neonComponent, /Pause game/);
+assert.match(neonComponent, /Resume run/);
+assert.match(neonComponent, /Neon Drift difficulty/);
+assert.match(neonComponent, /readGamepadDirection/);
+assert.match(neonComponent, /data-player-x/);
+assert.match(styles, /\.neon-stage/);
+assert.match(styles, /\.neon-stage-hud/);
+assert.match(readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8"), /neon-drift-core\.js/);
+const neonInitial = createNeonDriftState();
+const neonMove = stepNeonDriftState(neonInitial, "local-player", 1, 0.125);
+assert.ok(neonMove.players["local-player"].x > 400, "Neon Drift right input must move the player using elapsed time");
+assert.ok(Math.abs(neonMove.players["local-player"].score - 1.35) < 0.01, "Neon Drift survival score must be time-based");
+const neonHard = createNeonDriftState("expert");
+let neonStandardRun = createNeonDriftState("standard");
+let neonExpertRun = neonHard;
+for (let tick = 0; tick < 8; tick += 1) {
+  neonStandardRun = stepNeonDriftState(neonStandardRun, "local-player", 0, 0.125);
+  neonExpertRun = stepNeonDriftState(neonExpertRun, "local-player", 0, 0.125);
+}
+assert.ok(neonExpertRun.obstacles[0].speed > neonStandardRun.obstacles[0].speed, "Expert difficulty must increase obstacle speed");
+const neonCollision = createNeonDriftState();
+neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed: 0 }];
+const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
+assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
+assert.equal(neonHit.status, "finished", "A solo collision must end the run");
 const orbitComponent = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 assert.match(orbitComponent, /stepOrbitBreaker/);
 assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
