@@ -44,6 +44,7 @@ const env = readFileSync(".env.example", "utf8");
 
 assert.match(app, /INDEPENDENT GAMING PLATFORM/);
 assert.match(app, /<NeonDrift/);
+assert.doesNotMatch(app, /pixel-arena|Pixel Arena/);
 assert.match(game, /navigator\.getGamepads/);
 assert.match(game, /profile\.leftKey/);
 assert.match(game, /touchDirection/);
@@ -51,6 +52,9 @@ assert.match(secondGame, /bricks/);
 assert.match(secondGame, /profile\.axisIndex/);
 assert.match(secondGame, /touchDirection/);
 assert.match(controller, /axisDeadzone/);
+assert.match(controller, /normalizeControllerProfile/);
+assert.match(controller, /Number\.isFinite\(parsed\.axisDeadzone\)/);
+assert.match(controller, /leftKey\.toLowerCase\(\) === rightKey\.toLowerCase\(\)/);
 assert.match(controller, /localStorage/);
 assert.match(multiplayer, /gamewave_create_room/);
 assert.match(multiplayer, /gamewave_redeem_invite/);
