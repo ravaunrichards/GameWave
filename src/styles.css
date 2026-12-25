@@ -40,7 +40,7 @@
 
 /* Premium GameWave library cards */
 .profile{min-width:0}
-.profile-avatar-image{object-fit:cover;display:block;border:1px solid rgba(255,255,255,.18);flex:0 0 34px}
+.profile-avatar-frame{position:relative;overflow:hidden;flex:0 0 34px}.profile-avatar-frame>span{position:relative;z-index:0}.profile-avatar-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:1px solid rgba(255,255,255,.18);z-index:1}
 .profile-copy{min-width:0}
 .profile-copy b,.profile-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .premium-game-card{position:relative;isolation:isolate;border-radius:16px;border-color:rgba(170,145,255,.24);background:linear-gradient(150deg,#111827,#090d18);box-shadow:0 12px 26px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.1);transform-style:preserve-3d;transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
