@@ -20,14 +20,18 @@ const required = [
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
-  "supabase/migrations/20261225000100_gamewave_standalone_core.sql",
-  "supabase/migrations/20261225000200_gamewave_room_operations.sql",
-  "supabase/migrations/20261225000300_gamewave_session_lifecycle.sql",
-  "supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql",
-  "supabase/migrations/20261225000500_gamewave_room_recovery.sql",
-  "supabase/migrations/20261225000600_gamewave_leave_membership_guard.sql",
-  "supabase/migrations/20261225000700_gamewave_stale_presence_expiry.sql",
-  "supabase/migrations/20261225000800_gamewave_room_scoped_presence_cleanup.sql",
+  "supabase/migrations/20261225025537_gamewave_standalone_core.sql",
+  "supabase/migrations/20261225025539_gamewave_room_operations.sql",
+  "supabase/migrations/20261225025541_gamewave_session_lifecycle.sql",
+  "supabase/migrations/20261225025543_gamewave_atomic_state_writes.sql",
+  "supabase/migrations/20261225025544_gamewave_room_recovery.sql",
+  "supabase/migrations/20261225025546_gamewave_leave_membership_guard.sql",
+  "supabase/migrations/20261225025547_gamewave_stale_presence_expiry.sql",
+  "supabase/migrations/20261225025549_gamewave_room_scoped_presence_cleanup.sql",
+  "supabase/migrations/20261225025555_gamewave_authenticated_read_grants.sql",
+  "supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql",
+  "supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql",
+  "supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -46,15 +50,18 @@ const sessionSync = readFileSync("src/hooks/useGameWaveSessionSync.ts", "utf8");
 const gameState = readFileSync("src/lib/game-state.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
-const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
-const atomicWrites = readFileSync("supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql", "utf8");
-const roomRecovery = readFileSync("supabase/migrations/20261225000500_gamewave_room_recovery.sql", "utf8");
-const leaveGuard = readFileSync("supabase/migrations/20261225000600_gamewave_leave_membership_guard.sql", "utf8");
-const stalePresence = readFileSync("supabase/migrations/20261225000700_gamewave_stale_presence_expiry.sql", "utf8");
-const scopedPresence = readFileSync("supabase/migrations/20261225000800_gamewave_room_scoped_presence_cleanup.sql", "utf8");
+const lifecycle = readFileSync("supabase/migrations/20261225025541_gamewave_session_lifecycle.sql", "utf8");
+const atomicWrites = readFileSync("supabase/migrations/20261225025543_gamewave_atomic_state_writes.sql", "utf8");
+const roomRecovery = readFileSync("supabase/migrations/20261225025544_gamewave_room_recovery.sql", "utf8");
+const leaveGuard = readFileSync("supabase/migrations/20261225025546_gamewave_leave_membership_guard.sql", "utf8");
+const stalePresence = readFileSync("supabase/migrations/20261225025547_gamewave_stale_presence_expiry.sql", "utf8");
+const scopedPresence = readFileSync("supabase/migrations/20261225025549_gamewave_room_scoped_presence_cleanup.sql", "utf8");
+const rpcHardening = readFileSync("supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
+const tableHardening = readFileSync("supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql", "utf8");
+const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
-const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
-const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
+const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
+const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
 
 assert.match(app, /INDEPENDENT GAMING PLATFORM/);
