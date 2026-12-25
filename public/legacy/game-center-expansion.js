@@ -660,69 +660,207 @@
   // =======================================================================
   //  WORLD STRIKERS – top-down football vs CPU
   // =======================================================================
-  MODULES.strikers = { kind: 'raf', w: 360, h: 520, help: 'You control the blue player nearest the ball. Move with arrows / \u25C0\u25B6\u25B2\u25BC, touch the ball to dribble, press Shoot to blast it at the goal. Most goals in 90s wins.', make: function (G) {
+  MODULES.strikers = { kind: 'raf', w: 360, h: 520, help: 'Blue team vs CPU. Move the player nearest the ball with arrows / WASD or touch D-pad. Shoot with Space / J / the Shoot button; pass with K / the Pass button to a teammate. Most goals in 90 seconds wins.', make: function (G) {
     var ctx = G.ctx, W = G.w, H = G.h, d = diffNum(G.key);
     var goalW = W * 0.4, gx = (W - goalW) / 2;
     function mk(x, y, team) { return { x: x, y: y, r: 11, team: team, vx: 0, vy: 0 }; }
-    var blues = [mk(W / 2, H * 0.7, 0), mk(W * 0.3, H * 0.55, 0), mk(W * 0.7, H * 0.55, 0)];
+    var blues = [mk(W / 2, H * 0.7, 0), mk(W * 0.42, H * 0.52, 0), mk(W * 0.7, H * 0.55, 0)];
     var reds = [mk(W / 2, H * 0.3, 1), mk(W * 0.3, H * 0.45, 1), mk(W * 0.7, H * 0.45, 1)];
     var ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 7 };
-    var S = { bs: 0, rs: 0, t: 90, cool: 0, flash: 0 };
-    function reset(dir) { ball.x = W / 2; ball.y = H / 2; ball.vx = 0; ball.vy = 0; blues.forEach(function (p, i) { p.x = W * [0.5, 0.3, 0.7][i]; p.y = H * [0.7, 0.55, 0.55][i]; }); reds.forEach(function (p, i) { p.x = W * [0.5, 0.3, 0.7][i]; p.y = H * [0.3, 0.45, 0.45][i]; }); }
-    function nearest(team) { var arr = team ? reds : blues, best = arr[0], bd = 1e9; arr.forEach(function (p) { var dd = (p.x - ball.x) * (p.x - ball.x) + (p.y - ball.y) * (p.y - ball.y); if (dd < bd) { bd = dd; best = p; } }); return best; }
-    ENV.addPad([{ a: 'left', t: '\u25C0' }, { a: 'right', t: '\u25B6' }, { a: 'up', t: '\u25B2' }, { a: 'down', t: '\u25BC' }], [{ a: 'shoot', t: '\u26BD' }]);
+    var S = { bs: 0, rs: 0, t: 90, cool: 0, passCool: 0, cpuCool: 0, kickCool: 0, touchCool: 0, flash: 0, shots: 0, passes: 0 };
+
+    function reset() {
+      ball.x = W / 2; ball.y = H / 2; ball.vx = 0; ball.vy = 0;
+      blues[0].x = W * 0.5; blues[0].y = H * 0.7;
+      blues[1].x = W * 0.42; blues[1].y = H * 0.52;
+      blues[2].x = W * 0.7; blues[2].y = H * 0.55;
+      reds.forEach(function (p, i) { p.x = W * [0.5, 0.3, 0.7][i]; p.y = H * [0.3, 0.45, 0.45][i]; p.vx = p.vy = 0; });
+      S.cool = S.passCool = S.cpuCool = S.kickCool = S.touchCool = 0;
+    }
+    function nearest(team) {
+      var arr = team ? reds : blues, best = arr[0], bd = 1e9;
+      arr.forEach(function (p) { var dx = p.x - ball.x, dy = p.y - ball.y, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = p; } });
+      return best;
+    }
+    function playerNearBall() { return Math.hypot(nearest(0).x - ball.x, nearest(0).y - ball.y) < 40; }
+    function shoot() {
+      if (S.t <= 0 || S.cool > 0 || !playerNearBall()) return;
+      var shooter = nearest(0);
+      var dx = gx + goalW / 2 - ball.x, dy = -ball.y;
+      var angle = Math.atan2(dy, dx), speed = 365;
+      ball.x = shooter.x + Math.cos(angle) * (shooter.r + ball.r + 4);
+      ball.y = shooter.y + Math.sin(angle) * (shooter.r + ball.r + 4);
+      ball.vx = Math.cos(angle) * speed + shooter.vx * 0.3;
+      ball.vy = Math.sin(angle) * speed + shooter.vy * 0.3;
+      S.cool = 0.32; S.kickCool = 0.18; S.shots++;
+      ENV.sfx(560, 0.09, 'square'); ENV.vibrate(22);
+    }
+    function passBall() {
+      if (S.t <= 0 || S.passCool > 0 || !playerNearBall()) return;
+      var carrier = nearest(0), receiver = null, best = -1e9;
+      blues.forEach(function (p) {
+        if (p === carrier) return;
+        // Prefer the teammate further upfield, with a small reward for separation.
+        var value = (H - p.y) + Math.abs(p.x - carrier.x) * 0.2;
+        if (value > best) { best = value; receiver = p; }
+      });
+      if (!receiver) return;
+      var dx = receiver.x - ball.x, dy = receiver.y - ball.y, length = Math.hypot(dx, dy) || 1;
+      ball.vx = dx / length * 255 + receiver.vx * 0.2;
+      ball.vy = dy / length * 255 + receiver.vy * 0.2;
+      S.passCool = 0.48; S.kickCool = 0.14; S.passes++;
+      ENV.sfx(430, 0.06, 'triangle');
+    }
+
+    ENV.addPad(
+      [{ a: 'left', t: '◀' }, { a: 'right', t: '▶' }, { a: 'up', t: '▲' }, { a: 'down', t: '▼' }],
+      [{ a: 'shoot', t: 'SHOOT' }, { a: 'pass', t: 'PASS' }]
+    );
     return {
-      onKey: function (k, dn) { if (dn && (k === ' ' || k === 'j' || k === 'J')) shoot(); },
-      onAction: function (a, dn) { if (dn && a === 'shoot') shoot(); },
+      onKey: function (k, dn) {
+        if (!dn) return;
+        if (k === ' ' || k === 'j' || k === 'J') shoot();
+        else if (k === 'k' || k === 'K') passBall();
+      },
+      onAction: function (a, dn) {
+        if (!dn) return;
+        if (a === 'shoot') shoot();
+        else if (a === 'pass') passBall();
+      },
       update: function (dt) {
-        if (S.cool > 0) { S.cool -= dt; }
+        S.cool = Math.max(0, S.cool - dt);
+        S.passCool = Math.max(0, S.passCool - dt);
+        S.cpuCool = Math.max(0, S.cpuCool - dt);
+        S.kickCool = Math.max(0, S.kickCool - dt);
+        S.touchCool = Math.max(0, S.touchCool - dt);
+
         var me = nearest(0);
-        var mv = { x: ((G.keys['ArrowRight'] || G.btn.right) ? 1 : 0) - ((G.keys['ArrowLeft'] || G.btn.left) ? 1 : 0), y: ((G.keys['ArrowDown'] || G.btn.down) ? 1 : 0) - ((G.keys['ArrowUp'] || G.btn.up) ? 1 : 0) };
-        var ml = Math.hypot(mv.x, mv.y) || 1; me.x += mv.x / ml * 150 * dt; me.y += mv.y / ml * 150 * dt;
-        // other blues drift to formation / support
-        blues.forEach(function (p) { if (p === me) return; var tx = p.x + (ball.x - p.x) * 0.15, ty = Math.min(H * 0.85, p.y + (ball.y - p.y) * 0.1); p.x += (tx - p.x) * dt * 2; p.y += (ty - p.y) * dt * 2; });
-        // reds AI chase & shoot toward bottom goal
-        var rc = nearest(1); reds.forEach(function (p) {
-          var sp = 90 + d * 40; var tx = (p === rc) ? ball.x : (p.x + (ball.x - p.x) * 0.1), ty = (p === rc) ? ball.y : Math.max(H * 0.15, p.y + (ball.y - p.y) * 0.08);
-          var a = Math.atan2(ty - p.y, tx - p.x); if (Math.hypot(tx - p.x, ty - p.y) > 2) { p.x += Math.cos(a) * sp * dt; p.y += Math.sin(a) * sp * dt; }
+        var mv = {
+          x: ((G.keys['ArrowRight'] || G.keys['d'] || G.keys['D'] || G.btn.right) ? 1 : 0) - ((G.keys['ArrowLeft'] || G.keys['a'] || G.keys['A'] || G.btn.left) ? 1 : 0),
+          y: ((G.keys['ArrowDown'] || G.keys['s'] || G.keys['S'] || G.btn.down) ? 1 : 0) - ((G.keys['ArrowUp'] || G.keys['w'] || G.keys['W'] || G.btn.up) ? 1 : 0)
+        };
+        var moveLength = Math.hypot(mv.x, mv.y) || 1;
+        me.vx = mv.x / moveLength * 158;
+        me.vy = mv.y / moveLength * 158;
+        me.x += me.vx * dt; me.y += me.vy * dt;
+
+        // Supporting blue players move into passing lanes instead of bunching onto the ball.
+        blues.forEach(function (p, i) {
+          if (p === me) return;
+          var targetY = Math.max(H * 0.28, Math.min(H * 0.66, ball.y + (i === 1 ? 52 : -42)));
+          var targetX = Math.max(W * 0.12, Math.min(W * 0.88, ball.x + (i === 1 ? -66 : 66)));
+          var dx = targetX - p.x, dy = targetY - p.y, length = Math.hypot(dx, dy);
+          if (length > 3) {
+            p.vx = dx / length * 80; p.vy = dy / length * 80;
+            p.x += p.vx * dt; p.y += p.vy * dt;
+          } else { p.vx = p.vy = 0; }
         });
-        // ball possession / kick
-        [].concat(blues, reds).forEach(function (p) { if (Math.hypot(p.x - ball.x, p.y - ball.y) < p.r + ball.r + 2) {
-          if (p.team === 1) { // AI kicks toward bottom goal
-            if (Math.random() < (0.02 + d * 0.015)) { var a = Math.atan2(H - ball.y, (gx + goalW / 2) - ball.x); ball.vx = Math.cos(a) * 260; ball.vy = Math.sin(a) * 260; }
-            else { ball.vx = (ball.x - p.x) * 6; ball.vy = (ball.y - p.y) * 6 + 40; }
-          } else { ball.vx = (ball.x - p.x) * 5; ball.vy = (ball.y - p.y) * 5; }
-        } });
-        ball.x += ball.vx * dt; ball.y += ball.vy * dt; ball.vx *= 0.96; ball.vy *= 0.96;
-        if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -0.6, ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x));
-        // goals (top = AI net, bottom = your net)
-        if (ball.y < 6) { if (ball.x > gx && ball.x < gx + goalW) { S.bs++; S.flash = 1; ENV.sfx(880, 0.2, 'sine'); ENV.setScore(S.bs); reset(); } else { ball.vy *= -0.6; ball.y = 6; } }
-        if (ball.y > H - 6) { if (ball.x > gx && ball.x < gx + goalW) { S.rs++; S.flash = 1; ENV.sfx(200, 0.2, 'sawtooth'); reset(); } else { ball.vy *= -0.6; ball.y = H - 6; } }
-        [].concat(blues, reds).forEach(function (p) { p.x = Math.max(p.r, Math.min(W - p.r, p.x)); p.y = Math.max(p.r, Math.min(H - p.r, p.y)); });
-        S.t -= dt; if (S.flash > 0) S.flash -= dt;
-        ENV.setInfo('You ' + S.bs + ' \u2013 ' + S.rs + ' CPU \u2022 ' + Math.max(0, S.t).toFixed(0) + 's');
-        if (S.t <= 0) ENV.gameOver(S.bs > S.rs ? 'You win!' : S.bs === S.rs ? 'Draw' : 'CPU wins', 'Final ' + S.bs + ' \u2013 ' + S.rs);
-        function shoot() { if (Math.hypot(nearest(0).x - ball.x, nearest(0).y - ball.y) < 24) { var a = Math.atan2(0 - ball.y, (gx + goalW / 2) - ball.x); ball.vx = Math.cos(a) * 340; ball.vy = Math.sin(a) * 340; ENV.sfx(520, 0.08, 'square'); } }
+
+        // Red CPU team keeps formation support while its nearest player pressures the ball.
+        var rc = nearest(1);
+        reds.forEach(function (p, i) {
+          var targetX = p === rc ? ball.x : p.x + (ball.x - p.x) * 0.12;
+          var targetY = p === rc ? ball.y : Math.min(H * 0.46, p.y + (ball.y - p.y) * 0.08);
+          var dx = targetX - p.x, dy = targetY - p.y, length = Math.hypot(dx, dy);
+          var speed = 82 + d * 24;
+          if (length > 3) {
+            p.vx = dx / length * speed; p.vy = dy / length * speed;
+            p.x += p.vx * dt; p.y += p.vy * dt;
+          }
+        });
+
+        // Possession resolves once per short contact window, not once per render frame.
+        var all = blues.concat(reds);
+        for (var i = 0; i < all.length; i++) {
+          var p = all[i];
+          var dx = ball.x - p.x, dy = ball.y - p.y, length = Math.hypot(dx, dy) || 1;
+          if (length >= p.r + ball.r + 2) continue;
+          if (p.team === 1) {
+            if (p === rc && S.cpuCool <= 0) {
+              var targetAngle = Math.atan2(H - ball.y, (gx + goalW / 2) - ball.x);
+              var cpuSpeed = 255 + d * 32;
+              ball.vx = Math.cos(targetAngle) * cpuSpeed;
+              ball.vy = Math.sin(targetAngle) * cpuSpeed;
+              S.cpuCool = [1.25, 0.9, 0.68][d] || 0.9;
+              ENV.sfx(250, 0.07, 'square');
+            } else {
+              ball.vx = dx / length * 115 + p.vx * 0.18;
+              ball.vy = dy / length * 115 + p.vy * 0.18;
+            }
+            break;
+          }
+          if (S.kickCool <= 0) {
+            ball.vx = dx / length * 105 + p.vx * 0.32;
+            ball.vy = dy / length * 105 + p.vy * 0.32;
+            S.kickCool = 0.16;
+          }
+          break;
+        }
+
+        ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+        var drag = Math.pow(0.985, dt * 60);
+        ball.vx *= drag; ball.vy *= drag;
+        if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.72; }
+        if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.72; }
+
+        // Blue scores in the CPU net at the top; CPU scores in your net at the bottom.
+        if (ball.y < 6) {
+          if (ball.x > gx && ball.x < gx + goalW) { S.bs++; S.flash = 1; ENV.sfx(880, 0.2, 'sine'); ENV.setScore(S.bs); reset(); }
+          else { ball.y = 6; ball.vy = Math.abs(ball.vy) * 0.7; }
+        }
+        if (ball.y > H - 6) {
+          if (ball.x > gx && ball.x < gx + goalW) { S.rs++; S.flash = 1; ENV.sfx(200, 0.2, 'sawtooth'); reset(); }
+          else { ball.y = H - 6; ball.vy = -Math.abs(ball.vy) * 0.7; }
+        }
+
+        all.forEach(function (p) {
+          p.x = Math.max(p.r, Math.min(W - p.r, p.x));
+          p.y = Math.max(p.r, Math.min(H - p.r, p.y));
+        });
+        S.t -= dt; if (S.flash > 0) S.flash = Math.max(0, S.flash - dt);
+        ENV.setInfo('You ' + S.bs + ' – ' + S.rs + ' CPU · ' + Math.max(0, S.t).toFixed(0) + 's');
+        if (S.t <= 0) ENV.gameOver(S.bs > S.rs ? 'You win!' : S.bs === S.rs ? 'Draw' : 'CPU wins', 'Final ' + S.bs + ' – ' + S.rs);
       },
       render: function () {
-        ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.strokeRect(6, 6, W - 12, H - 12);
+        ctx.fillStyle = '#146b39'; ctx.fillRect(0, 0, W, H);
+        // Mown pitch bands and boundary lines.
+        for (var i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#ffffff08' : '#002b1420'; ctx.fillRect(6, 8 + i * (H - 16) / 6, W - 12, (H - 16) / 6); }
+        ctx.strokeStyle = '#e7f7e9c0'; ctx.lineWidth = 2;
+        ctx.strokeRect(6, 6, W - 12, H - 12);
         ctx.beginPath(); ctx.moveTo(6, H / 2); ctx.lineTo(W - 6, H / 2); ctx.stroke();
-        ctx.beginPath(); ctx.arc(W / 2, H / 2, 36, 0, 7); ctx.stroke();
-        ctx.fillStyle = '#fde047'; ctx.fillRect(gx, 0, goalW, 6); ctx.fillRect(gx, H - 6, goalW, 6);
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, 36, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeRect(W * 0.2, 6, W * 0.6, 46);
+        ctx.strokeRect(W * 0.2, H - 52, W * 0.6, 46);
+        ctx.fillStyle = '#d6e7ef'; ctx.fillRect(gx, 0, goalW, 6); ctx.fillRect(gx, H - 6, goalW, 6);
+        ctx.fillStyle = '#e5f1ff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('YOU ' + S.bs + '  –  ' + S.rs + ' CPU', W / 2, 21);
+        ctx.font = '9px system-ui'; ctx.fillStyle = '#d1e9d8'; ctx.fillText(Math.max(0, S.t).toFixed(0) + 's', W / 2, 35);
         var me = nearest(0);
-        blues.forEach(function (p) { ctx.fillStyle = p === me ? '#60a5fa' : '#2563eb'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); if (p === me) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } });
-        reds.forEach(function (p) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); });
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill();
-        if (S.flash > 0) { ctx.fillStyle = 'rgba(253,224,71,' + (S.flash * 0.5) + ')'; ctx.fillRect(0, 0, W, H); }
+        blues.forEach(function (p) {
+          ctx.fillStyle = p === me ? '#8bc9ff' : '#2563eb';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          if (p === me) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+        });
+        reds.forEach(function (p) {
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fecaca'; ctx.beginPath(); ctx.arc(p.x - 3, p.y - 3, 2, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
+        if (S.flash > 0) { ctx.fillStyle = 'rgba(253,224,71,' + (S.flash * 0.35) + ')'; ctx.fillRect(0, 0, W, H); }
+        // Browser QA + assistive inspection can read actual ball/player/score state.
+        ctx.canvas.setAttribute('data-ball-x', String(Math.round(ball.x)));
+        ctx.canvas.setAttribute('data-ball-y', String(Math.round(ball.y)));
+        ctx.canvas.setAttribute('data-ball-speed', String(Math.round(Math.hypot(ball.vx, ball.vy))));
+        ctx.canvas.setAttribute('data-blue-score', String(S.bs));
+        ctx.canvas.setAttribute('data-red-score', String(S.rs));
+        ctx.canvas.setAttribute('data-shots', String(S.shots));
+        ctx.canvas.setAttribute('data-passes', String(S.passes));
       },
       destroy: function () {}
     };
   } };
 
-  // =======================================================================
-  //  SKYBOUND ADVENTURE – platformer
-  // =======================================================================
   MODULES.skybound = { kind: 'raf', w: 420, h: 300, help: 'Run with \u25C0\u25B6 (A/D / arrows), jump with \u25B2 / W / Space. Bounce on enemies to defeat them, grab the gems, and reach the glowing flag. Falling off costs a life.', make: function (G) {
     var ctx = G.ctx, W = G.w, H = G.h, d = diffNum(G.key);
     var LEVELS = [
