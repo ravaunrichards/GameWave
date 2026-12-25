@@ -77,6 +77,7 @@ export default function MultiplayerHub() {
         spectatorLimit: 20
       });
       setCreatedRoomId(roomId);
+      setIsRoomHost(true);
       setMessage("Room created. Generate a one-time invite or share the public room listing.");
       await loadRooms();
     } catch (error) {
@@ -107,11 +108,13 @@ export default function MultiplayerHub() {
     if (!gameWaveSupabase || !inviteToken.trim()) return;
     setBusy(true);
     try {
-      const token = inviteToken.includes("invite=")
-        ? new URL(inviteToken).searchParams.get("invite") ?? inviteToken
-        : inviteToken.trim();
+      let token = inviteToken.trim();
+      if (inviteToken.includes("invite=")) {
+        try { token = new URL(inviteToken, window.location.origin).searchParams.get("invite") ?? token; } catch { /* treat input as a raw token */ }
+      }
       const roomId = await redeemRoomInvite(rpcClient(), token);
       setCreatedRoomId(roomId);
+      setIsRoomHost(false);
       setMessage("Invite accepted. You are now a member of the room.");
       await loadRooms();
     } catch (error) {
@@ -127,6 +130,7 @@ export default function MultiplayerHub() {
     try {
       await joinPublicRoom(rpcClient(), roomId, role);
       setCreatedRoomId(roomId);
+      setIsRoomHost(false);
       setMessage(`Joined public room as ${role}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not join room.");
@@ -139,6 +143,7 @@ export default function MultiplayerHub() {
     if (!gameWaveSupabase) return;
     await gameWaveSupabase.auth.signOut();
     setCreatedRoomId("");
+    setIsRoomHost(false);
     setInviteToken("");
     setMessage("Signed out of GameWave.");
   }
@@ -175,7 +180,7 @@ export default function MultiplayerHub() {
         <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={80} required/></label>
         <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
         <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
-        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}</div>}
+        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code>{isRoomHost && {isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}}</div>}
         {inviteToken && <div className="invite-copy"><code>{inviteToken}</code><button type="button" className="small-button" onClick={copyInvite}><Copy size={13}/> Copy</button></div>}
       </form>
       <div className="room-discovery-panel">
