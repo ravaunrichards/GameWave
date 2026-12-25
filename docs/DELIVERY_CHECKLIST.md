@@ -4,7 +4,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; automated CI has not yet reported a run |
+| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; CI run #58 succeeded on PR head 0237218; live backend and release gates remain pending |
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; Pixel Arena and broader game QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
@@ -22,7 +22,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Responsive command-center shell and navigation.
 - Capability reporting for browser gamepad, media capture, and secure context.
 - Browser Gamepad API connection detection and live polling.
-- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
+- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by both games; stored profiles are normalized and invalid/corrupt values fall back safely.
 - Two playable GameWave originals: Neon Drift and Orbit Breaker, both supporting configured keyboard, touch, and gamepad-axis steering with saved best scores.
 - Dedicated Supabase email-link sign-in, authenticated public-room discovery, room creation, player/spectator joining, one-use hashed invites, and host session controls.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
@@ -34,7 +34,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 ## Required before calling the product complete
 
-- Playable first-party games with input integration and tests.
+- Additional first-party game runtimes (Pixel Arena is intentionally not advertised until playable), automated gameplay/input tests, and game QA.
 - Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.
 - Provision a dedicated GameWave Supabase project, apply all migrations, configure email redirect allow-lists, and run policy/RPC integration tests before enabling multiplayer for users.
 - Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
