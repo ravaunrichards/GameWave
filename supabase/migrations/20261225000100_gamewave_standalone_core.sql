@@ -1,6 +1,7 @@
 -- GameWave standalone core schema.
 -- Run only in the dedicated GameWave Supabase project after reviewing the deployment target.
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.gamewave_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
