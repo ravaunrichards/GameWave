@@ -9,10 +9,6 @@ type BroadcastSession = {
   status: "prepared" | "ended" | "expired" | "failed";
   expiresAt: string;
   createdAt: string;
-  provider: null;
-  providerConfigured: false;
-  publishReady: false;
-  publishToken: null;
 };
 
 type Props = { roomId: string | null; isHost: boolean };
@@ -59,7 +55,7 @@ export default function BroadcastSessionControl({ roomId, isHost }: Props) {
       const result = await invoke("prepare");
       if (!result.session) throw new Error(result.error ?? "The server did not create a broadcast session.");
       setBroadcast(result.session);
-      setMessage("Host authorization prepared for 15 minutes. A streaming provider is not configured, so no live stream has started.");
+      setMessage("Host authorization prepared for 15 minutes. Connect to LiveKit to publish; preparing authorization alone does not start a live stream.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not prepare broadcast authorization.");
     } finally {
@@ -100,7 +96,7 @@ export default function BroadcastSessionControl({ roomId, isHost }: Props) {
         <small>AUTHORIZED SESSION · {broadcast.status.toUpperCase()}</small>
         <code>{broadcast.id}</code>
         <small>Expires at {expiry}</small>
-        <div className="session-actions"><span>Provider · Not configured</span><button type="button" className="small-button" onClick={() => void refresh()} disabled={busy}>Refresh</button><button type="button" className="small-button" onClick={() => void end()} disabled={busy}><Square size={13}/> End authorization</button></div>
+        <div className="session-actions"><span>Provider · LiveKit (server-side)</span><button type="button" className="small-button" onClick={() => void refresh()} disabled={busy}>Refresh</button><button type="button" className="small-button" onClick={() => void end()} disabled={busy}><Square size={13}/> End authorization</button></div>
       </div> : <button type="button" className="primary-button" onClick={() => void prepare()} disabled={busy}><Radio size={15}/> Prepare broadcast authorization</button>}
     </>}
     <div className="source-note"><ShieldCheck size={16}/><span>Server checks the signed-in user, room ownership and active host membership. Provider credentials and publish tokens are never sent to the browser.</span></div>
