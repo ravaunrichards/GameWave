@@ -145,17 +145,20 @@ Deno.test("Neon Drift caps long server gaps and does not accelerate under duplic
 
 Deno.test("Neon Drift difficulty changes obstacle challenge and survives all-player elimination correctly", () => {
   const normal = initialGameState("neon-drift");
-  const expert = { ...(initialGameState("neon-drift") ?? {}), difficulty: "expert" };
   assert(normal !== null, "standard Neon Drift state should initialize");
-  let standard = normal;
-  let hard = expert;
+  let standard: Record<string, unknown> = normal;
+  let hard: Record<string, unknown> = { ...normal, difficulty: "expert" };
   for (let tick = 0; tick < 12; tick++) {
-    standard = advanceAuthoritativeState("neon-drift", standard, "player-a", 0, 1000 + tick * 125);
-    hard = advanceAuthoritativeState("neon-drift", hard, "player-a", 0, 1000 + tick * 125);
-    assert(standard !== null && hard !== null, "both difficulty simulations should remain active");
+    const timestamp = 1000 + (tick + 1) * 125;
+    const standardNext = advanceAuthoritativeState("neon-drift", standard, "player-a", 0, timestamp);
+    const hardNext = advanceAuthoritativeState("neon-drift", hard, "player-a", 0, timestamp);
+    assert(standardNext !== null && hardNext !== null, "both difficulty simulations should remain active");
+    standard = standardNext;
+    hard = hardNext;
   }
   const standardObstacles = standard.obstacles as Array<{ speed: number }>;
   const hardObstacles = hard.obstacles as Array<{ speed: number }>;
+  assert(standardObstacles.length > 0 && hardObstacles.length > 0, "both difficulty presets should spawn obstacles");
   assert(hardObstacles[0].speed > standardObstacles[0].speed, "expert mode should increase obstacle speed");
   const single = {
     gameKey: "neon-drift", tick: 0, elapsedSeconds: 0, nextObstacleAt: 1,
@@ -168,7 +171,6 @@ Deno.test("Neon Drift difficulty changes obstacle challenge and survives all-pla
   assert(eliminated !== null, "collision tick should be simulated");
   assert(eliminated.status === "finished", "session should finish when its last player is eliminated");
 });
-
 Deno.test("Neon Drift rejects input from an eliminated player while remaining players continue", () => {
   const previous = {
     gameKey: "neon-drift",
