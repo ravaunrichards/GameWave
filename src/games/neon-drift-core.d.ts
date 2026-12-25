@@ -1,0 +1,21 @@
+export type NeonDriftDifficulty = "rookie" | "standard" | "expert";
+export type NeonDriftPlayer = { x: number; score: number; alive: boolean };
+export type NeonDriftObstacle = { id: number; x: number; y: number; width: number; height: number; speed: number };
+export type NeonDriftState = {
+  gameKey: "neon-drift";
+  tick: number;
+  elapsedSeconds: number;
+  nextObstacleAt: number;
+  spawnSequence: number;
+  difficulty: NeonDriftDifficulty;
+  players: Record<string, NeonDriftPlayer>;
+  obstacles: NeonDriftObstacle[];
+  status: "running" | "finished";
+};
+export const NEON_DRIFT_WIDTH: number;
+export const NEON_DRIFT_HEIGHT: number;
+export const NEON_DRIFT_PLAYER_Y: number;
+export const NEON_DRIFT_PLAYER_RADIUS: number;
+export const NEON_DRIFT_SCORE_PER_SECOND: number;
+export function createNeonDriftState(difficulty?: NeonDriftDifficulty): NeonDriftState;
+export function stepNeonDriftState(previous: NeonDriftState, userId: string, direction?: number, deltaSeconds?: number): NeonDriftState;
