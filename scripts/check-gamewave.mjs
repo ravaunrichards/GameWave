@@ -240,7 +240,7 @@ assert.ok(broadcastFunction.includes("authClient.auth.getUser"));
 assert.ok(broadcastFunction.includes("isConnectedHost({ roomHostUserId: room.host_user_id"));
 assert.ok(broadcastValidation.includes("memberState === \"connected\""));
 assert.ok(broadcastValidation.includes("memberRole === \"host\""));
-assert.ok(broadcastFunction.includes('membership?.role !== "host"'));
+assert.ok(broadcastFunction.includes('.select("role,state")'));
 assert.ok(broadcastFunction.includes("gamewave_broadcast_sessions"));
 assert.ok(broadcastFunction.includes("publishToken: null"));
 assert.ok(broadcastValidation.includes("isBroadcastAction"));
