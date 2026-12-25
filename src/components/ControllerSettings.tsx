@@ -11,22 +11,30 @@ export default function ControllerSettings({ profile, update, reset, connectedCo
   connectedCount: number;
 }) {
   const [listening, setListening] = useState<MappingTarget | null>(null);
+  const [mappingError, setMappingError] = useState("");
   useEffect(() => {
     if (!listening) return;
     const onKey = (event: KeyboardEvent) => {
-      event.preventDefault();
-      if (event.key === "Escape") { setListening(null); return; }
+      if (event.key === "Escape") { event.preventDefault(); setListening(null); return; }
       if (event.key.length === 1 || event.key.startsWith("Arrow")) {
+        event.preventDefault();
+        const otherKey = listening === "leftKey" ? profile.rightKey : profile.leftKey;
+        if (event.key.toLowerCase() === otherKey.toLowerCase()) {
+          setMappingError("Left and right controls must use different keys.");
+          return;
+        }
+        setMappingError("");
         update({ [listening]: event.key } as Partial<ControllerProfile>);
         setListening(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [listening, update]);
+  }, [listening, profile.leftKey, profile.rightKey, update]);
 
   return <div className="controller-settings">
     <div className="controller-settings-head"><div><h4>INPUT MAPPING</h4><p>Changes are saved locally on this device.</p></div><span className="controller-count"><Gamepad2 size={14}/>{connectedCount} detected</span></div>
+    {mappingError && <p className="mapping-error" role="alert">{mappingError}</p>}
     <div className="mapping-row"><div><b>Move left</b><small>Keyboard binding</small></div><button className="mapping-key" onClick={() => setListening("leftKey")}>{listening === "leftKey" ? "Press a key…" : profile.leftKey}</button></div>
     <div className="mapping-row"><div><b>Move right</b><small>Keyboard binding</small></div><button className="mapping-key" onClick={() => setListening("rightKey")}>{listening === "rightKey" ? "Press a key…" : profile.rightKey}</button></div>
     <div className="mapping-row"><div><b>Gamepad horizontal axis</b><small>Most controllers use axis 0</small></div><select value={profile.axisIndex} onChange={event => update({ axisIndex: Number(event.target.value) })}>{Array.from({length:8},(_,index)=><option key={index} value={index}>Axis {index}</option>)}</select></div>
