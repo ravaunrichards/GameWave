@@ -67,7 +67,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const activeProfile = embedded ? tikoraProfile : standaloneProfile;
   const profileName = activeProfile?.displayName || (embedded ? "TIKORA player" : standaloneAuthLoading ? "Loading profile…" : "Guest player");
   const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
-  const profileInitials = profileName.trim().split(/\\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
+  const profileInitials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
   const [tab, setTab] = useState<Tab>("overview");
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
@@ -144,7 +144,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
       <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div><div className="profile">
-        {activeProfile?.avatarUrl ? <img className="avatar profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} /> : <div className="avatar">{profileInitials}</div>}
+        <div className="avatar profile-avatar-frame"><span>{profileInitials}</span>{activeProfile?.avatarUrl && <img className="profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
         <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : activeProfile ? "GameWave account" : standaloneAuthLoading ? "Loading account…" : "Not signed in"}</small></div>
         <Settings2 size={17}/>
       </div></div>
