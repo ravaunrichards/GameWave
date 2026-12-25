@@ -101,7 +101,8 @@ Deno.test("Orbit Breaker durable bricks require a second hit on later levels", (
   const initial = initialGameState("orbit-breaker");
   assert(initial !== null, "Orbit Breaker should initialize");
   initial.level = 2;
-  initial.bricks = initial.bricks.map((brick, index) => index === 0
+  const bricks = initial.bricks as Array<Record<string, unknown>>;
+  initial.bricks = bricks.map((brick, index) => index === 0
     ? { ...brick, hp: 2, maxHp: 2 }
     : brick);
   initial.ball = { x: 60, y: 80, vx: 0.2, vy: -10, radius: 8 };
