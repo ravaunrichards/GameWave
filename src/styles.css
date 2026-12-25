@@ -72,3 +72,42 @@
 
 .profile-cover{height:52px;margin:12px 6px 0;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(135deg,#201c37,#0d1626)}
 .profile-cover img{display:block;width:100%;height:100%;object-fit:cover;opacity:.88}
+
+
+/* Dedicated full-screen GameWave launch stage */
+.game-launch-stage{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#050811;color:#f7f8ff;isolation:isolate}
+.game-launch-stage:fullscreen{width:100%;height:100%;background:#050811}
+.game-launch-toolbar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(7,11,21,.96);backdrop-filter:blur(18px)}
+.game-launch-brand,.game-launch-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.game-launch-title{display:flex;flex-direction:column;min-width:0;gap:3px}
+.game-launch-title b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-launch-title small{font-size:11px;color:#929bb1}
+.game-launch-icon,.game-launch-control{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(255,255,255,.055);color:#e9edff;font:inherit;cursor:pointer;transition:background .18s,border-color .18s}
+.game-launch-icon{width:40px;padding:0}
+.game-launch-icon:hover,.game-launch-control:hover,.game-launch-control.active{background:rgba(126,104,255,.2);border-color:rgba(166,147,255,.65)}
+.game-launch-control span{font-size:12px;font-weight:650}
+.game-launch-close{border-color:rgba(255,112,132,.25);color:#ffb6c0}
+.game-launch-viewport{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:stretch;justify-content:stretch;background:#050811}
+.game-launch-viewport>iframe{display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#050811}
+.game-launch-viewport> :not(iframe){width:100%;height:100%;min-height:0}
+.game-launch-help{position:absolute;z-index:8;top:76px;right:16px;width:min(340px,calc(100vw - 32px));padding:16px;border:1px solid rgba(174,158,255,.3);border-radius:16px;background:rgba(13,18,33,.98);box-shadow:0 20px 70px rgba(0,0,0,.5)}
+.game-launch-help-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.game-launch-help-head button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff}
+.game-launch-help-row{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.game-launch-help-row>svg{flex:none;color:#b6a4ff;margin-top:2px}
+.game-launch-help-row span{display:flex;flex-direction:column;gap:3px}
+.game-launch-help-row b{font-size:12px}
+.game-launch-help-row small,.game-launch-help p{font-size:11px;line-height:1.5;color:#aab3c9}
+.game-launch-help p{margin:10px 0 0}
+@media(max-width:560px){
+ .game-launch-toolbar{min-height:58px;padding:8px;gap:6px}
+ .game-launch-brand,.game-launch-actions{gap:6px}
+ .game-launch-title b{font-size:12px;max-width:120px}
+ .game-launch-title small{font-size:9px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .game-launch-icon{width:36px;min-height:36px}
+ .game-launch-control{min-height:36px;width:36px;padding:0}
+ .game-launch-control span{display:none}
+ .game-launch-close{display:none}
+ .game-launch-help{top:66px;right:8px}
+}
+@media(prefers-reduced-motion:reduce){.game-launch-icon,.game-launch-control{transition:none}}
