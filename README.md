@@ -55,3 +55,8 @@ Never commit credentials. Keep service-role keys and LiveKit secrets server-side
 ## Delivery status
 
 See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase implementation and verification status.
+
+
+### Integrated client binding
+
+When the GameWave module is hosted by TIKORA, import `bindTikoraSupabaseClient` from the GameWave Supabase adapter and pass the application's already-created `supabase` singleton before rendering the feature. This shares the existing TIKORA auth session and prevents GameWave from creating an independent integrated auth identity. The adapter throws if this binding is attempted while `VITE_GAMEWAVE_MODE` is not `tikora`.
