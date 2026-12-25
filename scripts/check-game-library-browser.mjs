@@ -67,7 +67,30 @@ try {
     assert.ok(result.interactive || result.canvas, id + " must expose at least one gameplay input or canvas");
     assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
 
-    if (id === "strikers") {
+    if (id === "skybound") {
+      const field = page.locator("#gcxCanvas");
+      await field.waitFor({ state: "visible" });
+      const beforeRun = Number(await field.getAttribute("data-player-x"));
+      await page.keyboard.down("ArrowRight");
+      await page.waitForTimeout(350);
+      await page.keyboard.up("ArrowRight");
+      const afterRun = Number(await field.getAttribute("data-player-x"));
+      assert.ok(afterRun > beforeRun + 20, "Skybound Adventure right input must move the player");
+
+      const beforeJumpY = Number(await field.getAttribute("data-player-y"));
+      await page.keyboard.down("Space");
+      await page.waitForTimeout(130);
+      await page.keyboard.up("Space");
+      const jumpCount = Number(await field.getAttribute("data-jump-count"));
+      const afterJumpY = Number(await field.getAttribute("data-player-y"));
+      assert.ok(jumpCount > 0, "Skybound Adventure jump input must trigger a jump");
+      assert.ok(afterJumpY < beforeJumpY, "Skybound Adventure jump input must move the player upward");
+      await page.locator("#gcxPause").click();
+      await page.getByText(/Paused/).waitFor({ state: "visible" });
+      assert.match(await page.locator("#gcxPause").textContent(), /Resume/);
+      await page.locator("#gcxPause").click();
+      console.log(JSON.stringify({ id, launched: true, canvas: result.canvas, runningInput: afterRun - beforeRun, jumpCount, jumpDelta: beforeJumpY - afterJumpY, pauseResume: true }));
+    } else if (id === "strikers") {
       const shoot = page.locator('#gcxStage button[data-act="shoot"]');
       const pass = page.locator('#gcxStage button[data-act="pass"]');
       const field = page.locator("#gcxCanvas");
