@@ -266,6 +266,7 @@ assert.ok(broadcastValidation.includes("isBroadcastAction"));
 assert.ok(broadcastValidation.includes("isConnectedHost"));
 assert.ok(broadcastValidation.includes("canJoinBroadcast"));
 assert.ok(readFileSync("supabase/functions/gamewave-broadcast/deno.json", "utf8").includes("auto"));
+assert.ok(readFileSync("supabase/functions/gamewave-broadcast/deno.json", "utf8").includes("livekit-server-sdk"));
 assert.ok(readFileSync("deno.json", "utf8").includes("livekit-server-sdk"));
 assert.ok(readFileSync("supabase/functions/gamewave-broadcast/validation.test.ts", "utf8").includes("reconnecting host must be denied"));
 assert.ok(broadcastMigration.includes("enable row level security"));
