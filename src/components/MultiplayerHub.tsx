@@ -69,7 +69,7 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
   useEffect(() => {
     if (!gameWaveSupabase || !session) return;
     let active = true;
-    void gameWaveSupabase.rpc("gamewave_get_my_active_room").then(({ data, error }) => {
+    void gameWaveSupabase.rpc("gamewave_get_my_active_room").then(async ({ data, error }) => {
       if (!active) return;
       if (error) {
         setMessage(error.message);
