@@ -82,7 +82,7 @@ export default function MultiplayerHub() {
         setActiveSessionId(restored.session_id);
         setSessionStatusState(restored.session_status === "created" ? "" : restored.session_status);
       }
-    }).catch(error => {
+    }, (error: unknown) => {
       if (active) setMessage(error instanceof Error ? error.message : "Could not restore the active room.");
     });
     return () => { active = false; };
