@@ -159,7 +159,7 @@ assert.match(stateRelay, /state_too_complex/);
 assert.match(stateRelay, /state_too_deep/);
 assert.match(stateRelay, /forbiddenKeys/);
 assert.match(stateRelay, /state_array_too_large/);
-assert.match(stateRelay, /const shapeError = validateStateShape\(state\)/);
+assert.match(stateRelay, /const shapeError = validateStateShape\(nextState\)/);
 assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
