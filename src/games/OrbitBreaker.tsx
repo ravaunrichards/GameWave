@@ -145,6 +145,7 @@ export default function OrbitBreaker({
   const [best, setBest] = useState(() => {
     try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
+  const bestRef = useRef(0);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
@@ -153,6 +154,7 @@ export default function OrbitBreaker({
   const submitInputRef = useRef(sync.submitInput);
   const scoreDisplayRef = useRef(0);
   const livesDisplayRef = useRef(3);
+  bestRef.current = Math.max(bestRef.current, best);
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
@@ -174,16 +176,15 @@ export default function OrbitBreaker({
     let uiFrame = 0;
     let pulseFrames = 0;
     let shownCombo = state.combo;
-    let lastLives = state.lives;
+    let shownLevel = state.level;
     const keys = new Set<string>();
     const trail: Array<{ x: number; y: number }> = [];
 
     const saveBest = (value: number) => {
-      setBest(previous => {
-        const next = Math.max(previous, value);
-        try { window.localStorage.setItem(BEST_SCORE_KEY, String(next)); } catch { /* storage may be unavailable */ }
-        return next;
-      });
+      const next = Math.max(bestRef.current, value);
+      bestRef.current = next;
+      setBest(next);
+      try { window.localStorage.setItem(BEST_SCORE_KEY, String(next)); } catch { /* storage may be unavailable */ }
     };
     const keyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
@@ -209,6 +210,18 @@ export default function OrbitBreaker({
       if (!active) return;
       const frameDelta = lastTime ? Math.min(2.5, Math.max(0.4, (now - lastTime) / (1000 / 60))) : 1;
       lastTime = now;
+      if (localStateRef.current !== state) {
+        state = localStateRef.current;
+        shownCombo = state.combo;
+        shownLevel = state.level;
+        setScore(state.score);
+        setLives(state.lives);
+        setLevel(state.level);
+        setCombo(state.combo);
+        setStatus("playing");
+        setPaddleX(state.paddleX);
+        trail.length = 0;
+      }
       if (!pausedRef.current && state.status === "running") {
         const pad = readGamepadDirection(profile);
         const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || pad.left;
@@ -226,9 +239,12 @@ export default function OrbitBreaker({
           playGamepadRumble(profile.vibrationEnabled, 180, 0.5, profile.selectedGamepadIndex);
           setLives(state.lives);
         }
-        if (state.score !== previousScore) setScore(state.score);
+        if (state.score !== previousScore) {
+          setScore(state.score);
+          saveBest(state.score);
+        }
         if (state.combo !== shownCombo) { shownCombo = state.combo; setCombo(state.combo); }
-        if (state.level !== level) setLevel(state.level);
+        if (state.level !== shownLevel) { shownLevel = state.level; setLevel(state.level); }
         if (state.status !== "running") {
           setStatus(state.status);
           saveBest(state.score);
@@ -272,6 +288,8 @@ export default function OrbitBreaker({
     let pending = false;
     let active = true;
     let previousTick = -1;
+    let shownLevel = -1;
+    let shownCombo = -1;
     const keys = new Set<string>();
     const down = (event: KeyboardEvent) => keys.add(event.key.toLowerCase());
     const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
@@ -287,8 +305,8 @@ export default function OrbitBreaker({
         const nextLives = Number(state.lives ?? 3);
         if (nextScore !== scoreDisplayRef.current) { scoreDisplayRef.current = nextScore; setScore(nextScore); }
         if (nextLives !== livesDisplayRef.current) { livesDisplayRef.current = nextLives; setLives(nextLives); }
-        if (Number(state.level ?? 1) !== level) setLevel(Number(state.level ?? 1));
-        if (Number(state.combo ?? 0) !== combo) setCombo(Number(state.combo ?? 0));
+        if (Number(state.level ?? 1) !== shownLevel) { shownLevel = Number(state.level ?? 1); setLevel(shownLevel); }
+        if (Number(state.combo ?? 0) !== shownCombo) { shownCombo = Number(state.combo ?? 0); setCombo(shownCombo); }
         if (Number.isFinite(Number(state.paddleX))) setPaddleX(Number(state.paddleX));
         if (state.status === "won" || state.status === "lost") setStatus(state.status);
         const point = state.ball;
