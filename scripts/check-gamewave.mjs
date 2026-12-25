@@ -33,6 +33,7 @@ const required = [
   "supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql",
   "supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql",
   "supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql",
+  "supabase/migrations/20261225030150_gamewave_input_rate_limits.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -61,6 +62,7 @@ const rpcHardening = readFileSync("supabase/migrations/20261225025628_gamewave_r
 const tableHardening = readFileSync("supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql", "utf8");
 const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql", "utf8");
 const authoritativeSimulation = readFileSync("supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql", "utf8");
+const inputRateLimits = readFileSync("supabase/migrations/20261225030150_gamewave_input_rate_limits.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
@@ -149,7 +151,7 @@ assert.match(multiplayerUi, /Game state sync/);
 assert.match(multiplayerUi, /sendSessionInput/);
 assert.match(multiplayerUi, /Move left/);
 assert.match(authoritativeSimulation, /gamewave_commit_simulation_snapshot/);
-assert.match(authoritativeSimulation, /role in/);
+assert.match(authoritativeSimulation, /role in/);\nassert.match(inputRateLimits, /gamewave_input_rate_limits/);\nassert.match(inputRateLimits, /v_event_count > 30/);\nassert.match(stateRelay, /input_rate_limited/);
 assert.match(stateRelay, /state_too_complex/);
 assert.match(stateRelay, /state_too_deep/);
 assert.match(stateRelay, /forbiddenKeys/);
