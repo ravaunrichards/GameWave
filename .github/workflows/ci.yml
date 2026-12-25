@@ -46,6 +46,8 @@ jobs:
           exit 1
       - name: Verify Nightshift 3D gameplay in desktop and mobile Chromium
         run: node scripts/check-nightshift-browser.mjs
+      - name: Launch-test every existing GameWave game in Chromium
+        run: node scripts/check-game-library-browser.mjs
       - name: Stop production preview server
         if: always()
         run: |
