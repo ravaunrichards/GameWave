@@ -37,6 +37,6 @@ export function loadControllerProfile(): ControllerProfile {
 
 export function saveControllerProfile(profile: ControllerProfile): void {
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch { /* local storage may be unavailable */ }
   }
 }
