@@ -25,3 +25,10 @@ Never commit credentials. Use environment variables and keep privileged service 
 ## Delivery status
 
 See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase implementation and verification status.
+
+
+## Controller feedback
+
+Both playable games use the saved controller vibration preference for best-effort dual-rumble feedback when the connected browser gamepad exposes a supported vibration actuator. Unsupported devices, browsers, and rejected haptic requests are non-fatal; keyboard and touch play remain unaffected.
+
+Controller profiles are normalized when loaded and saved. Invalid key values, duplicate left/right bindings, invalid axis indexes, non-finite deadzones, and malformed stored JSON fall back to safe defaults.
