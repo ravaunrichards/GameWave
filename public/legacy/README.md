@@ -13,7 +13,4 @@ The GameWave React library owns all game discovery, card presentation and select
 
 ## Progress preservation
 
-GameWave preserves existing local player saves, best scores, recent-game history and favourites. Do not clear legacy keys during app startup or migration. Garden Guardians retains its checkpoint after resume; only its intentional completed-victory cleanup may remove that game's save.
-
-If a future save-format migration is necessary, create a versioned, non-destructive copy, validate the migrated record, and retain the original key until rollback is no longer required.
-
+The unified GameWave library must preserve existing local player saves, best scores, recent-game history and favourites. Do not clear legacy keys during application startup or migration. Garden Guardians must also retain its checkpoint after resume; only its intentional completed-victory cleanup may remove that game save. If a future save-format migration is necessary, make a versioned, non-destructive copy, validate the migrated record, and retain the original key until rollback is no longer required. The new 3D Nightshift Racing vertical slice stores its best lap under a separate versioned GameWave key and does not overwrite the original legacy racing records.

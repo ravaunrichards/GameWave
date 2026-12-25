@@ -5,6 +5,7 @@ import { readCapabilities } from "./lib/capabilities";
 import { startCameraAndMicrophone, startScreenCapture, type CaptureSession } from "./lib/capture";
 import NeonDrift from "./games/NeonDrift";
 import OrbitBreaker from "./games/OrbitBreaker";
+import NightshiftRacing3D from "./games/NightshiftRacing3D";
 import ControllerSettings from "./components/ControllerSettings";
 import { useControllerProfile } from "./hooks/useControllerProfile";
 import MultiplayerHub from "./components/MultiplayerHub";
@@ -87,6 +88,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [tab, setTab] = useState<Tab>("overview");
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
+  const [nightshiftClassic, setNightshiftClassic] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [launchInstance, setLaunchInstance] = useState(0);
   const [multiplayerSessionId, setMultiplayerSessionId] = useState<string | null>(null);
@@ -165,10 +167,21 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       {tab === "library" && <section className="page">
         {!playing ? <>
           <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Select any game to view its details and launch it.</p></div></div>
-          <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setPlaying(false); }} selected={selectedGame === item.id}/>)}</div>
+          <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(false); }} selected={selectedGame === item.id}/>)}</div>
           <div className="game-detail"><div><span className="eyebrow">SELECTED EXPERIENCE</span><h3>{game.name}</h3><p>{game.description}</p><span className="tag">{game.genre}</span><span className="tag">{game.mode}</span></div><div className="game-detail-actions"><button className="primary-button" onClick={() => { setPlaying(true); setLaunchInstance(value => value + 1); }}><Play size={16} fill="currentColor"/> Launch game</button></div></div>
         </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} key={launchInstance}>
-          {game.sourceGameId ? <iframe title={game.name} src={"/legacy/play.html?game=" + encodeURIComponent(game.sourceGameId)} allow="autoplay; gamepad; fullscreen" loading="eager"/> : selectedGame === "neon-drift" ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "neon-drift" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/> : <OrbitBreaker onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "orbit-breaker" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/>}
+          {game.sourceGameId
+            ? selectedGame === "migrated-nightshift" && !nightshiftClassic
+              ? <NightshiftRacing3D onUseClassic={() => setNightshiftClassic(true)}/>
+              : selectedGame === "migrated-nightshift"
+                ? <div className="nightshift-classic-shell">
+                    <button type="button" className="nightshift-classic-switch" onClick={() => setNightshiftClassic(false)}>Switch to 3D edition</button>
+                    <iframe title={game.name + " classic 2D edition"} src={"/legacy/play.html?game=" + encodeURIComponent(game.sourceGameId)} allow="autoplay; gamepad; fullscreen" loading="eager"/>
+                  </div>
+                : <iframe title={game.name} src={"/legacy/play.html?game=" + encodeURIComponent(game.sourceGameId)} allow="autoplay; gamepad; fullscreen" loading="eager"/>
+            : selectedGame === "neon-drift"
+              ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "neon-drift" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/>
+              : <OrbitBreaker onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "orbit-breaker" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/>} 
         </GameLaunchStage>}
       </section>}
       {tab === "multiplayer" && <MultiplayerHub onSessionChange={handleMultiplayerSession} onBroadcastRoomChange={handleBroadcastRoomChange}/>}
