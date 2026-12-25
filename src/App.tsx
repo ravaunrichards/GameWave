@@ -13,6 +13,8 @@ import BroadcastProgramStage from "./components/BroadcastProgramStage";
 import BroadcastSessionControl from "./components/BroadcastSessionControl";
 import LiveKitBroadcastRoom from "./components/LiveKitBroadcastRoom";
 import LayoutStudio from "./components/LayoutStudio";
+import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
+import { useTikoraProfileBridge } from "./hooks/useTikoraProfileBridge";
 
 type Tab = "overview" | "library" | "multiplayer" | "broadcast" | "layouts" | "settings";
 type LayoutMode = "immersive" | "pip" | "broadcast" | "multiplayer" | "custom";
@@ -52,6 +54,20 @@ const migratedGames: GameCatalogEntry[] = [
 ];
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
+  const tikoraProfile = useTikoraProfileBridge(embedded);
+  const { session: standaloneSession, loading: standaloneAuthLoading } = useGameWaveAuth();
+  const standaloneMetadata = standaloneSession?.user.user_metadata ?? {};
+  const standaloneProfile = standaloneSession ? {
+    userId: standaloneSession.user.id,
+    displayName: String(standaloneMetadata.display_name ?? standaloneMetadata.full_name ?? standaloneMetadata.name ?? standaloneSession.user.email?.split("@")[0] ?? "GameWave player"),
+    username: String(standaloneMetadata.username ?? standaloneMetadata.preferred_username ?? ""),
+    avatarUrl: typeof standaloneMetadata.avatar_url === "string" ? standaloneMetadata.avatar_url : typeof standaloneMetadata.picture === "string" ? standaloneMetadata.picture : null,
+    coverUrl: null,
+  } : null;
+  const activeProfile = embedded ? tikoraProfile : standaloneProfile;
+  const profileName = activeProfile?.displayName || (embedded ? "TIKORA player" : standaloneAuthLoading ? "Loading profile…" : "Guest player");
+  const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
+  const profileInitials = profileName.trim().split(/\\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
   const [tab, setTab] = useState<Tab>("overview");
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
@@ -127,7 +143,11 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       <div className="brand"><div className="brand-mark"><Zap size={22} fill="currentColor" /></div><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
       <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div><div className="profile"><div className="avatar">GW</div><div><b>Player One</b><small>Standalone profile</small></div><Settings2 size={17}/></div></div>
+      <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div><div className="profile">
+        {activeProfile?.avatarUrl ? <img className="avatar profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} /> : <div className="avatar">{profileInitials}</div>}
+        <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : activeProfile ? "GameWave account" : standaloneAuthLoading ? "Loading account…" : "Not signed in"}</small></div>
+        <Settings2 size={17}/>
+      </div></div>
     </aside>
     <main className="main-content">
       <header className="topbar"><div><span className="eyebrow">INDEPENDENT GAMING PLATFORM</span><h1>{nav.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><span className="secure-pill"><ShieldCheck size={15}/> Permission-first</span><button className="icon-button" onClick={() => setTab("settings")} aria-label="Settings"><Settings2 size={19}/></button></div></header>
@@ -154,5 +174,16 @@ function StatusCard({icon,title,value,detail,good}:{icon:ReactNode;title:string;
 }
 
 function GameCard({game,onSelect,selected=false}:{game:GameCatalogEntry;onSelect:()=>void;selected?:boolean}) {
-  return <button className={`game-card ${game.color} ${selected ? "chosen" : ""}`} onClick={onSelect}><div className="game-art"><div className="art-orb"/><Gamepad2 size={48}/><span className="game-type">{game.genre}</span></div><div className="game-info"><div><b>{game.name}</b><small>{game.mode}</small></div><ChevronRight size={18}/></div></button>;
+  const genreKey = game.genre.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return <button className={`game-card premium-game-card ${game.color} ${selected ? "chosen" : ""}`} data-game-id={game.id} data-genre={genreKey} onClick={onSelect} aria-pressed={selected}>
+    <div className="game-art premium-game-art">
+      <div className="art-orb"/>
+      <div className="game-art-depth" aria-hidden="true"><span/><span/><span/></div>
+      <Gamepad2 size={48}/>
+      <span className="game-type">{game.genre}</span>
+      <span className="premium-card-badge"><span>✦</span> GAMEWAVE PREMIUM</span>
+      <span className="game-art-play" aria-hidden="true">PLAY</span>
+    </div>
+    <div className="game-info"><div><b>{game.name}</b><small>{game.mode}</small></div><ChevronRight size={18}/></div>
+  </button>;
 }
