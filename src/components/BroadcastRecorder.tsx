@@ -52,11 +52,20 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
     recorder.ondataavailable = event => {
       if (event.data.size > 0) chunksRef.current.push(event.data);
     };
+    const detachTrackListeners = () => {
+      selectedVideo.forEach(track => track.removeEventListener("ended", stopOnEnded));
+      audioTracks.forEach(track => track.removeEventListener("ended", stopOnEnded));
+    };
     recorder.onerror = () => {
       setError("The browser reported a recording error. Check available storage and source permissions.");
+      detachTrackListeners();
+      if (recorder.state !== "inactive") {
+        try { recorder.stop(); } catch { /* The browser may already have stopped it. */ }
+      }
       setRecording(false);
     };
     recorder.onstop = () => {
+      detachTrackListeners();
       if (chunksRef.current.length) {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
         const url = URL.createObjectURL(blob);
@@ -75,6 +84,7 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       recorder.start(1000);
       setRecording(true);
     } catch (cause) {
+      detachTrackListeners();
       setError(cause instanceof Error ? cause.message : "Unable to start local recording.");
     }
   }
