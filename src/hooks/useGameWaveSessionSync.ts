@@ -13,6 +13,7 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const lastSequence = useRef(0);
+  const lastReadSequence = useRef(0);
   const sessionRef = useRef(sessionId);
   const publishQueue = useRef<Promise<void>>(Promise.resolve());
 
@@ -20,6 +21,7 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
     if (sessionRef.current !== sessionId) {
       sessionRef.current = sessionId;
       lastSequence.current = 0;
+      lastReadSequence.current = 0;
       setSnapshot(null);
       setReady(false);
       setError("");
@@ -40,11 +42,12 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
     const poll = async () => {
       controller = new AbortController();
       try {
-        const result = await readLatestGameState<T>(sessionId, lastSequence.current, controller.signal);
+        const result = await readLatestGameState<T>(sessionId, lastReadSequence.current, controller.signal);
         if (disposed) return;
         setSessionStatus(result.status);
-        if (result.snapshot && result.snapshot.sequence > lastSequence.current) {
-          lastSequence.current = result.snapshot.sequence;
+        if (result.snapshot && result.snapshot.sequence > lastReadSequence.current) {
+          lastReadSequence.current = result.snapshot.sequence;
+          lastSequence.current = Math.max(lastSequence.current, result.snapshot.sequence);
           setSnapshot(result.snapshot);
         }
         setReady(true);
