@@ -24,7 +24,7 @@ function readGamepads(): GamepadSummary[] {
 export function useGamepads() {
   const [gamepads, setGamepads] = useState<GamepadSummary[]>(readGamepads);
   useEffect(() => {
-    const refresh = () => setGamepads(readGamepads());
+    const refresh = () => {\n      const next = readGamepads();\n      setGamepads(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);\n    };
     window.addEventListener("gamepadconnected", refresh);
     window.addEventListener("gamepaddisconnected", refresh);
     let frame = 0;
