@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
-import type { ControllerProfile } from "../lib/controller-profile";
+import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 
@@ -47,10 +47,9 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
     const draw = () => {
       if (!active) return;
       frame++;
-      const rawAxis = navigator.getGamepads?.()[0]?.axes?.[profile.axisIndex] ?? 0;
-      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      const padInput = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
       if (left) paddle.x -= 6;
       if (right) paddle.x += 6;
       paddle.x = Math.max(0, Math.min(width - paddle.width, paddle.x));
@@ -66,7 +65,7 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
         currentLives--;
         setLives(currentLives);
         if (currentLives <= 0) {
-          playGamepadRumble(profile.vibrationEnabled, 220, 0.8);
+          playGamepadRumble(profile.vibrationEnabled, 220, 0.8, profile.selectedGamepadIndex);
           active = false; setStatus("lost");
           setBest(old => {
             const next = Math.max(old, currentScore);
@@ -83,7 +82,7 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
         if (!brick.alive) return;
         if (ball.x > brick.x && ball.x < brick.x + 62 && ball.y > brick.y && ball.y < brick.y + 16) {
           brick.alive = false; ball.vy *= -1; currentScore += 10;
-          playGamepadRumble(profile.vibrationEnabled, 65, 0.22);
+          playGamepadRumble(profile.vibrationEnabled, 65, 0.22, profile.selectedGamepadIndex);
           setScore(currentScore);
         }
       });
@@ -164,10 +163,9 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
     };
     const inputTimer = window.setInterval(() => {
       if (!active || multiplayerRole === "spectator" || pending) return;
-      const rawAxis = navigator.getGamepads?.()[0]?.axes?.[profile.axisIndex] ?? 0;
-      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      const padInput = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
       const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
       pending = true;
       void submitInputRef.current(direction).catch(() => undefined).finally(() => { pending = false; });
