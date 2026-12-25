@@ -76,7 +76,7 @@ try {
       await page.keyboard.up("ArrowRight");
       const afterX = Number(await field.getAttribute("data-player-x"));
       assert.ok(afterX > beforeX + 30, "Void Frontier movement input must move the ship");
-      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots-fired") || 0) > 0, { timeout: 8000 });
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots-fired") || 0) > 0, null, { timeout: 8000 });
       const shotsFired = Number(await field.getAttribute("data-shots-fired"));
       assert.ok(shotsFired > 0, "Void Frontier auto-targeting cannon must fire at a hostile");
       assert.ok(Number(await field.getAttribute("data-hp")) > 0, "Void Frontier player hull must remain initialized");
