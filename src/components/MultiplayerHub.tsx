@@ -8,6 +8,8 @@ import {
   createRoomInvite,
   joinPublicRoom,
   redeemRoomInvite,
+  startRoomSession,
+  setSessionStatus,
   type GameWaveRpcClient,
   type GameWaveRoomVisibility
 } from "../lib/multiplayer";
@@ -33,6 +35,8 @@ export default function MultiplayerHub() {
   const [inviteToken, setInviteToken] = useState("");
   const [createdRoomId, setCreatedRoomId] = useState("");
   const [isRoomHost, setIsRoomHost] = useState(false);
+  const [activeSessionId, setActiveSessionId] = useState("");
+  const [sessionStatus, setSessionStatusState] = useState<"running" | "paused" | "finished" | "aborted" | "">("");
   const [busy, setBusy] = useState(false);
 
   const loadRooms = useCallback(async () => {
@@ -49,6 +53,10 @@ export default function MultiplayerHub() {
   }, [session]);
 
   useEffect(() => { void loadRooms(); }, [loadRooms]);
+  useEffect(() => {
+    const invite = new URLSearchParams(window.location.search).get("invite");
+    if (invite) setInviteToken(window.location.href);
+  }, []);
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -139,11 +147,36 @@ export default function MultiplayerHub() {
     }
   }
 
+  async function beginSession() {
+    if (!gameWaveSupabase || !createdRoomId || !isRoomHost) return;
+    setBusy(true);
+    try {
+      const id = await startRoomSession(rpcClient(), createdRoomId);
+      setActiveSessionId(id);
+      setSessionStatusState("running");
+      setMessage("Game session started. Room membership remains controlled by the host.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not start session."); }
+    finally { setBusy(false); }
+  }
+
+  async function changeSessionStatus(next: "paused" | "running" | "finished" | "aborted") {
+    if (!gameWaveSupabase || !activeSessionId) return;
+    setBusy(true);
+    try {
+      await setSessionStatus(rpcClient(), activeSessionId, next);
+      setSessionStatusState(next);
+      setMessage(`Session ${next}.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update session."); }
+    finally { setBusy(false); }
+  }
+
   async function signOut() {
     if (!gameWaveSupabase) return;
     await gameWaveSupabase.auth.signOut();
     setCreatedRoomId("");
     setIsRoomHost(false);
+    setActiveSessionId("");
+    setSessionStatusState("");
     setInviteToken("");
     setMessage("Signed out of GameWave.");
   }
@@ -180,7 +213,7 @@ export default function MultiplayerHub() {
         <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={80} required/></label>
         <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
         <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
-        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}</div>}
+        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}</div>}
         {inviteToken && <div className="invite-copy"><code>{inviteToken}</code><button type="button" className="small-button" onClick={copyInvite}><Copy size={13}/> Copy</button></div>}
       </form>
       <div className="room-discovery-panel">
