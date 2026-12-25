@@ -97,6 +97,20 @@ Deno.test("Orbit Breaker returns the ball after a missed paddle and consumes one
   assert(ball.vy < 0, "a replacement ball should travel upward");
 });
 
+Deno.test("Orbit Breaker durable bricks require a second hit on later levels", () => {
+  const initial = initialGameState("orbit-breaker");
+  assert(initial !== null, "Orbit Breaker should initialize");
+  initial.level = 2;
+  initial.bricks = initial.bricks.map((brick, index) => index === 0
+    ? { ...brick, hp: 2, maxHp: 2 }
+    : brick);
+  initial.ball = { x: 60, y: 80, vx: 0.2, vy: -10, radius: 8 };
+  const firstHit = advanceAuthoritativeState("orbit-breaker", initial, "player-a", 0);
+  assert(firstHit !== null, "first durable-brick impact should continue");
+  const firstBrick = (firstHit.bricks as Array<{ alive: boolean; hp?: number }>)[0];
+  assert(firstBrick.alive === true && firstBrick.hp === 1, "first impact should damage, not destroy, a durable brick");
+  assert(firstHit.score === 0, "first impact should not award full brick points");
+});
 Deno.test("Orbit Breaker paddle contact changes the return angle", () => {
   const initial = initialGameState("orbit-breaker");
   assert(initial !== null, "Orbit Breaker should initialize");
