@@ -237,6 +237,8 @@ assert.match(app, /BroadcastSessionControl/);
 assert.match(app, /LiveKitBroadcastRoom/);
 assert.match(liveKitUi, /room\.connect\(credentials\.serverUrl, credentials\.token\)/);
 assert.match(liveKitUi, /publishTrack\(track/);
+assert.match(liveKitUi, /sourceTrack\.clone\(\)/);
+assert.match(liveKitUi, /publishedTracksRef\.current\.forEach\(track => track\.stop\(\)\)/);
 assert.match(liveKitUi, /RoomEvent\.TrackSubscribed/);
 assert.match(liveKitUi, /Join live broadcast/);
 assert.match(liveKitUi, /Disconnect/);
