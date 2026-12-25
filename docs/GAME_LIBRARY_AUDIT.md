@@ -189,3 +189,18 @@ Browser verification is not a replacement for physical device testing, full matc
 - Requires the player to enter the visible flag's vertical region as well as pass its X coordinate to complete a level.
 - Exposes player X/Y, level, lives and jump count on the running canvas for browser-level state checks.
 - Chromium checks verify real horizontal movement, a successful upward jump and pause/resume from the normal legacy game launch page.
+
+
+## Exact-head verification including World Strikers and Skybound (2026-12-25)
+
+GitHub Actions [run 51802293106](https://github.com/ravaunrichards/GameWave/actions/runs/51802293106) passed on commit `edce8465feea869c67d1360c7553923660fb7a7a`.
+
+- Security audit, 18 migration checks/materialization, npm integrity tests, TypeScript, Vite production build and both Supabase Edge Function typecheck/test suites passed.
+- Nightshift Racing 3D passed desktop WebGL and mobile touch browser tests.
+- All 21 legacy player routes and both first-party games passed the browser launch/render sweep.
+- World Strikers: pause/resume passed, Shoot updated its state counter to 1, and Pass updated its state counter to 1.
+- Skybound Adventure: keyboard movement changed player X by 21 px, Space produced a jump (jump counter 1 and player Y moved upward by 44 px), and pause/resume passed.
+- Neon Drift: keyboard and touch steering, pause/resume and Expert difficulty selection passed.
+- Orbit Breaker: keyboard paddle movement, pause/resume and touch paddle movement passed.
+
+The legacy input harness now reserves Space for game-specific actions and uses P for the global pause shortcut, so platformer jumps and football shooting are no longer intercepted by the pause handler. This evidence is Chromium browser emulation, not physical mobile/gamepad testing or full-match completion for all titles.
