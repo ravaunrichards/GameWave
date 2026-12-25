@@ -68,6 +68,18 @@ for (const path of required) {
 }
 
 const app = readFileSync("src/App.tsx", "utf8");
+const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
+const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
+assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, history or favourites");
+assert.match(legacyReadme, /Progress preservation/);
+assert.doesNotMatch(legacyReadme, /clears the previous migrated-game best-score keys/i);
+const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
+const gardenRestoreEnd = gardenUpgrade.indexOf("function cellOf", gardenRestoreStart);
+assert.ok(gardenRestoreStart >= 0 && gardenRestoreEnd > gardenRestoreStart, "Garden Guardians restore path must exist");
+const gardenRestoreBlock = gardenUpgrade.slice(gardenRestoreStart, gardenRestoreEnd);
+assert.match(gardenRestoreBlock, /if\(saved&&saved\.wave>1\)/);
+assert.doesNotMatch(gardenRestoreBlock, /clearSave\(\)/, "Garden Guardians must retain the restored checkpoint");
+
 const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
@@ -397,10 +409,15 @@ assert.ok(gamewaveApp.includes('play.html?game='));
 assert.ok(!gamewaveApp.includes('Classic games'));
 assert.ok(!gamewaveApp.includes('Classic Arcade'));
 assert.ok(!gamewaveApp.includes('tab === "classic"'));
-assert.ok(gamewaveApp.includes('chcn_gc_save_'));
-assert.ok(gamewaveApp.includes('chcn_gcp_best_'));
-assert.ok(gamewaveApp.includes('chcn_gcx_best_'));
-assert.ok(gamewaveApp.includes('gamewave:migrated-game-records-reset:v1'));
+assert.doesNotMatch(gamewaveApp, /chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_|gamewave:migrated-game-records-reset:v1/, "The app shell must not delete migrated game progress on startup");
+const legacyGameCenter = readFileSync("public/legacy/game-center.js", "utf8");
+const legacyGameCenterPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
+const legacyGameCenterExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+assert.match(legacyGameCenter, /chcn_gc_save_/);
+assert.match(legacyGameCenter, /function putSave/);
+assert.match(legacyGameCenter, /function getSave/);
+assert.match(legacyGameCenterPlus, /chcn_gcp_best_/);
+assert.match(legacyGameCenterExpansion, /chcn_gcx_best_/);
 assert.ok(existsSync("public/legacy/play.html"), "Individual game launch page is missing");
 const mainEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(mainEntry, /get\("embedded"\) === "1"/);
