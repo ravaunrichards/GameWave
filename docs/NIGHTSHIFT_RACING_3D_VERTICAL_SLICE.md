@@ -21,11 +21,19 @@ Add a genuinely 3D, browser-playable racing implementation to the existing `migr
 
 This is a functional 3D gameplay vertical slice, not a finished commercial/AAA racer. It currently uses original procedural geometry/blockout models rather than photorealistic scanned car/track assets. It does not yet include PBR texture sets, physically based vehicle suspension/tyres, damage deformation, weather simulation, licensed engine audio, race cinematics, online multiplayer, cross-device cloud-save, steering-wheel force feedback, or user-configurable key remapping. These are tracked as future development work and must not be counted as delivered features.
 
-## Validation gates
+## Validation results (2026-12-25)
 
-- TypeScript and production Vite build.
-- GameWave CI integrity checks.
-- Deterministic simulation checks for acceleration, braking, steering, off-track slowdown, AI progress, lap timing and race completion.
-- Browser manual gameplay on desktop and mobile.
-- Physical controller verification.
-- Real-device visual/performance review, WebGL context-loss recovery and extended stability testing.
+| Gate | Status | Evidence |
+|---|---|---|
+| TypeScript and production Vite build | PASS | [GameWave CI 51788570537](https://github.com/ravaunrichards/GameWave/actions/runs/51788570537) |
+| GameWave integrity / progression preservation tests | PASS | Same exact-head CI run |
+| Deterministic simulation (acceleration, braking, steering, off-track, rivals, laps, finish) | PASS | Same exact-head CI run |
+| WebGL desktop gameplay browser test | PASS | Chromium WebGL context, throttle, pause/resume, 2D fallback and return-to-3D |
+| Mobile touch gameplay browser test | PASS | Emulated mobile viewport and touch throttle |
+| 21 legacy + 2 first-party game launch smoke | PASS | All 23 routes rendered a real player surface in Chromium |
+| Physical gamepad hardware | NOT TESTED | Requires physical controller and target devices |
+| Real-device visual/performance review | NOT TESTED | Requires representative physical Android/desktop devices |
+| WebGL context-loss recovery | NOT TESTED | Current UI reports loss and offers the classic 2D fallback; full context recreation is not implemented |
+| Extended stability / memory / thermal behavior | NOT TESTED | Requires prolonged hardware sessions |
+
+
