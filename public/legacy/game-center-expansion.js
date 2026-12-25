@@ -933,53 +933,222 @@
   // =======================================================================
   //  VOID FRONTIER – sci-fi arena shooter (auto-fire at nearest hostile)
   // =======================================================================
-  MODULES.void = { kind: 'raf', w: 400, h: 460, help: 'Fly with \u25C0\u25B6\u25B2\u25BC (WASD / arrows). Your cannon auto-targets the nearest hostile. Tap \u2605 to release a screen-clearing pulse (recharges by scoring). Survive the waves.', make: function (G) {
+  MODULES.void = { kind: 'raf', w: 400, h: 460, help: 'Fly with ◀ ▶ ▲ ▼ (WASD / arrows). Your cannon auto-targets the nearest hostile. Tap ★ or press Space/J for a screen-clearing pulse (recharges by scoring). Dodge contact damage and survive the escalating waves.', make: function (G) {
     var ctx = G.ctx, W = G.w, H = G.h, d = diffNum(G.key);
-    var P = { x: W / 2, y: H - 70, r: 14, hp: 100, fire: 0, pulse: 0 };
-    var S = { foes: [], shots: [], efoes: [], parts: [], wave: 1, left: 6, spawnT: 1, kills: 0 };
-    function spawn() { var edge = Math.random() * W; S.foes.push({ x: edge, y: -20, r: 12 + (Math.random() < 0.2 ? 6 : 0), hp: 20 + S.wave * 8 + d * 10, max: 20 + S.wave * 8 + d * 10, sp: 30 + d * 12 + S.wave * 2, t: Math.random() * 2, c: Math.random() < 0.3 ? '#f472b6' : '#34d399' }); S.left--; }
-    ENV.addPad([{ a: 'left', t: '\u25C0' }, { a: 'right', t: '\u25B6' }, { a: 'up', t: '\u25B2' }, { a: 'down', t: '\u25BC' }], [{ a: 'pulse', t: '\u2605' }]);
-    function nearest() { var b = null, bd = 1e9; S.foes.forEach(function (f) { var dd = (f.x - P.x) * (f.x - P.x) + (f.y - P.y) * (f.y - P.y); if (dd < bd) { bd = dd; b = f; } }); return b; }
-    function pulse() { if (P.pulse < 100) return; P.pulse = 0; S.foes.forEach(function (f) { f.hp -= 60; boom(f.x, f.y, f.c); }); ENV.sfx(120, 0.3, 'sawtooth'); ENV.vibrate(80); }
-    function boom(x, y, c) { for (var i = 0; i < 8; i++) { var a = Math.random() * 7; S.parts.push({ x: x, y: y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, t: 0.4, c: c || '#fff' }); } }
+    var P = { x: W / 2, y: H - 70, r: 14, hp: 100, fire: 0, pulse: 0, invuln: 0 };
+    var S = { foes: [], shots: [], parts: [], wave: 1, left: 6, spawnT: 1, kills: 0, shotsFired: 0, damageEvents: 0, pulses: 0 };
+
+    function spawn() {
+      var edge = 18 + Math.random() * (W - 36);
+      var roll = Math.random();
+      var type = roll < 0.24 ? 'runner' : roll < 0.44 ? 'brute' : 'skimmer';
+      var baseHp = 20 + S.wave * 8 + d * 10;
+      var radius = type === 'brute' ? 19 : type === 'runner' ? 9 : 12;
+      var hp = Math.round(baseHp * (type === 'brute' ? 1.8 : type === 'runner' ? 0.68 : 1));
+      var speed = (30 + d * 12 + S.wave * 2) * (type === 'runner' ? 1.62 : type === 'brute' ? 0.68 : 1);
+      S.foes.push({
+        x: edge, y: -24, r: radius, hp: hp, max: hp, sp: speed,
+        t: Math.random() * 6, type: type,
+        c: type === 'runner' ? '#facc15' : type === 'brute' ? '#fb7185' : '#34d399'
+      });
+      S.left--;
+    }
+    ENV.addPad(
+      [{ a: 'left', t: '◀' }, { a: 'right', t: '▶' }, { a: 'up', t: '▲' }, { a: 'down', t: '▼' }],
+      [{ a: 'pulse', t: '★' }]
+    );
+    function nearest() {
+      var best = null, bestDistance = 1e9;
+      S.foes.forEach(function (foe) {
+        var dx = foe.x - P.x, dy = foe.y - P.y, distance = dx * dx + dy * dy;
+        if (distance < bestDistance) { bestDistance = distance; best = foe; }
+      });
+      return best;
+    }
+    function pulse() {
+      if (P.pulse < 100 || P.hp <= 0) return;
+      P.pulse = 0; S.pulses++;
+      S.foes.forEach(function (foe) { foe.hp -= foe.type === 'brute' ? 74 : 64; boom(foe.x, foe.y, foe.c); });
+      ENV.sfx(120, 0.3, 'sawtooth'); ENV.vibrate(80);
+    }
+    function boom(x, y, color) {
+      for (var i = 0; i < 8; i++) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 60 + Math.random() * 100;
+        S.parts.push({ x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, t: 0.45, c: color || '#fff' });
+      }
+    }
     return {
-      onKey: function (k, dn) { if (dn && (k === ' ' || k === 'j' || k === 'J')) pulse(); },
-      onAction: function (a, dn) { if (dn && a === 'pulse') pulse(); },
+      onKey: function (key, down) { if (down && (key === ' ' || key === 'j' || key === 'J')) pulse(); },
+      onAction: function (action, down) { if (down && action === 'pulse') pulse(); },
       update: function (dt) {
-        var mv = { x: ((G.keys['ArrowRight'] || G.keys['d'] || G.btn.right) ? 1 : 0) - ((G.keys['ArrowLeft'] || G.keys['a'] || G.btn.left) ? 1 : 0), y: ((G.keys['ArrowDown'] || G.keys['s'] || G.btn.down) ? 1 : 0) - ((G.keys['ArrowUp'] || G.keys['w'] || G.btn.up) ? 1 : 0) };
-        var ml = Math.hypot(mv.x, mv.y) || 1; P.x += mv.x / ml * 200 * dt; P.y += mv.y / ml * 200 * dt;
-        P.x = Math.max(P.r, Math.min(W - P.r, P.x)); P.y = Math.max(P.r, Math.min(H - P.r, P.y));
-        // auto fire
-        P.fire -= dt; var tgt = nearest();
-        if (tgt && P.fire <= 0) { P.fire = 0.22; var a = Math.atan2(tgt.y - P.y, tgt.x - P.x); S.shots.push({ x: P.x, y: P.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420 }); ENV.sfx(760, 0.03, 'square'); }
-        for (var i = S.shots.length - 1; i >= 0; i--) { var s = S.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; if (s.x < -10 || s.x > W + 10 || s.y < -10 || s.y > H + 10) { S.shots.splice(i, 1); continue; }
-          for (var k = 0; k < S.foes.length; k++) { var f = S.foes[k]; if (Math.hypot(f.x - s.x, f.y - s.y) < f.r + 3) { f.hp -= 10; S.shots.splice(i, 1); break; } } }
-        for (var j = S.foes.length - 1; j >= 0; j--) { var fo = S.foes[j];
-          if (fo.hp <= 0) { boom(fo.x, fo.y, fo.c); S.foes.splice(j, 1); S.kills++; P.pulse = Math.min(100, P.pulse + 8); ENV.setScore(S.kills); continue; }
-          var ang = Math.atan2(P.y - fo.y, P.x - fo.x); fo.x += Math.cos(ang) * fo.sp * dt; fo.y += Math.sin(ang) * fo.sp * dt;
-          if (Math.hypot(fo.x - P.x, fo.y - P.y) < fo.r + P.r) { P.hp -= 18; boom(fo.x, fo.y, fo.c); S.foes.splice(j, 1); ENV.sfx(160, 0.2, 'sawtooth'); ENV.vibrate(60); if (P.hp <= 0) { ENV.gameOver('Ship destroyed', 'Hostiles cleared: ' + S.kills); return; } }
+        P.invuln = Math.max(0, P.invuln - dt);
+        var move = {
+          x: ((G.keys['ArrowRight'] || G.keys['d'] || G.keys['D'] || G.btn.right) ? 1 : 0) - ((G.keys['ArrowLeft'] || G.keys['a'] || G.keys['A'] || G.btn.left) ? 1 : 0),
+          y: ((G.keys['ArrowDown'] || G.keys['s'] || G.keys['S'] || G.btn.down) ? 1 : 0) - ((G.keys['ArrowUp'] || G.keys['w'] || G.keys['W'] || G.btn.up) ? 1 : 0)
+        };
+        var moveLength = Math.hypot(move.x, move.y) || 1;
+        P.x = Math.max(P.r, Math.min(W - P.r, P.x + move.x / moveLength * 200 * dt));
+        P.y = Math.max(P.r, Math.min(H - P.r, P.y + move.y / moveLength * 200 * dt));
+
+        // Auto-targeting cannon tracks the nearest live hostile.
+        P.fire -= dt;
+        var target = nearest();
+        if (target && P.fire <= 0) {
+          P.fire = 0.22;
+          var shotAngle = Math.atan2(target.y - P.y, target.x - P.x);
+          S.shots.push({ x: P.x, y: P.y, vx: Math.cos(shotAngle) * 420, vy: Math.sin(shotAngle) * 420, life: 1.5 });
+          S.shotsFired++;
+          ENV.sfx(760, 0.025, 'square');
         }
-        for (var p = S.parts.length - 1; p >= 0; p--) { var pa = S.parts[p]; pa.x += pa.vx * dt; pa.y += pa.vy * dt; pa.t -= dt; if (pa.t <= 0) S.parts.splice(p, 1); }
-        S.spawnT -= dt; if (S.left > 0 && S.spawnT <= 0) { spawn(); S.spawnT = Math.max(0.4, 1.4 - d * 0.3 - S.wave * 0.05); }
-        if (S.left <= 0 && S.foes.length === 0) { S.wave++; S.left = 6 + S.wave + d * 2; S.spawnT = 2; P.hp = Math.min(100, P.hp + 15); ENV.toast('Wave ' + S.wave); }
-        ENV.setInfo('\u2764\uFE0F' + Math.max(0, Math.floor(P.hp)) + '  \u2605' + Math.floor(P.pulse) + '%  W' + S.wave);
+
+        for (var i = S.shots.length - 1; i >= 0; i--) {
+          var shot = S.shots[i];
+          shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
+          if (shot.life <= 0 || shot.x < -10 || shot.x > W + 10 || shot.y < -10 || shot.y > H + 10) {
+            S.shots.splice(i, 1); continue;
+          }
+          for (var k = 0; k < S.foes.length; k++) {
+            var foe = S.foes[k];
+            if (Math.hypot(foe.x - shot.x, foe.y - shot.y) < foe.r + 4) {
+              foe.hp -= 10;
+              S.shots.splice(i, 1);
+              break;
+            }
+          }
+        }
+
+        for (var j = S.foes.length - 1; j >= 0; j--) {
+          var hostile = S.foes[j];
+          if (hostile.hp <= 0) {
+            boom(hostile.x, hostile.y, hostile.c);
+            S.foes.splice(j, 1); S.kills++;
+            P.pulse = Math.min(100, P.pulse + (hostile.type === 'brute' ? 15 : hostile.type === 'runner' ? 6 : 8));
+            ENV.setScore(S.kills);
+            continue;
+          }
+          var angle = Math.atan2(P.y - hostile.y, P.x - hostile.x);
+          hostile.t += dt * (hostile.type === 'runner' ? 4.6 : 2.2);
+          var strafe = hostile.type === 'skimmer' ? Math.sin(hostile.t) * 28 : hostile.type === 'runner' ? Math.sin(hostile.t) * 10 : 0;
+          hostile.x += (Math.cos(angle) * hostile.sp + strafe) * dt;
+          hostile.y += Math.sin(angle) * hostile.sp * dt;
+          var contactDistance = Math.hypot(hostile.x - P.x, hostile.y - P.y);
+          if (contactDistance < hostile.r + P.r) {
+            if (P.invuln <= 0) {
+              P.hp -= hostile.type === 'brute' ? 28 : hostile.type === 'runner' ? 12 : 18;
+              P.invuln = 0.78;
+              S.damageEvents++;
+              ENV.sfx(160, 0.2, 'sawtooth'); ENV.vibrate(60);
+            }
+            // Deflect the enemy so it cannot remain embedded in the ship during invulnerability.
+            var separation = contactDistance || 1;
+            hostile.x = P.x + (hostile.x - P.x) / separation * (P.r + hostile.r + 3);
+            hostile.y = P.y + (hostile.y - P.y) / separation * (P.r + hostile.r + 3);
+            hostile.hp = 0;
+            if (P.hp <= 0) {
+              ENV.gameOver('Ship destroyed', 'Hostiles cleared: ' + S.kills);
+              return;
+            }
+          }
+        }
+
+        for (var p = S.parts.length - 1; p >= 0; p--) {
+          var particle = S.parts[p];
+          particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.t -= dt;
+          particle.vx *= Math.pow(0.94, dt * 60); particle.vy *= Math.pow(0.94, dt * 60);
+          if (particle.t <= 0) S.parts.splice(p, 1);
+        }
+
+        S.spawnT -= dt;
+        if (S.left > 0 && S.spawnT <= 0) {
+          spawn();
+          S.spawnT = Math.max(0.4, 1.4 - d * 0.3 - S.wave * 0.05);
+        }
+        if (S.left <= 0 && S.foes.length === 0) {
+          S.wave++;
+          S.left = 6 + S.wave + d * 2;
+          S.spawnT = 2;
+          P.hp = Math.min(100, P.hp + 15);
+          P.invuln = Math.max(P.invuln, 0.65);
+          ENV.toast('Wave ' + S.wave);
+        }
+        ENV.setInfo('♥' + Math.max(0, Math.floor(P.hp)) + '  ★' + Math.floor(P.pulse) + '%  W' + S.wave);
       },
       render: function () {
-        ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(255,255,255,.5)'; for (var i = 0; i < 40; i++) { var yy = (i * 53 + (Date.now() / 20)) % H; ctx.fillRect((i * 71) % W, yy, 2, 2); }
-        S.parts.forEach(function (pa) { ctx.fillStyle = pa.c; ctx.globalAlpha = Math.max(0, pa.t / 0.4); ctx.fillRect(pa.x - 2, pa.y - 2, 4, 4); ctx.globalAlpha = 1; });
-        S.shots.forEach(function (s) { ctx.fillStyle = '#67e8f9'; ctx.fillRect(s.x - 2, s.y - 4, 4, 8); });
-        S.foes.forEach(function (f) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.moveTo(f.x, f.y + f.r); ctx.lineTo(f.x - f.r, f.y - f.r); ctx.lineTo(f.x + f.r, f.y - f.r); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#000'; ctx.fillRect(f.x - f.r, f.y - f.r - 6, f.r * 2 * (f.hp / f.max), 2); });
-        ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.moveTo(P.x, P.y - P.r); ctx.lineTo(P.x - P.r, P.y + P.r); ctx.lineTo(P.x + P.r, P.y + P.r); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#c4b5fd'; ctx.fillRect(P.x - 3, P.y - 4, 6, 10);
+        var background = ctx.createLinearGradient(0, 0, 0, H);
+        background.addColorStop(0, '#11152c'); background.addColorStop(0.55, '#070b1a'); background.addColorStop(1, '#170c28');
+        ctx.fillStyle = background; ctx.fillRect(0, 0, W, H);
+        // Deep-space nebula bands and starfield.
+        ctx.save();
+        ctx.globalAlpha = 0.18;
+        for (var n = 0; n < 5; n++) {
+          ctx.fillStyle = ['#164e63', '#6b21a8', '#1d4ed8', '#9d174d', '#0f766e'][n];
+          ctx.beginPath(); ctx.ellipse(70 + n * 82, 120 + (n % 2) * 110, 92, 30, -0.3 + n * 0.12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        for (var star = 0; star < 52; star++) {
+          var y = (star * 53 + Date.now() / 20) % H;
+          ctx.globalAlpha = 0.45 + (star % 4) * 0.12;
+          ctx.fillRect((star * 71) % W, y, star % 7 === 0 ? 3 : 1.5, star % 7 === 0 ? 3 : 1.5);
+        }
+        ctx.globalAlpha = 1;
+        S.parts.forEach(function (particle) {
+          ctx.fillStyle = particle.c; ctx.globalAlpha = Math.max(0, particle.t / 0.45);
+          ctx.fillRect(particle.x - 2, particle.y - 2, 4, 4);
+        });
+        ctx.globalAlpha = 1;
+        S.shots.forEach(function (shot) {
+          ctx.save(); ctx.shadowColor = '#67e8f9'; ctx.shadowBlur = 12;
+          ctx.fillStyle = '#a5f3fc'; ctx.beginPath(); ctx.arc(shot.x, shot.y, 3, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        });
+        S.foes.forEach(function (foe) {
+          ctx.save(); ctx.shadowColor = foe.c; ctx.shadowBlur = foe.type === 'brute' ? 14 : 8;
+          ctx.fillStyle = foe.c; ctx.beginPath();
+          if (foe.type === 'brute') {
+            ctx.moveTo(foe.x, foe.y - foe.r); ctx.lineTo(foe.x + foe.r, foe.y - foe.r * 0.4);
+            ctx.lineTo(foe.x + foe.r * 0.7, foe.y + foe.r); ctx.lineTo(foe.x - foe.r * 0.7, foe.y + foe.r);
+            ctx.lineTo(foe.x - foe.r, foe.y - foe.r * 0.4); ctx.closePath();
+          } else if (foe.type === 'runner') {
+            ctx.moveTo(foe.x, foe.y + foe.r); ctx.lineTo(foe.x - foe.r, foe.y - foe.r);
+            ctx.lineTo(foe.x + foe.r, foe.y - foe.r); ctx.closePath();
+          } else {
+            ctx.moveTo(foe.x, foe.y + foe.r); ctx.lineTo(foe.x - foe.r, foe.y - foe.r);
+            ctx.lineTo(foe.x + foe.r, foe.y - foe.r); ctx.closePath();
+          }
+          ctx.fill(); ctx.shadowBlur = 0;
+          if (foe.type === 'brute') { ctx.strokeStyle = '#fecdd3'; ctx.lineWidth = 2; ctx.stroke(); }
+          ctx.fillStyle = '#030712'; ctx.fillRect(foe.x - foe.r, foe.y - foe.r - 7, foe.r * 2, 3);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(foe.x - foe.r, foe.y - foe.r - 7, foe.r * 2 * Math.max(0, foe.hp / foe.max), 3);
+          ctx.restore();
+        });
+        ctx.save();
+        if (P.invuln > 0) { ctx.globalAlpha = Math.floor(Date.now() / 70) % 2 === 0 ? 0.42 : 1; }
+        ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = 24;
+        ctx.fillStyle = '#8b5cf6'; ctx.beginPath();
+        ctx.moveTo(P.x, P.y - P.r); ctx.lineTo(P.x - P.r, P.y + P.r); ctx.lineTo(P.x + P.r, P.y + P.r); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0; ctx.fillStyle = '#e9d5ff'; ctx.fillRect(P.x - 3, P.y - 4, 6, 10);
+        ctx.restore();
+        // Ability charge and integrity HUD.
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 9px system-ui'; ctx.fillText('HULL', 14, H - 14);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(48, H - 22, 92, 8);
+        ctx.fillStyle = P.hp > 45 ? '#34d399' : '#fb7185'; ctx.fillRect(48, H - 22, 92 * Math.max(0, P.hp / 100), 8);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillText('PULSE', W - 98, H - 14);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(W - 54, H - 22, 40, 8);
+        ctx.fillStyle = '#a78bfa'; ctx.fillRect(W - 54, H - 22, 40 * P.pulse / 100, 8);
+        ctx.canvas.setAttribute('data-player-x', String(Math.round(P.x)));
+        ctx.canvas.setAttribute('data-player-y', String(Math.round(P.y)));
+        ctx.canvas.setAttribute('data-hp', String(Math.round(P.hp)));
+        ctx.canvas.setAttribute('data-pulse', String(Math.floor(P.pulse)));
+        ctx.canvas.setAttribute('data-wave', String(S.wave));
+        ctx.canvas.setAttribute('data-kills', String(S.kills));
+        ctx.canvas.setAttribute('data-shots-fired', String(S.shotsFired));
+        ctx.canvas.setAttribute('data-damage-events', String(S.damageEvents));
       },
       destroy: function () {}
     };
   } };
 
-  // =======================================================================
-  //  GRANDMASTER CANVAS – full chess rules engine + evaluating AI
-  // =======================================================================
   MODULES.chess = { kind: 'dom', help: 'Full chess: legal moves, check, checkmate, stalemate, castling, en passant and promotion. Play a friend (2P) or a thinking AI (difficulty = search depth). Click a piece, then its destination.', make: function (G, root) {
     var GLY = { P: '\u2659', N: '\u2658', B: '\u2657', R: '\u2656', Q: '\u2655', K: '\u2654', p: '\u265F', n: '\u265E', b: '\u265D', r: '\u265C', q: '\u265B', k: '\u265A' };
     var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
