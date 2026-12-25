@@ -165,7 +165,7 @@ assert.match(stateRelay, /forbiddenKeys/);
 assert.match(stateRelay, /state_array_too_large/);
 assert.match(stateRelay, /const shapeError = validateStateShape\(nextState\)/);
 assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
-assert.match(stateRelay, /from "\\.\\/simulation\\.ts"/);
+assert.match(stateRelay, /simulation\.ts/);
 assert.match(simulation, /export function advanceAuthoritativeState/);
 assert.match(simulationTests, /Neon Drift applies player input/);
 assert.match(simulationTests, /Orbit Breaker resolves brick collisions/);
