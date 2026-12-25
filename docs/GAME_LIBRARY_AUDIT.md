@@ -50,7 +50,7 @@ Status meanings:
 
 ## Progression preservation issue found and corrected on this branch
 
-Before this branch, `src/App.tsx` performed a one-time localStorage cleanup that deleted old game-save keys, best-score keys, recent-game history and favourites. The cleanup is removed on this branch. The original legacy engine files and their save-key readers/writers remain intact. The legacy README now requires non-destructive, versioned migration and rollback-safe retention of original records.
+Before this branch, `src/App.tsx` performed a one-time localStorage cleanup that deleted old game-save keys, best-score keys, recent-game history and favourites. The cleanup is removed on this branch. The original legacy engine files and their save-key readers/writers remain intact. The legacy README now requires non-destructive, versioned migration and rollback-safe retention of original records. The Garden Guardians resume path also previously deleted its saved checkpoint immediately after loading it; that startup deletion is removed, while the intentional clear on a completed 20-wave victory remains.
 
 No user-specific records were copied to the repository or development tooling. No live database data was modified by this code change.
 
