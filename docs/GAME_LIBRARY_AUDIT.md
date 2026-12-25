@@ -100,7 +100,7 @@ These are findings from reading the implementations, not a substitute for intera
 | Garden Guardians | Lane-based tower defence with plant placement/upgrades, energy, multiple enemy types, wave progression, periodic boss waves, 20-wave victory and a local checkpoint. Its resume-time checkpoint deletion was removed on this branch; the intentional victory cleanup remains. |
 | Battle Forge | 2D player-versus-CPU fighter; health, facing, movement, jump/air state, punch/kick attacks, cooldowns, hit detection, blocking, combo and multi-round win state. |
 | World Strikers | Top-down football/arcade sports with three-player teams, nearest-player control, support movement, CPU pressure/shooting, goal detection, match clock, frame-rate-independent ball drag, working keyboard/touch shooting and passing, shot/pass cooldowns, and scoreboard/pitch HUD; 90-second CPU match remains offline. |
-| Skybound Adventure | 2D platformer with level geometry, horizontal movement, gravity, jump action, collision resolution and level progression. |
+| Skybound Adventure | Two-level Canvas 2D platformer with horizontal movement, gravity, platform collision, gem collection, patrolling foes, enemy stomps, lives and flag exits; now includes 160 ms jump buffering, 140 ms coyote time, respawn invulnerability and vertical exit-region validation. |
 | Void Frontier | 2D sci-fi arena shooter with player movement, aimed firing/projectiles, enemy waves, hit/damage and survival scoring/progression. |
 | Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
 | Card Arena | Turn-based card duel against an adaptive CPU; card/effect comparison, element matchup, opponent-pick adaptation based on player history, health and win/loss resolution. |
@@ -179,3 +179,13 @@ GitHub Actions [run 51801547187](https://github.com/ravaunrichards/GameWave/acti
 - Dependency audit, migration checks, npm tests, TypeScript, production build, and both Supabase function suites passed.
 
 Browser verification is not a replacement for physical device testing, full match/career completion QA, real gamepad hardware tests or extended stability testing.
+
+
+## Skybound Adventure upgrade (branch increment)
+
+- Adds buffered jumps and coyote time for more reliable platform controls using keyboard and touch.
+- Prevents repeated input from a held jump key/button from retriggering jump state.
+- Adds short invulnerability after load/respawn to prevent instant repeated damage.
+- Requires the player to enter the visible flag's vertical region as well as pass its X coordinate to complete a level.
+- Exposes player X/Y, level, lives and jump count on the running canvas for browser-level state checks.
+- Chromium checks verify real horizontal movement, a successful upward jump and pause/resume from the normal legacy game launch page.
