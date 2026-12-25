@@ -66,7 +66,35 @@ try {
     assert.ok(result.hasVisiblePlayerSurface, id + " must expose a real game/player surface");
     assert.ok(result.interactive || result.canvas, id + " must expose at least one gameplay input or canvas");
     assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
-    console.log(JSON.stringify({ id, expectedName, launched: true, title: result.title, canvas: result.canvas, interactive: result.interactive }));
+
+    if (id === "strikers") {
+      const shoot = page.locator('#gcxStage button[data-act="shoot"]');
+      const pass = page.locator('#gcxStage button[data-act="pass"]');
+      const field = page.locator("#gcxCanvas");
+      await shoot.waitFor({ state: "visible" });
+      await pass.waitFor({ state: "visible" });
+      await page.locator("#gcxPause").click();
+      await page.getByText("Paused", { exact: false }).waitFor({ state: "visible" });
+      await page.locator("#gcxPause").click();
+
+      await shoot.dispatchEvent("pointerdown", { pointerId: 14, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await shoot.dispatchEvent("pointerup", { pointerId: 14, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots") || 0) > 0);
+      const shots = Number(await field.getAttribute("data-shots"));
+      assert.ok(shots > 0, "World Strikers Shoot action must execute when a player is in possession");
+
+      await page.reload({ waitUntil: "load" });
+      await page.locator("#gcxStage button[data-act='pass']").waitFor({ state: "visible" });
+      const passButton = page.locator("#gcxStage button[data-act='pass']");
+      await passButton.dispatchEvent("pointerdown", { pointerId: 15, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await passButton.dispatchEvent("pointerup", { pointerId: 15, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-passes") || 0) > 0);
+      const passes = Number(await page.locator("#gcxCanvas").getAttribute("data-passes"));
+      assert.ok(passes > 0, "World Strikers Pass action must execute when a player is in possession");
+      console.log(JSON.stringify({ id, launched: true, canvas: result.canvas, pauseResume: true, shootExecuted: shots, passExecuted: passes }));
+    } else {
+      console.log(JSON.stringify({ id, expectedName, launched: true, title: result.title, canvas: result.canvas, interactive: result.interactive }));
+    }
   }
 
   const app = await browser.newPage({ viewport: { width: 1440, height: 900 } });
