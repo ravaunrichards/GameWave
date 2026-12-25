@@ -45,7 +45,11 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
     let output: MediaStream | null = null;
     const clonedAudio: MediaStreamTrack[] = [];
 
+    const hasVideoSource = !!screen?.getVideoTracks().some(track => track.readyState === "live")
+      || !!av?.getVideoTracks().some(track => track.readyState === "live");
+
     try {
+      if (!hasVideoSource) throw new Error("Start screen capture or camera video to create a program output.");
       if (typeof canvas.captureStream !== "function") throw new Error("Canvas capture is not supported by this browser.");
       output = canvas.captureStream(30);
       for (const track of av?.getAudioTracks() ?? []) {
