@@ -1,0 +1,33 @@
+export type OrbitBreakerBrick = {
+  id: number;
+  x: number;
+  y: number;
+  alive: boolean;
+  hp: number;
+  maxHp: number;
+  points: number;
+};
+export type OrbitBreakerBall = { x: number; y: number; vx: number; vy: number; radius: number };
+export type OrbitBreakerState = {
+  gameKey: "orbit-breaker";
+  tick: number;
+  level: number;
+  paddleX: number;
+  paddleWidth: number;
+  ball: OrbitBreakerBall;
+  bricks: OrbitBreakerBrick[];
+  score: number;
+  lives: number;
+  combo: number;
+  status: "running" | "won" | "lost";
+  lastBrickHit?: boolean;
+};
+export const ORBIT_BREAKER_WIDTH: number;
+export const ORBIT_BREAKER_HEIGHT: number;
+export const ORBIT_BREAKER_PADDLE_Y: number;
+export const ORBIT_BREAKER_BALL_RADIUS: number;
+export const ORBIT_BREAKER_BRICK_WIDTH: number;
+export const ORBIT_BREAKER_BRICK_HEIGHT: number;
+export function createOrbitBreakerState(level?: number, lives?: number, score?: number): OrbitBreakerState;
+export function stepOrbitBreaker(previous: OrbitBreakerState, direction?: number, frameDelta?: number): OrbitBreakerState;
+export function advanceOrbitBreakerLevel(previous: OrbitBreakerState): OrbitBreakerState;
