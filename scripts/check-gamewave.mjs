@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
+import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
 
 const required = [
   "src/App.tsx",
@@ -12,6 +13,8 @@ const required = [
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
   "src/games/NeonDrift.tsx",
   "src/games/OrbitBreaker.tsx",
+  "src/games/orbit-breaker-core.js",
+  "src/games/orbit-breaker-core.d.ts",
   "src/games/NightshiftRacing3D.tsx",
   "src/games/nightshift-racing-core.js",
   "src/games/nightshift-racing-core.d.ts",
@@ -492,5 +495,49 @@ finishTest.speed = 80;
 stepNightshiftRace(finishTest, { throttle: 1 }, 0.05);
 assert.equal(finishTest.finished, true, "The final lap must end the race");
 assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
+
+
+const orbitComponent = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
+assert.match(orbitComponent, /stepOrbitBreaker/);
+assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
+assert.match(orbitComponent, /Pause game/);
+assert.match(orbitComponent, /Next level/);
+assert.match(orbitComponent, /navigator/);
+assert.match(orbitComponent, /multiplayerRole === "spectator"/);
+assert.match(styles, /\.orbit-stage/);
+assert.match(styles, /\.orbit-hud/);
+assert.match(readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8"), /orbit-breaker-core\.js/);
+const orbitInitial = createOrbitBreakerState();
+assert.equal(orbitInitial.bricks.length, 50, "Orbit Breaker must initialize a complete 50-brick field");
+assert.equal(orbitInitial.lives, 3, "Orbit Breaker must start with three lives");
+const orbitMove = stepOrbitBreaker(orbitInitial, 1);
+assert.equal(orbitMove.paddleX, 359, "Right input must move the Orbit Breaker paddle");
+assert.ok(orbitMove.ball.x > orbitInitial.ball.x && orbitMove.ball.y < orbitInitial.ball.y, "The Orbit Breaker ball must advance each simulation frame");
+const orbitWall = createOrbitBreakerState();
+orbitWall.ball = { x: 4, y: 200, vx: -5, vy: 1, radius: 8 };
+const orbitWallNext = stepOrbitBreaker(orbitWall, 0);
+assert.equal(orbitWallNext.ball.x, 8, "Side-wall collision must clamp the ball to the arena");
+assert.ok(orbitWallNext.ball.vx > 0, "Side-wall collision must reverse horizontal velocity");
+const orbitPaddle = createOrbitBreakerState();
+orbitPaddle.ball = { x: 430, y: 400, vx: 0.2, vy: 5, radius: 8 };
+const orbitPaddleNext = stepOrbitBreaker(orbitPaddle, 0);
+assert.ok(orbitPaddleNext.ball.vy < 0 && orbitPaddleNext.ball.vx > 0, "Paddle contact must rebound upward with a hit-position angle");
+const orbitBrick = createOrbitBreakerState();
+orbitBrick.ball = { x: 60, y: 80, vx: 0, vy: -10, radius: 8 };
+const orbitBrickNext = stepOrbitBreaker(orbitBrick, 0);
+assert.equal(orbitBrickNext.bricks[0].alive, false, "A ball hit must destroy a one-hit brick");
+assert.equal(orbitBrickNext.score, 10, "A destroyed brick must award its points");
+const orbitLoss = createOrbitBreakerState();
+orbitLoss.ball = { x: 400, y: 455, vx: 1, vy: 5, radius: 8 };
+const orbitLossNext = stepOrbitBreaker(orbitLoss, 0);
+assert.equal(orbitLossNext.lives, 2, "Missing the paddle must consume exactly one life");
+assert.equal(orbitLossNext.ball.y, 390, "The ball must respawn after a missed paddle");
+const orbitLevel = createOrbitBreakerState(1, 2, 250);
+orbitLevel.status = "won";
+const orbitLevelNext = advanceOrbitBreakerLevel(orbitLevel);
+assert.equal(orbitLevelNext.level, 2, "A cleared board must advance to the next level");
+assert.equal(orbitLevelNext.lives, 2, "Level advancement must preserve remaining lives");
+assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run score");
+assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, and premium 3D card styling checks.");
