@@ -114,20 +114,6 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const capabilities = useMemo(() => readCapabilities(), []);
   const game = [...games, ...migratedGames].find(item => item.id === selectedGame) ?? games[0];
 
-  useEffect(() => {
-    const resetKey = "gamewave:migrated-game-records-reset:v1";
-    try {
-      if (localStorage.getItem(resetKey) !== "done") {
-        const obsoletePrefixes = ["chcn_gc_save_", "chcn_gcp_best_", "chcn_gcx_best_"];
-        const obsoleteExact = new Set(["chcn_gcx_recent", "chcn_gcx_favs"]);
-        for (let i = localStorage.length - 1; i >= 0; i -= 1) {
-          const key = localStorage.key(i);
-          if (key && (obsoleteExact.has(key) || obsoletePrefixes.some(prefix => key.startsWith(prefix)))) localStorage.removeItem(key);
-        }
-        localStorage.setItem(resetKey, "done");
-      }
-    } catch { /* Storage can be unavailable in private or restricted browser contexts. */ }
-  }, []);
 
   useEffect(() => {
     if (previewRef.current && screen) previewRef.current.srcObject = screen.stream;
