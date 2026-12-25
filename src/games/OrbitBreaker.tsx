@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
 import type { ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
+import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 
 type Brick = { x: number; y: number; alive: boolean };
 
-export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; profile: ControllerProfile }) {
+export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = null, multiplayerRole = "member" }: { onExit: () => void; profile: ControllerProfile; multiplayerSessionId?: string | null; multiplayerRole?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const touchDirection = useRef(0);
   const [score, setScore] = useState(0);
@@ -15,8 +16,14 @@ export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; 
   });
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const [runKey, setRunKey] = useState(0);
+  const sync = useGameWaveSessionSync(multiplayerSessionId, Boolean(multiplayerSessionId), multiplayerRole !== "spectator");
+  const syncSnapshotRef = useRef(sync.snapshot);
+  const submitInputRef = useRef(sync.submitInput);
+  syncSnapshotRef.current = sync.snapshot;
+  submitInputRef.current = sync.submitInput;
 
   useEffect(() => {
+    if (multiplayerSessionId) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
@@ -111,16 +118,71 @@ export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; 
       window.removeEventListener("keydown",keyDown);
       window.removeEventListener("keyup",keyUp);
     };
-  }, [profile,runKey]);
+  }, [profile,runKey,multiplayerSessionId]);
+
+
+  useEffect(() => {
+    if (!multiplayerSessionId) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const width = 800, height = 450;
+    canvas.width = width; canvas.height = height;
+    const keys = new Set<string>();
+    let raf = 0, pending = false, active = true;
+    const down = (event: KeyboardEvent) => keys.add(event.key.toLowerCase());
+    const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    const draw = () => {
+      if (!active) return;
+      const state = syncSnapshotRef.current?.state as {
+        paddleX?: number; ball?: { x?: number; y?: number }; bricks?: { x?: number; y?: number; alive?: boolean }[];
+        score?: number; lives?: number; status?: "running" | "won" | "lost";
+      } | undefined;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#08111e"; ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = "#40c9ff18";
+      for (let x = 0; x < width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
+      (state?.bricks ?? []).forEach((brick, index) => {
+        if (brick.alive === false) return;
+        ctx.fillStyle = ["#62d5ff","#7f9bff","#b28cff","#ff9cc8","#ffbf75"][Math.floor(index / 10)];
+        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+        ctx.fillRect(Number(brick.x ?? 0), Number(brick.y ?? 0), 62, 16);
+      });
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#9be8ff"; ctx.shadowColor = "#4bcfff"; ctx.shadowBlur = 18;
+      ctx.fillRect(Number(state?.paddleX ?? 345), 412, 110, 12);
+      ctx.beginPath(); ctx.arc(Number(state?.ball?.x ?? 400), Number(state?.ball?.y ?? 390), 8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      setScore(Number(state?.score ?? 0)); setLives(Number(state?.lives ?? 3));
+      if (state?.status === "won" || state?.status === "lost") setStatus(state.status);
+      raf = window.requestAnimationFrame(draw);
+    };
+    const inputTimer = window.setInterval(() => {
+      if (!active || multiplayerRole === "spectator" || pending) return;
+      const rawAxis = navigator.getGamepads?.()[0]?.axes?.[profile.axisIndex] ?? 0;
+      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
+      pending = true;
+      void submitInputRef.current(direction).catch(() => undefined).finally(() => { pending = false; });
+    }, 125);
+    raf = window.requestAnimationFrame(draw);
+    return () => {
+      active = false; window.clearInterval(inputTimer); window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
+    };
+  }, [multiplayerSessionId, multiplayerRole, profile]);
 
   return <div className="neon-game orbit-game">
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
-      <div><span className="eyebrow">GAMEWAVE ORIGINAL</span><h2>ORBIT BREAKER</h2></div>
+      <div><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL"}</span><h2>ORBIT BREAKER</h2></div>
       <div className="game-score"><span>SCORE · LIVES {lives}</span><b>{score.toString().padStart(4,"0")}</b></div>
     </div>
     <canvas ref={canvasRef} className="neon-canvas" aria-label="Orbit Breaker. Move the paddle with configured keys, touch controls, or a connected gamepad."/>
-    {status !== "playing" && <div className="game-over"><Trophy size={30}/><h3>{status === "won" ? "Field cleared!" : "Out of lives"}</h3><p>Final score: {score}</p><button className="primary-button" onClick={() => { setScore(0); setLives(3); setStatus("playing"); setRunKey(value => value+1); }}><RotateCcw size={15}/> Play again</button></div>}
-    <div className="neon-controls"><span>{profile.leftKey} / {profile.rightKey} / GAMEPAD</span><div className="touch-controls"><button aria-label="Move left" onPointerDown={() => touchDirection.current=-1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>◀</button><button aria-label="Move right" onPointerDown={() => touchDirection.current=1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
+    {(status !== "playing" || (multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted"))) && <div className="game-over"><Trophy size={30}/><h3>{status === "won" ? "Field cleared!" : "Out of lives"}</h3><p>Final score: {score}</p>{!multiplayerSessionId && <button className="primary-button" onClick={() => { setScore(0); setLives(3); setStatus("playing"); setRunKey(value => value+1); }}><RotateCcw size={15}/> Play again</button>}</div>}
+    <div className="neon-controls"><span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span><div className="touch-controls"><button aria-label="Move left" onPointerDown={() => touchDirection.current=-1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>◀</button><button aria-label="Move right" onPointerDown={() => touchDirection.current=1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
   </div>;
 }
