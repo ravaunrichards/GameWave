@@ -187,7 +187,7 @@ assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
 assert.match(capture, /getDisplayMedia/);
 assert.match(capture, /getUserMedia/);
-assert.match(app, /<BroadcastRecorder screen=\{screen\?\.stream/);
+assert.match(app, /<BroadcastProgramStage screen=\{screen\?\.stream/);
 assert.match(recorder, /new MediaRecorder/);
 assert.match(recorder, /aria-live="polite"/);
 assert.match(recorder, /URL\.createObjectURL/);
