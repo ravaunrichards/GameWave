@@ -37,9 +37,10 @@
 .app-shell.embedded-app .main-content { height: 100dvh; overflow-y: auto; padding-top: 24px; }
 .app-shell.embedded-app .sidebar { height: 100dvh; overflow-y: auto; }
 
-/* The classic collection occupies the available GameWave content area. Its
-   legacy player owns the only scrollable surface while the parent stays fixed. */
-.app-shell.classic-library-mode .main-content { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-.app-shell.classic-library-mode .classic-games-page { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; height: 100%; }
-.app-shell.classic-library-mode .classic-games-page .section-heading { flex: 0 0 auto; }
-.app-shell.classic-library-mode .classic-games-page iframe { flex: 1 1 auto; height: auto !important; min-height: 0; }
+
+/* Individual migrated-game player surface; library cards retain their existing design. */
+.game-player{margin-top:22px;display:flex;flex-direction:column;gap:12px;min-height:520px;border:1px solid #ffffff16;border-radius:16px;padding:14px;background:#0a0d17}
+.game-player-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.game-player-head>div{display:grid;gap:5px}
+.game-player-head small{color:#9096ad;font-size:11px}
+.game-player iframe{width:100%;flex:1 1 auto;min-height:460px;border:0;border-radius:12px;background:#101326}
