@@ -105,20 +105,22 @@ Deno.serve(async request => {
   try { serialized = JSON.stringify(state); } catch { return response({ error: "invalid_state" }, 400); }
   if (!serialized || serialized.length > 16000) return response({ error: "state_too_large" }, 413);
 
-  const { data: latest, error: latestError } = await service
-    .from("gamewave_state_snapshots")
-    .select("sequence")
-    .eq("session_id", sessionId)
-    .order("sequence", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (latestError) return response({ error: "snapshot_check_failed" }, 500);
-  if (latest && sequence <= latest.sequence) return response({ error: "stale_sequence" }, 409);
+  const { data: writtenSequence, error: writeError } = await service.rpc("gamewave_write_snapshot", {
+    p_session_id: sessionId,
+    p_actor_user_id: authData.user.id,
+    p_sequence: sequence,
+    p_state: state
+  });
+  if (writeError) {
+    const message = writeError.message ?? "";
+    if (message.includes("stale_sequence")) return response({ error: "stale_sequence" }, 409);
+    if (message.includes("session_not_running")) return response({ error: "session_not_running" }, 409);
+    if (message.includes("host_authority_required") || message.includes("room_membership_required")) {
+      return response({ error: "host_authority_required" }, 403);
+    }
+    if (message.includes("session_not_found")) return response({ error: "session_not_found" }, 404);
+    return response({ error: "snapshot_write_failed" }, 500);
+  }
 
-  const { error: insertError } = await service
-    .from("gamewave_state_snapshots")
-    .insert({ session_id: sessionId, sequence, state });
-  if (insertError) return response({ error: "snapshot_write_failed" }, 409);
-
-  return response({ ok: true, sessionId, sequence }, 201);
+  return response({ ok: true, sessionId, sequence: writtenSequence }, 201);
 });
