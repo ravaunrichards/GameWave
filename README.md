@@ -32,7 +32,7 @@ npm run migration:materialize -- --out /tmp/gamewave-supabase-stage
 
 The materializer creates an isolated Supabase CLI work directory with timestamp-prefixed filenames. Use that generated directory for `supabase db push` or migration status checks; do not run CLI migration commands directly against the clean numbered source folder.
 
-**When GameWave is integrated into TIKORA, TIKORA's migration manifest is authoritative.** TIKORA already has a single global sequence (currently 001–186). GameWave's 16 SQL bodies are appended there as TIKORA migrations 187–202 with globally unique versions. The GameWave 001–016 filenames are never copied into TIKORA's root migration directory, so there are no numbering, filename, or migration-history collisions. The same SQL is used in standalone and integrated deployments; only the repository-level sequence/manifest entry changes.
+**When GameWave is integrated into TIKORA, TIKORA's migration manifest is authoritative.** TIKORA already has a single global sequence (currently 001–186). GameWave's 17 SQL bodies are appended there as TIKORA migrations 187–203 with globally unique versions. The GameWave 001–017 filenames are never copied into TIKORA's root migration directory, so there are no numbering, filename, or migration-history collisions. The same SQL is used in standalone and integrated deployments; only the repository-level sequence/manifest entry changes.
 
 The standalone project and integrated TIKORA project are separate deployment targets. Do not apply the standalone migration history to the TIKORA database, and do not create a second GameWave migration ledger inside TIKORA.
 
