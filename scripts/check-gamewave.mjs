@@ -100,7 +100,7 @@ assert.match(stalePresence, /last_seen_at < now\(\) - interval '90 seconds'/);
 assert.match(stalePresence, /set state = 'disconnected'/);
 assert.match(scopedPresence, /where room_id = v_room_id/);
 assert.match(scopedPresence, /v_room_id is null/);
-assert.match(scopedPresence, /revoke all on function public\\.gamewave_get_my_active_room/);
+assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_active_room/);
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
