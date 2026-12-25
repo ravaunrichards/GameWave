@@ -52,6 +52,9 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
     recorder.ondataavailable = event => {
       if (event.data.size > 0) chunksRef.current.push(event.data);
     };
+    const stopOnEnded = () => {
+      if (recorder.state !== "inactive") recorder.stop();
+    };
     const detachTrackListeners = () => {
       selectedVideo.forEach(track => track.removeEventListener("ended", stopOnEnded));
       audioTracks.forEach(track => track.removeEventListener("ended", stopOnEnded));
@@ -73,9 +76,6 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
         setDownloadUrl(url);
       }
       setRecording(false);
-    };
-    const stopOnEnded = () => {
-      if (recorder.state !== "inactive") recorder.stop();
     };
     selectedVideo.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
     audioTracks.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
