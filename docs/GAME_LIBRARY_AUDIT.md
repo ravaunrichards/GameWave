@@ -99,7 +99,7 @@ These are findings from reading the implementations, not a substitute for intera
 | Velocity Moto | Shared road-racer engine with motorcycle-specific dimensions/vehicle configuration, traffic, rivals and nitro; original implementation is Canvas 2D. |
 | Garden Guardians | Lane-based tower defence with plant placement/upgrades, energy, multiple enemy types, wave progression, periodic boss waves, 20-wave victory and a local checkpoint. Its resume-time checkpoint deletion was removed on this branch; the intentional victory cleanup remains. |
 | Battle Forge | 2D player-versus-CPU fighter; health, facing, movement, jump/air state, punch/kick attacks, cooldowns, hit detection, blocking, combo and multi-round win state. |
-| World Strikers | Top-down football/arcade sports implementation with two teams, player movement, ball velocity, goals, shots and CPU opponent behavior. |
+| World Strikers | Top-down football/arcade sports with three-player teams, nearest-player control, support movement, CPU pressure/shooting, goal detection, match clock, frame-rate-independent ball drag, working keyboard/touch shooting and passing, shot/pass cooldowns, and scoreboard/pitch HUD; 90-second CPU match remains offline. |
 | Skybound Adventure | 2D platformer with level geometry, horizontal movement, gravity, jump action, collision resolution and level progression. |
 | Void Frontier | 2D sci-fi arena shooter with player movement, aimed firing/projectiles, enemy waves, hit/damage and survival scoring/progression. |
 | Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
@@ -155,3 +155,14 @@ GitHub Actions run [51800885593](https://github.com/ravaunrichards/GameWave/acti
 - Orbit Breaker browser assertions passed: keyboard paddle movement, pause/resume and touchscreen paddle movement.
 
 This verifies the stated browser paths and tested inputs. It does not constitute full gameplay completion, physical-device validation or approval to publish every current library entry.
+
+
+## World Strikers upgrade (branch increment)
+
+- Fixes Shoot callback scope and routes both keyboard and touch actions to the same module-level shoot function.
+- Adds a Pass action with target selection toward an upfield teammate.
+- Adds touch Shoot/Pass buttons and keyboard J/Space and K bindings.
+- Uses time-based exponential ball damping, collision cooldowns and a difficulty-scaled CPU attack cooldown to reduce frame-rate and random-call dependence.
+- Improves CPU ball pressure/support movement and improves pitch marking/scoreboard rendering.
+- Adds canvas telemetry for real ball speed, scores, shots and passes so browser checks verify game state changes.
+- Adds Chromium coverage to confirm pause/resume and that actual touch Shoot and Pass actions increment their counters.
