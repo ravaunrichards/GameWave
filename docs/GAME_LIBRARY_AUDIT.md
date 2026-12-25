@@ -101,7 +101,7 @@ These are findings from reading the implementations, not a substitute for intera
 | Battle Forge | 2D player-versus-CPU fighter; health, facing, movement, jump/air state, punch/kick attacks, cooldowns, hit detection, blocking, combo and multi-round win state. |
 | World Strikers | Top-down football/arcade sports with three-player teams, nearest-player control, support movement, CPU pressure/shooting, goal detection, match clock, frame-rate-independent ball drag, working keyboard/touch shooting and passing, shot/pass cooldowns, and scoreboard/pitch HUD; 90-second CPU match remains offline. |
 | Skybound Adventure | Two-level Canvas 2D platformer with horizontal movement, gravity, platform collision, gem collection, patrolling foes, enemy stomps, lives and flag exits; now includes 160 ms jump buffering, 140 ms coyote time, respawn invulnerability and vertical exit-region validation. |
-| Void Frontier | 2D sci-fi arena shooter with player movement, aimed firing/projectiles, enemy waves, hit/damage and survival scoring/progression. |
+| Void Frontier | 2D top-down arena shooter with nearest-hostile auto-targeting, projectile collisions, escalating waves, area pulse, three enemy archetypes (fast runner, skimmer, armored brute), hull damage with invulnerability/knockback, wave recovery, kill scoring and visible health/pulse HUD. |
 | Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
 | Card Arena | Turn-based card duel against an adaptive CPU; card/effect comparison, element matchup, opponent-pick adaptation based on player history, health and win/loss resolution. |
 
@@ -204,3 +204,13 @@ GitHub Actions [run 51802293106](https://github.com/ravaunrichards/GameWave/acti
 - Orbit Breaker: keyboard paddle movement, pause/resume and touch paddle movement passed.
 
 The legacy input harness now reserves Space for game-specific actions and uses P for the global pause shortcut, so platformer jumps and football shooting are no longer intercepted by the pause handler. This evidence is Chromium browser emulation, not physical mobile/gamepad testing or full-match completion for all titles.
+
+
+## Void Frontier upgrade (branch increment)
+
+- Adds runner, skimmer and brute enemy classes with distinct radius, health and movement speed.
+- Adds a player collision-invulnerability period and enemy knockback/separation to prevent repeated per-frame contact damage.
+- Scales contact damage by enemy archetype and keeps the area pulse's damage different for armored brutes.
+- Adds a short protection window on wave transitions and preserves existing between-wave hull recovery.
+- Adds hull/pulse gauges, nebula/starfield presentation, enemy health bars and actual canvas data telemetry for hull, kills, wave, projectile and damage counts.
+- Browser CI verifies player movement and actual auto-cannon shot creation on the existing `void` game route.
