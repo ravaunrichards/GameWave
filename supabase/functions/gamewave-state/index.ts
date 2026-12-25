@@ -88,7 +88,8 @@ function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: s
       return x + 22 > ox && x - 22 < ox + ow && 376 + 22 > oy && 376 - 22 < oy + oh;
     });
     players[userId] = { x, score, alive: !hit };
-    const next = { gameKey, tick, players, obstacles: obstacles.filter(item => numberOr(item.y, 0) < 500), status: hit ? "player_hit" : "running" };
+    const hasActivePlayer = Object.values(players).some(player => isRecord(player) && player.alive !== false);
+    const next = { gameKey, tick, players, obstacles: obstacles.filter(item => numberOr(item.y, 0) < 500), status: hasActivePlayer ? "running" : "finished" };
     return next;
   }
   if (gameKey === "orbit-breaker") {
