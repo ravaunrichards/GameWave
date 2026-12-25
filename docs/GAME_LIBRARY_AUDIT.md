@@ -73,3 +73,38 @@ No user-specific records were copied to the repository or development tooling. N
 - Visual review of the 3D scene on real mobile and desktop hardware.
 - Per-game hands-on regression of all 23 entries before marking them production-ready.
 - Full review of the remaining racing and non-racing reference catalogue.
+
+
+## Source-level gameplay mechanisms observed
+
+These are findings from reading the implementations, not a substitute for interactive QA. Where the shared source uses Canvas 2D, this table records the mechanism that exists in code; it does not imply modern 3D visuals or commercial-grade completeness.
+
+| Game | Source-level mechanics observed |
+|---|---|
+| Neon Drift | Custom Canvas 2D animation loop; keyboard/touch movement; controller-profile input; local best score; multiplayer session-sync path for game state/input. |
+| Orbit Breaker | Custom Canvas 2D brick-breaker; generated 5×10 brick field, moving ball and paddle, collision/bounce and score/lives state; keyboard/touch movement and controller-profile input. |
+| Memory Match | Randomized emoji-pair deck; selectable 6/8/12 pair sizes by difficulty; open/matched card state, turn count, matching lock and win detection. |
+| Mines | 8×8/10 mines (beginner), 9×9/12 mines (intermediate) and 12×12/30 mines (advanced); neighbour-count grid, safe-first-click placement, recursive empty-cell reveal, flag mode and win/loss state. |
+| Number Merge | 4×4/5×5 tile grid by difficulty; 2/4 tile seeding, directional line compaction and merges, score accumulation, 2048 win state and full-board completion logic. |
+| Snake | Grid-based snake, interval movement, food generation, growth, self-collision, selectable edge wrap/wall behavior, pause and directional touch buttons. |
+| Simon Says | Four-colour sequence, timed light/sound playback, player sequence validation, increasing rounds, difficulty-dependent playback gap and best-round state. |
+| Math Challenge | Generated arithmetic questions, multiple-choice answers, score and a 60-second countdown with final result state. |
+| Word Scramble | Selected word and shuffled letters, typed answer validation, skip action, progressive initial-letter reveal and solved counter. |
+| Capital Cities | Randomized country/capital questions, multiple-choice options, answer feedback and score counter. |
+| Typing Test | Difficulty-selected text passages, input capture, elapsed time, words-per-minute and character accuracy calculation. |
+| Lane Runner | Canvas 2D continuous loop, left/right player movement, falling obstacle spawn, pass scoring and collision/game-over logic; keyboard and pointer controls with pause/restart. |
+| Star Catch | Canvas 2D continuous loop, horizontal basket movement, falling collectibles and bombs, catch/miss logic, score and game-over state. |
+| Street Pursuit | Shared road-racer engine configured with traffic, rivals, time/life state, nitro and an active police pursuit system; the enhancement layer adds vehicle/track/mission selection and progression options. |
+| Nightshift Racing | Shared road-racer circuit/traffic/rival/nitro loop; the branch adds a separate WebGL 3D three-lap edition with AI rivals and leaves the original Canvas 2D game reachable. |
+| Velocity Moto | Shared road-racer engine with motorcycle-specific dimensions/vehicle configuration, traffic, rivals and nitro; original implementation is Canvas 2D. |
+| Garden Guardians | Lane-based tower defence with plant placement/upgrades, energy, multiple enemy types, wave progression, periodic boss waves, 20-wave victory and a local checkpoint. Its resume-time checkpoint deletion was removed on this branch; the intentional victory cleanup remains. |
+| Battle Forge | 2D player-versus-CPU fighter; health, facing, movement, jump/air state, punch/kick attacks, cooldowns, hit detection, blocking, combo and multi-round win state. |
+| World Strikers | Top-down football/arcade sports implementation with two teams, player movement, ball velocity, goals, shots and CPU opponent behavior. |
+| Skybound Adventure | 2D platformer with level geometry, horizontal movement, gravity, jump action, collision resolution and level progression. |
+| Void Frontier | 2D sci-fi arena shooter with player movement, aimed firing/projectiles, enemy waves, hit/damage and survival scoring/progression. |
+| Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
+| Card Arena | Turn-based card duel against an adaptive CPU; card/effect comparison, element matchup, opponent-pick adaptation based on player history, health and win/loss resolution. |
+
+## What remains unverified for every entry
+
+The source scan did not prove that every control works in a real browser on every viewport, that every save restores correctly in a fresh session, that each game runs without runtime errors, or that each player can complete a match. That requires game-by-game browser sessions, physical controller/touch testing and regression coverage. The status of every game remains SOURCE PRESENT until those checks are completed; source inspection alone does not promote a game to APPROVED or PUBLISHED.
