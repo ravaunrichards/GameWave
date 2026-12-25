@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Play, Square, Wifi, ChevronRight, Zap } from "lucide-react";
 import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
@@ -78,7 +78,7 @@ export default function App() {
   </div>;
 }
 
-function StatusCard({icon,title,value,detail,good}:{icon:React.ReactNode;title:string;value:string;detail:string;good:boolean}) {
+function StatusCard({icon,title,value,detail,good}:{icon:ReactNode;title:string;value:string;detail:string;good:boolean}) {
   return <div className="stat-card"><div className="stat-top"><span className="stat-icon">{icon}</span><span className={good ? "tiny-status good" : "tiny-status"}>{good ? "AVAILABLE" : "LIMITED"}</span></div><b className="stat-value">{value}</b><strong>{title}</strong><small>{detail}</small></div>;
 }
 
