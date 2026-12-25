@@ -1,4 +1,4 @@
-project_id = "gamewave-standalone"
+project_id = "uqvdyzsyajcctdbnlrny"
 
 [functions.gamewave-state]
 verify_jwt = true
