@@ -57,6 +57,9 @@ export function advanceAuthoritativeState(gameKey: string, previous: unknown, us
   if (!base || base.gameKey !== gameKey || base.status !== "running") return null;
   const tick = numberOr(base.tick, 0) + 1;
   if (gameKey === "neon-drift") {
+    const existingPlayers = isRecord(base.players) ? base.players : {};
+    const existingPlayer = existingPlayers[userId];
+    if (isRecord(existingPlayer) && existingPlayer.alive === false) return null;
     const currentTime = numberOr(nowMs, Date.now());
     const lastUpdatedAtMs = numberOr(base.lastUpdatedAtMs, 0);
     const deltaSeconds = lastUpdatedAtMs > 0
