@@ -81,7 +81,7 @@ These are findings from reading the implementations, not a substitute for intera
 
 | Game | Source-level mechanics observed |
 |---|---|
-| Neon Drift | Custom Canvas 2D animation loop; keyboard/touch movement; controller-profile input; local best score; multiplayer session-sync path for game state/input. |
+| Neon Drift | Canvas 2D survival dodger with deterministic time-based movement and obstacle spawning, difficulty-scaled traffic speeds, three presets, survival scoring, collision elimination, persistent best score, keyboard/touch/controller input, pause/resume/restart, and shared server-authoritative multiplayer state. |
 | Orbit Breaker | Canvas 2D brick-breaker with 50-brick levels, durable bricks on later levels, circle/rectangle collision handling, side/top wall rebounds, hit-position paddle angle, lives/respawn, combo scoring, best-score persistence and level progression; keyboard/touch/controller inputs; the same simulation core is used by server-authoritative multiplayer state. |
 | Memory Match | Randomized emoji-pair deck; selectable 6/8/12 pair sizes by difficulty; open/matched card state, turn count, matching lock and win detection. |
 | Mines | 8×8/10 mines (beginner), 9×9/12 mines (intermediate) and 12×12/30 mines (advanced); neighbour-count grid, safe-first-click placement, recursive empty-cell reveal, flag mode and win/loss state. |
@@ -128,3 +128,16 @@ The browser checks prove launch and rendering smoke only. They do not prove ever
 - Adds pause/resume, restart, touch input, configured keyboard and controller inputs, gamepad rumble, responsive score/level/combo HUD and hit feedback.
 - Browser CI now checks paddle movement, pause/resume and touch controls, alongside deterministic simulation and server-side collision/life tests.
 - Does not claim online matchmaking or cross-device cloud progression for Orbit Breaker; it reuses the existing host-managed multiplayer game-state path.
+
+
+## Neon Drift upgrade (branch increment)
+
+- Adds a shared deterministic simulation core used by local browser play and the Supabase server-authoritative game-state function.
+- Normalizes movement and scoring to elapsed time rather than render-frame count.
+- Uses server timestamps to calculate bounded simulation elapsed time, preventing multiple multiplayer players' input events from multiplying the world speed.
+- Generates repeatable obstacles from a deterministic sequence and elapsed-time spawn schedule; supports Rookie, Standard and Expert obstacle-speed presets.
+- Preserves per-player alive state and scores in multiplayer; eliminated players cannot continue submitting gameplay input while other players remain active.
+- Refreshes the 2D scene into a neon city circuit with perspective track lines, city skyline, glowing traffic hazards, ship outline and survival HUD.
+- Adds pause/resume, automatic pause on window blur, restart, saved difficulty preference, responsive touch controls, configured keyboard/gamepad input and rumble on collision.
+- Retains the existing `gamewave.neondrift.best` local best-score key.
+- Adds deterministic simulation tests and Chromium checks for keyboard movement, touch movement, pause/resume and difficulty selection.
