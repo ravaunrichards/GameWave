@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
+import type { ControllerProfile } from "../lib/controller-profile";
+
+type Brick = { x: number; y: number; alive: boolean };
+
+export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; profile: ControllerProfile }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const touchDirection = useRef(0);
+  const [score, setScore] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [best, setBest] = useState(() => {
+    try { return Number(window.localStorage.getItem("gamewave.orbitbreaker.best") || 0); } catch { return 0; }
+  });
+  const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
+  const [runKey, setRunKey] = useState(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const width = 800, height = 450;
+    canvas.width = width; canvas.height = height;
+    const paddle = { x: width / 2 - 55, y: height - 38, width: 110, height: 12 };
+    const ball = { x: width / 2, y: height - 60, vx: 3.3, vy: -4 };
+    const bricks: Brick[] = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 10; col++) bricks.push({ x: 45 + col * 72, y: 55 + row * 28, alive: true });
+    }
+    let frameId = 0, active = true, frame = 0, currentScore = 0, currentLives = 3;
+    const keys = new Set<string>();
+    const keyDown = (event: KeyboardEvent) => { keys.add(event.key.toLowerCase()); };
+    const keyUp = (event: KeyboardEvent) => { keys.delete(event.key.toLowerCase()); };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+
+    const draw = () => {
+      if (!active) return;
+      frame++;
+      const rawAxis = navigator.getGamepads?.()[0]?.axes?.[profile.axisIndex] ?? 0;
+      const axis = Math.abs(rawAxis) < profile.axisDeadzone ? 0 : (profile.invertHorizontal ? -rawAxis : rawAxis);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || axis < -profile.axisDeadzone;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || axis > profile.axisDeadzone;
+      if (left) paddle.x -= 6;
+      if (right) paddle.x += 6;
+      paddle.x = Math.max(0, Math.min(width - paddle.width, paddle.x));
+
+      ball.x += ball.vx; ball.y += ball.vy;
+      if (ball.x < 9 || ball.x > width - 9) ball.vx *= -1;
+      if (ball.y < 9) ball.vy *= -1;
+      if (ball.y + 8 >= paddle.y && ball.x >= paddle.x && ball.x <= paddle.x + paddle.width && ball.vy > 0) {
+        ball.vy = -Math.abs(ball.vy);
+        ball.vx = ((ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2)) * 5;
+      }
+      if (ball.y > height + 12) {
+        currentLives--;
+        setLives(currentLives);
+        if (currentLives <= 0) {
+          active = false; setStatus("lost");
+          setBest(old => {
+            const next = Math.max(old, currentScore);
+            try { window.localStorage.setItem("gamewave.orbitbreaker.best", String(next)); } catch { /* storage may be disabled */ }
+            return next;
+          });
+          return;
+        }
+        ball.x = width / 2; ball.y = height - 60; ball.vx = 3.3; ball.vy = -4;
+        paddle.x = width / 2 - paddle.width / 2;
+      }
+
+      bricks.forEach(brick => {
+        if (!brick.alive) return;
+        if (ball.x > brick.x && ball.x < brick.x + 62 && ball.y > brick.y && ball.y < brick.y + 16) {
+          brick.alive = false; ball.vy *= -1; currentScore += 10;
+          setScore(currentScore);
+        }
+      });
+      if (bricks.every(brick => !brick.alive)) {
+        active = false; setStatus("won");
+        setBest(old => {
+          const next = Math.max(old, currentScore);
+          try { window.localStorage.setItem("gamewave.orbitbreaker.best", String(next)); } catch { /* storage may be disabled */ }
+          return next;
+        });
+        return;
+      }
+
+      ctx.clearRect(0,0,width,height);
+      ctx.fillStyle = "#08111e"; ctx.fillRect(0,0,width,height);
+      ctx.strokeStyle = "#40c9ff18";
+      for (let x=0;x<width;x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,height); ctx.stroke(); }
+      bricks.forEach((brick,index) => {
+        if (!brick.alive) return;
+        ctx.fillStyle = ["#62d5ff","#7f9bff","#b28cff","#ff9cc8","#ffbf75"][Math.floor(index/10)];
+        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+        ctx.fillRect(brick.x,brick.y,62,16); ctx.shadowBlur = 0;
+      });
+      ctx.fillStyle = "#9be8ff"; ctx.shadowColor = "#4bcfff"; ctx.shadowBlur = 18;
+      ctx.fillRect(paddle.x,paddle.y,paddle.width,paddle.height);
+      ctx.beginPath(); ctx.arc(ball.x,ball.y,8,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      if (frame % 10 === 0) setLives(currentLives);
+      frameId = window.requestAnimationFrame(draw);
+    };
+    frameId = window.requestAnimationFrame(draw);
+    return () => {
+      active = false; window.cancelAnimationFrame(frameId);
+      window.removeEventListener("keydown",keyDown);
+      window.removeEventListener("keyup",keyUp);
+    };
+  }, [profile,runKey]);
+
+  return <div className="neon-game orbit-game">
+    <div className="neon-game-head">
+      <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
+      <div><span className="eyebrow">GAMEWAVE ORIGINAL</span><h2>ORBIT BREAKER</h2></div>
+      <div className="game-score"><span>SCORE · LIVES {lives}</span><b>{score.toString().padStart(4,"0")}</b></div>
+    </div>
+    <canvas ref={canvasRef} className="neon-canvas" aria-label="Orbit Breaker. Move the paddle with configured keys, touch controls, or a connected gamepad."/>
+    {status !== "playing" && <div className="game-over"><Trophy size={30}/><h3>{status === "won" ? "Field cleared!" : "Out of lives"}</h3><p>Final score: {score}</p><button className="primary-button" onClick={() => { setScore(0); setLives(3); setStatus("playing"); setRunKey(value => value+1); }}><RotateCcw size={15}/> Play again</button></div>}
+    <div className="neon-controls"><span>{profile.leftKey} / {profile.rightKey} / GAMEPAD</span><div className="touch-controls"><button aria-label="Move left" onPointerDown={() => touchDirection.current=-1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>◀</button><button aria-label="Move right" onPointerDown={() => touchDirection.current=1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
+  </div>;
+}
