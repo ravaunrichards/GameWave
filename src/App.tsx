@@ -55,7 +55,7 @@ const migratedGames: GameCatalogEntry[] = [
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const tikoraProfile = useTikoraProfileBridge(embedded);
-  const { session: standaloneSession, loading: standaloneAuthLoading } = useGameWaveAuth();
+  const { session: standaloneSession, loading: standaloneAuthLoading } = useGameWaveAuth(!embedded);
   const standaloneMetadata = standaloneSession?.user.user_metadata ?? {};
   const standaloneProfile = standaloneSession ? {
     userId: standaloneSession.user.id,
