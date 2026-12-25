@@ -6,13 +6,17 @@ const required = [
   "src/games/NeonDrift.tsx",
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
+  "src/hooks/useGameWaveAuth.ts",
+  "src/lib/supabase.ts",
   "src/lib/capabilities.ts",
   "src/lib/capture.ts",
   "src/lib/controller-profile.ts",
   "src/lib/multiplayer.ts",
   "src/components/ControllerSettings.tsx",
+  "src/components/MultiplayerHub.tsx",
   "supabase/migrations/20261225000100_gamewave_standalone_core.sql",
   "supabase/migrations/20261225000200_gamewave_room_operations.sql",
+  "supabase/migrations/20261225000300_gamewave_session_lifecycle.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -25,6 +29,9 @@ const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
+const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
+const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
+const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
 const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
@@ -38,6 +45,11 @@ assert.match(controller, /axisDeadzone/);
 assert.match(controller, /localStorage/);
 assert.match(multiplayer, /gamewave_create_room/);
 assert.match(multiplayer, /gamewave_redeem_invite/);
+assert.match(multiplayerUi, /signInWithOtp/);
+assert.match(multiplayerUi, /gamewave_rooms/);
+assert.match(auth, /onAuthStateChange/);
+assert.match(lifecycle, /gamewave_set_session_status/);
+assert.match(lifecycle, /gamewave_leave_room/);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
