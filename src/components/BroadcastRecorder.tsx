@@ -92,7 +92,7 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       </div>
       {recording
         ? <button type="button" onClick={stop} aria-label="Stop local recording">Stop recording</button>
-        : <button type="button" onClick={start} disabled={!program && !screen && !av}>Start local recording</button>}
+        : <button type="button" onClick={start} disabled={!program?.getVideoTracks().some(track => track.readyState === "live") && !screen?.getVideoTracks().some(track => track.readyState === "live") && !av?.getVideoTracks().some(track => track.readyState === "live")}>Start local recording</button>}
     </div>
     <p role="status" aria-live="polite" style={{ marginBottom: 0 }}>{recording ? "Recording locally…" : downloadUrl ? "Recording ready to save." : "Not recording."}</p>
     {error && <p role="alert">{error}</p>}
