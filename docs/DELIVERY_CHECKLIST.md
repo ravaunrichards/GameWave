@@ -11,7 +11,7 @@ This is the authoritative phase tracker for the independent GameWave repository.
 | 2 | Game library and playable first-party game runtimes | PARTIAL | Neon Drift and Orbit Breaker are playable local prototypes with scoring/restart and local best-score persistence. The planned broader premium game library, gameplay balance, automated browser gameplay tests and end-to-end playthrough QA are not complete. |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL | Browser Gamepad detection, keyboard remapping, axis selection/deadzone/inversion, persistent validated profiles, touch controls and best-effort rumble exist. Actual controller model/OS/browser matrix testing, gamepad button remapping/calibration and mobile-device verification remain. |
 | 4 | Multiplayer rooms, authoritative roles, synchronization | BACKEND IMPLEMENTED — END-TO-END GAMEPLAY SIGN-OFF PENDING | Dedicated backend and migrations are live; authoritative simulation and server-side rate limiting are implemented; SQL and Deno tests pass. The active room game key is carried into the selected game runtime. Neon Drift and Orbit Breaker now render server-owned snapshots and submit controller/keyboard/touch directional input through the authenticated sync hook; spectators are blocked in both the UI and hook. This is implementation evidence, not end-to-end sign-off: authenticated browser-to-Edge-Function testing, two-client Realtime/reconnect verification, latency stress tests, and production-origin CORS/Auth redirect configuration remain. Do not close Phase 4 until these pass. |
-| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | NOT IN SCOPE OF THIS CHECKPOINT | Local screen and A/V capture preview exists; no provider publishing or token issuance. |
+| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | NOT IN SCOPE OF THIS CHECKPOINT | Local screen and A/V capture preview plus a MediaRecorder-based local recording control exists. Recording captures the selected screen video (or camera video when no screen is active) and available microphone audio, handles stop/error/source-ended events, and exposes a local WebM download. No composed camera-overlay output, provider publishing or token issuance. |
 | 6 | Layout editor, profiles, preferences | NOT IN SCOPE OF THIS CHECKPOINT | Visual layout editor and persistent layout profiles remain. |
 | 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL / CONTINUES BEYOND PHASE 4 | Core identity, room, session and state backend exists. Full moderation, abuse controls, operational dashboards and production monitoring remain. |
 | 8 | Native platform adapters and device integrations | NOT IN SCOPE OF THIS CHECKPOINT | Native Android/iOS adapters remain. |
@@ -53,11 +53,11 @@ Browser Gamepad API support and media capture depend on browser, OS, device, sec
 
 ## Next phase — Phase 5 broadcast studio
 
-Phase 5 is the next implementation phase, but it is not release-complete. The current studio only captures a local screen and camera/microphone preview. It does not yet provide a composed program output, local recording lifecycle, provider connection, server-issued publishing authorization, or a verified live broadcast.
+Phase 5 is the next implementation phase, but it is not release-complete. The current studio captures a local screen and camera/microphone preview and now has a basic MediaRecorder local recording lifecycle with downloadable WebM output. It still does not provide a composed camera-overlay program output, provider connection, server-issued publishing authorization, or a verified live broadcast.
 
 Implementation order:
-1. Build a single program-stage compositor that combines gameplay/screen and optional camera/microphone sources without taking ownership of the game audio path.
-2. Add recording controls with explicit permission, start/stop/error handling, track cleanup, and a downloadable recording artifact.
+1. NEXT: build a single program-stage compositor that combines gameplay/screen and optional camera/microphone sources without taking ownership of the game audio path.
+2. Implemented partially: local MediaRecorder start/stop/error/source-ended handling and downloadable WebM output; still needs browser-format/device tests, camera overlay composition and long-recording/storage tests.
 3. Add provider-neutral broadcast session lifecycle and server-side authorization; never place provider secrets in browser environment variables.
 4. Integrate a selected streaming provider only after provider choice, credentials/secrets, allowed origins, and deployment target are configured.
 5. Verify a real publish/receive session, reconnect behavior, audio routing, source removal, and cleanup on browser/device changes.
