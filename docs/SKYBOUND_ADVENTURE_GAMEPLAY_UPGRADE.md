@@ -36,3 +36,8 @@
 ## Remaining limitations
 
 This remains a 2D platformer, appropriate to its game design. It is not a photorealistic 3D game. Level design/content remains the existing two handcrafted levels. It does not yet add a level editor, boss fights, checkpoints between levels, cloud-saved run progression, controller remapping specific to this game, or full physical-device testing.
+
+
+## Latest verified browser run
+
+GitHub Actions [run 51802293106](https://github.com/ravaunrichards/GameWave/actions/runs/51802293106) passed on 2026-12-25. The real legacy player page confirmed keyboard movement, Space jumping (one successful jump; the player moved upward 44 px) and pause/resume. This also verified that the shared legacy player now reserves Space for game actions and uses P for global pause.
