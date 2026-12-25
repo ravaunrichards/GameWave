@@ -1,4 +1,4 @@
-export type BroadcastAction = "prepare" | "status" | "end";
+export type BroadcastAction = "prepare" | "status" | "end" | "join";
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" &&
@@ -6,7 +6,7 @@ export function isUuid(value: unknown): value is string {
 }
 
 export function isBroadcastAction(value: unknown): value is BroadcastAction {
-  return value === "prepare" || value === "status" || value === "end";
+  return value === "prepare" || value === "status" || value === "end" || value === "join";
 }
 
 export function isConnectedHost(input: {
@@ -17,5 +17,13 @@ export function isConnectedHost(input: {
 }): boolean {
   return input.roomHostUserId === input.userId &&
     input.memberRole === "host" &&
+    input.memberState === "connected";
+}
+
+export function canJoinBroadcast(input: {
+  memberRole: string | undefined;
+  memberState: string | undefined;
+}): boolean {
+  return ["host", "player", "spectator"].includes(input.memberRole ?? "") &&
     input.memberState === "connected";
 }
