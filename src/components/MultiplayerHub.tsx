@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";\nimport type { FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { Copy, DoorOpen, LogOut, Mail, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { gameWaveSupabase } from "../lib/supabase";
