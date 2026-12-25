@@ -214,3 +214,19 @@ The legacy input harness now reserves Space for game-specific actions and uses P
 - Adds a short protection window on wave transitions and preserves existing between-wave hull recovery.
 - Adds hull/pulse gauges, nebula/starfield presentation, enemy health bars and actual canvas data telemetry for hull, kills, wave, projectile and damage counts.
 - Browser CI verifies player movement and actual auto-cannon shot creation on the existing `void` game route.
+
+
+## Exact-head verification including Void Frontier (2026-12-25)
+
+GitHub Actions [run 51803026995](https://github.com/ravaunrichards/GameWave/actions/runs/51803026995) passed on commit `7bc1047312f040ec6619df18349d4c66cfae4d55`.
+
+- npm security audit, 18-migration verification/materialization, integrity tests, TypeScript, Vite production build and both Supabase Edge Function test suites passed.
+- Nightshift Racing 3D passed desktop WebGL and mobile touch browser checks.
+- All 21 legacy player routes and both first-party Canvas games passed launch/render smoke checks.
+- World Strikers passed pause/resume and actual touch Shoot/Pass state changes (1 shot, 1 pass).
+- Skybound Adventure passed running, Space jump (jump count 1, player moved upward 47 px) and pause/resume.
+- Void Frontier passed movement (ship X changed 70 px) and automatic cannon firing (1 actual shot).
+- Neon Drift passed keyboard/touch movement, pause/resume and Expert difficulty selection.
+- Orbit Breaker passed keyboard/touch paddle movement and pause/resume.
+
+These checks verify only the tested browser interactions, not every game mode or every feature. Physical hardware/gamepad testing and full game completion QA remain outstanding.
