@@ -20,8 +20,9 @@ GameWave maintains one ordered SQL source set with clean module filenames in `su
 - `002_gamewave_room_operations.sql`
 - ...
 - `016_gamewave_room_moderation.sql`
+- `017_gamewave_ban_management.sql`
 
-The matching `supabase/migration-manifest.json` maps each clean filename to its original 14-digit Supabase migration version and Git blob SHA-1. This preserves the 16 migration versions already applied to the standalone GameWave Supabase project. **Do not rename, rewrite, or reapply the remote migration version IDs.**
+The matching `supabase/migration-manifest.json` maps each clean filename to its original 14-digit Supabase migration version and Git blob SHA-1. This preserves the 17 migration versions already applied to the standalone GameWave Supabase project. **Do not rename, rewrite, or reapply the remote migration version IDs.**
 
 The committed `supabase/config.toml` disables direct CLI migration processing, matching TIKORA's migration workflow. Before using Supabase CLI migration commands, run:
 
