@@ -1,0 +1,113 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "null",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function response(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
+  });
+}
+
+Deno.serve(async request => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "GET" && request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return response({ error: "authentication_required" }, 401);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return response({ error: "server_not_configured" }, 503);
+
+  const token = authorization.slice("Bearer ".length);
+  const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: authData, error: authError } = await authClient.auth.getUser(token);
+  if (authError || !authData.user) return response({ error: "invalid_session" }, 401);
+
+  const service = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+
+  let sessionId = "";
+  let sequence: number | null = null;
+  let state: unknown = null;
+  if (request.method === "GET") {
+    const url = new URL(request.url);
+    sessionId = url.searchParams.get("sessionId") ?? "";
+  } else {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (contentLength > 20000) return response({ error: "payload_too_large" }, 413);
+    let body: { sessionId?: string; sequence?: number; state?: unknown };
+    try { body = await request.json(); } catch { return response({ error: "invalid_json" }, 400); }
+    sessionId = body.sessionId ?? "";
+    sequence = body.sequence ?? null;
+    state = body.state;
+  }
+
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return response({ error: "invalid_session_id" }, 400);
+
+  const { data: session, error: sessionError } = await service
+    .from("gamewave_sessions")
+    .select("id,room_id,status,host_user_id")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (sessionError || !session) return response({ error: "session_not_found" }, 404);
+
+  const { data: membership, error: memberError } = await service
+    .from("gamewave_room_members")
+    .select("role")
+    .eq("room_id", session.room_id)
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+  if (memberError || !membership) return response({ error: "room_membership_required" }, 403);
+
+  if (request.method === "GET") {
+    const { data: snapshot, error } = await service
+      .from("gamewave_state_snapshots")
+      .select("sequence,state,created_at")
+      .eq("session_id", sessionId)
+      .order("sequence", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) return response({ error: "snapshot_read_failed" }, 500);
+    return response({ sessionId, status: session.status, snapshot: snapshot ?? null });
+  }
+
+  if (authData.user.id !== session.host_user_id || membership.role !== "host") {
+    return response({ error: "host_authority_required" }, 403);
+  }
+  if (session.status !== "running") return response({ error: "session_not_running" }, 409);
+  if (!Number.isSafeInteger(sequence) || (sequence ?? 0) < 1) return response({ error: "invalid_sequence" }, 400);
+  if (state === null || typeof state !== "object" || Array.isArray(state)) return response({ error: "invalid_state" }, 400);
+
+  let serialized: string;
+  try { serialized = JSON.stringify(state); } catch { return response({ error: "invalid_state" }, 400); }
+  if (serialized.length > 16000) return response({ error: "state_too_large" }, 413);
+
+  const { data: latest, error: latestError } = await service
+    .from("gamewave_state_snapshots")
+    .select("sequence")
+    .eq("session_id", sessionId)
+    .order("sequence", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (latestError) return response({ error: "snapshot_check_failed" }, 500);
+  if (latest && sequence <= latest.sequence) return response({ error: "stale_sequence" }, 409);
+
+  const { error: insertError } = await service
+    .from("gamewave_state_snapshots")
+    .insert({ session_id: sessionId, sequence, state });
+  if (insertError) return response({ error: "snapshot_write_failed" }, 409);
+
+  return response({ ok: true, sessionId, sequence }, 201);
+});
