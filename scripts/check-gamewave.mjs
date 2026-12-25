@@ -54,6 +54,8 @@ assert.match(multiplayerUi, /signInWithOtp/);
 assert.match(multiplayerUi, /gamewave_rooms/);
 assert.match(multiplayerUi, /startRoomSession/);
 assert.match(multiplayerUi, /changeSessionStatus/);
+assert.match(multiplayerUi, /presenceState/);
+assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
