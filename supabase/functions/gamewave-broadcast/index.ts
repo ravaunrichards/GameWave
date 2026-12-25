@@ -1,4 +1,4 @@
-import { AccessToken } from "npm:livekit-server-sdk@2.21.0";
+import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
@@ -224,6 +224,19 @@ Deno.serve(async request => {
     .maybeSingle();
   if (targetError || !target) return response({ error: "broadcast_session_not_found" }, 404);
   if (target.status !== "prepared") return response({ error: "broadcast_session_not_active" }, 409);
+
+  const livekitUrl = Deno.env.get("LIVEKIT_URL")?.trim();
+  const livekitKey = Deno.env.get("LIVEKIT_API_KEY")?.trim();
+  const livekitSecret = Deno.env.get("LIVEKIT_API_SECRET")?.trim();
+  if (livekitUrl && livekitKey && livekitSecret) {
+    try {
+      const host = livekitUrl.replace(/^wss:/i, "https:");
+      const roomService = new RoomServiceClient(host, livekitKey, livekitSecret);
+      await roomService.deleteRoom("gamewave-" + body.roomId);
+    } catch {
+      return response({ error: "livekit_room_end_failed" }, 502);
+    }
+  }
 
   const { data: ended, error: endError } = await service
     .from("gamewave_broadcast_sessions")
