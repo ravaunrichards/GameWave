@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const required = [
   "src/App.tsx",
+  "public/legacy/README.md",
   "src/games/NeonDrift.tsx",
   "src/games/OrbitBreaker.tsx",
   "src/hooks/useGamepads.ts",
@@ -68,7 +69,12 @@ for (const path of required) {
 }
 
 const app = readFileSync("src/App.tsx", "utf8");
+assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, or progression");
+assert.match(legacyReadme, /Progress preservation/);
+assert.doesNotMatch(legacyReadme, /clears the previous migrated-game best-score keys/i);
+
 const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
+const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
