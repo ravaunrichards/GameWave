@@ -321,7 +321,9 @@ assert.match(supabaseAdapter, /VITE_GAMEWAVE_MODE/);
 assert.match(supabaseAdapter, /VITE_SUPABASE_URL/);
 assert.match(supabaseAdapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
 assert.match(supabaseAdapter, /bindTikoraSupabaseClient/);
-assert.match(supabaseAdapter, /gameWaveMode !== "tikora"/);
+assert.match(supabaseAdapter, /gameWaveMode = "tikora"/);
+assert.match(supabaseAdapter, /gameWaveSupabase = client/);
+assert.match(supabaseAdapter, /gameWaveMode === "standalone"/);
 assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getGameWaveSupabase/);
 
 assert.match(controller, /leftButtonIndex/);
