@@ -4,25 +4,34 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-Deno.test("Neon Drift applies player input on the server", () => {
-  const next = advanceAuthoritativeState("neon-drift", null, "player-a", 1);
-  assert(next !== null, "expected a simulated state");
-  const players = next.players as Record<string, { x: number; score: number; alive: boolean }>;
-  assert(next.tick === 1, "tick should advance");
-  assert(players["player-a"].x === 408, "right input should move the player by eight units");
-  assert(players["player-a"].score === 1, "score should be advanced by the server");
+Deno.test("Neon Drift applies time-based player input and survival score on the server", () => {
+  const first = advanceAuthoritativeState("neon-drift", null, "player-a", 1, 1000);
+  assert(first !== null, "expected a simulated state");
+  const players = first.players as Record<string, { x: number; score: number; alive: boolean }>;
+  assert(first.tick === 1, "tick should advance");
+  assert(Math.abs(players["player-a"].x - 445) < 0.01, "right input should move the player at a time-based speed");
+  assert(Math.abs(players["player-a"].score - 1.35) < 0.01, "server should award survival score based on elapsed time");
+  const second = advanceAuthoritativeState("neon-drift", first, "player-a", 0, 1125);
+  assert(second !== null, "second server frame should advance");
+  const secondPlayers = second.players as Record<string, { score: number }>;
+  assert(Math.abs(secondPlayers["player-a"].score - 2.7) < 0.02, "elapsed server time should drive score consistently");
 });
 
-Deno.test("Neon Drift spawns deterministic obstacles", () => {
+Deno.test("Neon Drift spawns repeatable obstacles from elapsed server time", () => {
   let state = initialGameState("neon-drift");
-  assert(state !== null, "Neon Drift should have an initial state");
+  let comparison = initialGameState("neon-drift");
+  assert(state !== null && comparison !== null, "Neon Drift should have an initial state");
   for (let tick = 0; tick < 24; tick++) {
-    state = advanceAuthoritativeState("neon-drift", state, "player-a", 0);
-    assert(state !== null, "simulation should remain active before obstacle spawn");
+    const timestamp = 1000 + (tick + 1) * 125;
+    state = advanceAuthoritativeState("neon-drift", state, "player-a", 0, timestamp);
+    comparison = advanceAuthoritativeState("neon-drift", comparison, "player-a", 0, timestamp);
+    assert(state !== null && comparison !== null, "simulation should remain active during obstacle spawns");
   }
-  const obstacles = state.obstacles as unknown[];
+  const obstacles = state.obstacles as Array<{ id: number; x: number; speed: number }>;
+  const comparisonObstacles = comparison.obstacles as Array<{ id: number; x: number; speed: number }>;
   assert(state.tick === 24, "tick should reach 24");
-  assert(obstacles.length === 1, "one obstacle should spawn on tick 24");
+  assert(obstacles.length >= 2, "obstacles should spawn according to elapsed time");
+  assert(JSON.stringify(obstacles) === JSON.stringify(comparisonObstacles), "the same input/time sequence must produce identical obstacles");
 });
 
 Deno.test("Neon Drift eliminates only the player who collides", () => {
@@ -36,7 +45,7 @@ Deno.test("Neon Drift eliminates only the player who collides", () => {
     obstacles: [{ x: 380, y: 370, width: 50, height: 30, speed: 3 }],
     status: "running"
   };
-  const next = advanceAuthoritativeState("neon-drift", previous, "player-a", 0);
+  const next = advanceAuthoritativeState("neon-drift", previous, "player-a", 0, 1000);
   assert(next !== null, "shared session should remain active");
   const players = next.players as Record<string, { alive: boolean }>;
   assert(players["player-a"].alive === false, "colliding player should be eliminated");
@@ -121,4 +130,41 @@ Deno.test("Orbit Breaker paddle contact changes the return angle", () => {
   const ball = next.ball as { vx: number; vy: number };
   assert(ball.vy < 0, "paddle hit should send the ball upward");
   assert(ball.vx > 0, "right-of-centre paddle contact should angle the ball right");
+});
+
+Deno.test("Neon Drift caps long server gaps and does not accelerate under duplicate timestamps", () => {
+  const first = advanceAuthoritativeState("neon-drift", null, "player-a", 0, 1000);
+  assert(first !== null, "initial multiplayer tick should be available");
+  const afterGap = advanceAuthoritativeState("neon-drift", first, "player-a", 0, 9000);
+  assert(afterGap !== null, "long server gap should not end the game");
+  assert(Math.abs(Number(afterGap.elapsedSeconds) - 0.375) < 0.001, "a delayed tick should be capped at a quarter second");
+  const repeated = advanceAuthoritativeState("neon-drift", afterGap, "player-a", 0, 9000);
+  assert(repeated !== null, "duplicate millisecond timestamp should be tolerated");
+  assert(Math.abs(Number(repeated.elapsedSeconds) - Number(afterGap.elapsedSeconds)) < 0.001, "duplicate timestamps must not advance simulation time");
+});
+
+Deno.test("Neon Drift difficulty changes obstacle challenge and survives all-player elimination correctly", () => {
+  const normal = initialGameState("neon-drift");
+  const expert = { ...(initialGameState("neon-drift") ?? {}), difficulty: "expert" };
+  assert(normal !== null, "standard Neon Drift state should initialize");
+  let standard = normal;
+  let hard = expert;
+  for (let tick = 0; tick < 12; tick++) {
+    standard = advanceAuthoritativeState("neon-drift", standard, "player-a", 0, 1000 + tick * 125);
+    hard = advanceAuthoritativeState("neon-drift", hard, "player-a", 0, 1000 + tick * 125);
+    assert(standard !== null && hard !== null, "both difficulty simulations should remain active");
+  }
+  const standardObstacles = standard.obstacles as Array<{ speed: number }>;
+  const hardObstacles = hard.obstacles as Array<{ speed: number }>;
+  assert(hardObstacles[0].speed > standardObstacles[0].speed, "expert mode should increase obstacle speed");
+  const single = {
+    gameKey: "neon-drift", tick: 0, elapsedSeconds: 0, nextObstacleAt: 1,
+    spawnSequence: 0, difficulty: "standard",
+    players: { "player-a": { x: 400, score: 10, alive: true } },
+    obstacles: [{ id: 1, x: 380, y: 370, width: 50, height: 30, speed: 0 }],
+    status: "running", lastUpdatedAtMs: 1000
+  };
+  const eliminated = advanceAuthoritativeState("neon-drift", single, "player-a", 0, 1125);
+  assert(eliminated !== null, "collision tick should be simulated");
+  assert(eliminated.status === "finished", "session should finish when its last player is eliminated");
 });
