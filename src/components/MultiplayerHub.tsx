@@ -184,10 +184,20 @@ export default function MultiplayerHub() {
         try { token = new URL(inviteToken, window.location.origin).searchParams.get("invite") ?? token; } catch { /* treat input as a raw token */ }
       }
       const roomId = await redeemRoomInvite(rpcClient(), token);
+      const { data: membership, error: membershipError } = await gameWaveSupabase
+        .from("gamewave_room_members")
+        .select("role")
+        .eq("room_id", roomId)
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+      if (membershipError || !membership) {
+        throw new Error(membershipError?.message ?? "Invite was accepted, but room membership could not be confirmed.");
+      }
+      const role = membership.role as "host" | "player" | "spectator";
       setCreatedRoomId(roomId);
-      setIsRoomHost(false);
-      setRoomRole("member");
-      setMessage("Invite accepted. You are now a member of the room.");
+      setIsRoomHost(role === "host");
+      setRoomRole(role);
+      setMessage(`Invite accepted. You joined as ${role}.`);
       await loadRooms();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Invite could not be redeemed.");
