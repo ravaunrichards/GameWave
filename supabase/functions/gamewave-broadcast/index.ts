@@ -1,6 +1,6 @@
 import { AccessToken } from "npm:livekit-server-sdk@2.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
 const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
@@ -118,7 +118,7 @@ Deno.serve(async request => {
     .eq("room_id", body.roomId)
     .eq("user_id", authData.user.id)
     .maybeSingle();
-  if (membershipError || !membership || membership.state !== "connected") {
+  if (membershipError || !membership || !canJoinBroadcast({ memberRole: membership.role, memberState: membership.state })) {
     return response({ error: "connected_room_membership_required" }, 403);
   }
 
