@@ -11,6 +11,7 @@ const required = [
   "docs/REFERENCE_CATALOGUE_COMPLETE.md",
   "docs/REFERENCE_RESEARCH_TRACKER.md",
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
+  "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/OrbitBreaker.tsx",
   "src/games/orbit-breaker-core.js",
@@ -536,6 +537,13 @@ const orbitLevel = createOrbitBreakerState(1, 2, 250);
 orbitLevel.status = "won";
 const orbitLevelNext = advanceOrbitBreakerLevel(orbitLevel);
 assert.equal(orbitLevelNext.level, 2, "A cleared board must advance to the next level");
+const durable = createOrbitBreakerState(2);
+durable.ball = { x: 60, y: 80, vx: 0.2, vy: -10, radius: 8 };
+const durableHit = stepOrbitBreaker(durable, 0);
+assert.equal(durableHit.bricks[0].alive, true, "A durable later-level brick must survive its first impact");
+assert.equal(durableHit.bricks[0].hp, 1, "A durable brick must lose one hit point on contact");
+assert.equal(durableHit.score, 0, "Damaging a durable brick must not award destruction points early");
+
 assert.equal(orbitLevelNext.lives, 2, "Level advancement must preserve remaining lives");
 assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run score");
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
