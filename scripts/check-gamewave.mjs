@@ -164,6 +164,8 @@ assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_act
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(identityBridge, /TIKORA_PROFILE_SYNC_V1/);
+assert.match(app, /tikoraProfile\?\.userId === standaloneProfile\.userId/, 'Standalone GameWave must only reuse the cached TIKORA profile for the same user ID');
+assert.match(app, /: standaloneProfile\s*: tikoraProfile;/, 'A signed-in standalone GameWave account must take precedence over a different cached TIKORA profile');
 assert.match(identityBridge, /event\.source !== window\.parent/);
 assert.match(identityBridge, /TRUSTED_TIKORA_ORIGINS/);
 assert.match(identityBridge, /avatarUrl: safeImageUrl/);
