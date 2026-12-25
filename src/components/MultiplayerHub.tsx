@@ -83,6 +83,8 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
         session_status?: "created" | "running" | "paused" | "finished" | "aborted" | null;
       };
       if (!restored.room_id || !restored.role) return;
+      const { data: restoredRoom } = await gameWaveSupabase.from("gamewave_rooms").select("game_key").eq("id", restored.room_id).maybeSingle();
+      setRoomGameKey(restoredRoom?.game_key === "orbit-breaker" ? "orbit-breaker" : "neon-drift");
       setCreatedRoomId(restored.room_id);
       setRoomRole(restored.role);
       setIsRoomHost(restored.role === "host");
@@ -224,6 +226,8 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
         throw new Error(membershipError?.message ?? "Invite was accepted, but room membership could not be confirmed.");
       }
       const role = membership.role as "host" | "player" | "spectator";
+      const { data: room } = await gameWaveSupabase.from("gamewave_rooms").select("game_key").eq("id", roomId).maybeSingle();
+      setRoomGameKey(room?.game_key === "orbit-breaker" ? "orbit-breaker" : "neon-drift");
       setCreatedRoomId(roomId);
       setIsRoomHost(role === "host");
       setRoomRole(role);
