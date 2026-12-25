@@ -1,4 +1,4 @@
-import { isBroadcastAction, isUuid } from "./validation.ts";
+import { isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -17,4 +17,13 @@ Deno.test("allows only the supported broadcast lifecycle actions", () => {
   assert(isBroadcastAction("end"), "end should pass");
   assert(!isBroadcastAction("publish"), "unimplemented publish must fail closed");
   assert(!isBroadcastAction("delete"), "unknown actions must fail closed");
+});
+
+Deno.test("requires the authenticated user to be the connected room host", () => {
+  const base = { roomHostUserId: "host-a", userId: "host-a", memberRole: "host", memberState: "connected" };
+  assert(isConnectedHost(base), "connected room host should be authorized");
+  assert(!isConnectedHost({ ...base, userId: "attacker" }), "another user must be denied");
+  assert(!isConnectedHost({ ...base, memberRole: "player" }), "players must be denied");
+  assert(!isConnectedHost({ ...base, memberState: "disconnected" }), "disconnected host must be denied");
+  assert(!isConnectedHost({ ...base, memberState: "reconnecting" }), "reconnecting host must be denied");
 });
