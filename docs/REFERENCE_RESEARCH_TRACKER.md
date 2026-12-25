@@ -139,3 +139,13 @@ The following sources add official evidence for selected titles outside racing. 
 ## Research coverage update
 
 The catalogue now has additional official-source partial coverage for Fortnite, Resident Evil, eFootball, The Crew Motorfest, EA SPORTS FC, The Sims 4 and Astro Bot. This still represents an initial controls/accessibility slice. Official technical documentation, platform/version distinctions and the full game-specific 48-point research checklist remain outstanding for most listed references.
+
+15. **Rainbow Six Siege — Ubisoft official support and accessibility resources**  
+    - Custom keyboard/mouse and controller input: https://www.ubisoft.com/en-us/help/article/000062518  
+    - ADS sensitivity: https://www.ubisoft.com/en-us/help/rainbow-six-siege/gameplay/article/adjusting-aim-down-sights-sensitivity-in-rainbow-six-siege/000101246  
+    - Year 11 Season 3 accessibility spotlight (published September 16, 2026): https://news.ubisoft.com/en-us/article/r2MFilRathMnz0nZ3zosN/rainbow-six-siege-accessibility-spotlight  
+    Ubisoft documents current remapping for controller and mouse/keyboard, multiple bindings, Press/Hold/Toggle interaction behavior, seven controller presets, separate sensitivity/dead-zone options and visual/audio accessibility controls. This is a recent, version-specific reference and must be rechecked when future game updates change the options.
+
+16. **Genshin Impact — HoYoverse official Help Center controller compatibility**  
+    https://support.hoyoverse.com/hc/en-us/articles/50333944370969-What-controllers-are-officially-supported  
+    The article is listed in the Genshin Impact Help Center collection and documents controller support by platform: Xbox and PlayStation controllers on PC, Xbox / DUALSHOCK 4 on iOS, and specified DualSense / DUALSHOCK 4 / Xbox Bluetooth controllers with minimum Android versions. Verify the target platform and game client before applying any controller assumption.
