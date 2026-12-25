@@ -251,6 +251,7 @@ Deno.serve(async request => {
     if (message.includes("stale_sequence") || message.includes("40001")) continue;
     if (message.includes("session_not_running")) return response({ error: "session_not_running" }, 409);
     if (message.includes("player_membership_required")) return response({ error: "player_role_required" }, 403);
+    if (message.includes("input_rate_limited")) return response({ error: "input_rate_limited" }, 429);
     if (message.includes("session_not_found")) return response({ error: "session_not_found" }, 404);
     return response({ error: "simulation_commit_failed" }, 500);
   }
