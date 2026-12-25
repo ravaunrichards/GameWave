@@ -69,7 +69,12 @@ try {
 
     if (id === "chess") {
       const board = page.locator("#chBoard");
-      await board.waitFor({ state: "visible" });
+      try {
+        await board.waitFor({ state: "visible", timeout: 8000 });
+      } catch (error) {
+        console.log(JSON.stringify({ id, chessStartupPanel: await page.locator("#gcPanel").innerText().catch(() => "<panel unavailable>") }));
+        throw error;
+      }
       await page.locator("#chMode").click();
       assert.match(await page.locator("#chMode").textContent(), /2 Players/);
 
