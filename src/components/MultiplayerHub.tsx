@@ -176,7 +176,7 @@ export default function MultiplayerHub() {
 
   async function redeem(event: FormEvent) {
     event.preventDefault();
-    if (!gameWaveSupabase || !inviteToken.trim()) return;
+    if (!gameWaveSupabase || !session || !inviteToken.trim()) return;
     setBusy(true);
     try {
       let token = inviteToken.trim();
