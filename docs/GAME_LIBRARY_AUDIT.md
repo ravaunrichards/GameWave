@@ -141,3 +141,17 @@ The browser checks prove launch and rendering smoke only. They do not prove ever
 - Adds pause/resume, automatic pause on window blur, restart, saved difficulty preference, responsive touch controls, configured keyboard/gamepad input and rumble on collision.
 - Retains the existing `gamewave.neondrift.best` local best-score key.
 - Adds deterministic simulation tests and Chromium checks for keyboard movement, touch movement, pause/resume and difficulty selection.
+
+
+## Latest exact-head verification (2026-12-25)
+
+GitHub Actions run [51800885593](https://github.com/ravaunrichards/GameWave/actions/runs/51800885593) passed on commit `a308cde33cfd75f47036c335350108407aacf4cb`.
+
+- Dependency audit, migration history/materialization, npm integrity tests, TypeScript typecheck and Vite production build passed.
+- Supabase `gamewave-state` and `gamewave-broadcast` function typechecks and Deno test suites passed.
+- Nightshift Racing 3D desktop WebGL and mobile touch browser tests passed.
+- The 21 legacy game routes and both first-party Canvas games passed launch/render smoke tests.
+- Neon Drift browser assertions passed: keyboard movement, pause/resume, touchscreen steering and Expert difficulty selection.
+- Orbit Breaker browser assertions passed: keyboard paddle movement, pause/resume and touchscreen paddle movement.
+
+This verifies the stated browser paths and tested inputs. It does not constitute full gameplay completion, physical-device validation or approval to publish every current library entry.
