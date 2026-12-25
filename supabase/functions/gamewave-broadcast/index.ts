@@ -88,7 +88,7 @@ Deno.serve(async request => {
     .eq("room_id", body.roomId)
     .eq("user_id", authData.user.id)
     .maybeSingle();
-  if (membershipError || membership?.role !== "host" || membership.state === "disconnected") {
+  if (membershipError || membership?.role !== "host" || membership.state !== "connected") {
     return response({ error: "active_host_membership_required" }, 403);
   }
 
