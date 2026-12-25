@@ -16,6 +16,7 @@ Deno.test("allows only implemented broadcast lifecycle actions", () => {
   assert(isBroadcastAction("status"), "status should pass");
   assert(isBroadcastAction("end"), "end should pass");
   assert(isBroadcastAction("join"), "join should pass");
+  assert(isBroadcastAction("remove_participant"), "remove_participant should pass");
   assert(!isBroadcastAction("publish"), "unknown publish action must fail closed");
   assert(!isBroadcastAction("delete"), "unknown actions must fail closed");
 });
