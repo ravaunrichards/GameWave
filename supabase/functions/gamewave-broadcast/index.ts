@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { isBroadcastAction, isUuid } from "./validation.ts";
 
 const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
@@ -56,9 +57,9 @@ Deno.serve(async request => {
     return response({ error: "invalid_json" }, 400);
   }
 
-  if (!["prepare", "status", "end"].includes(body.action ?? "")) return response({ error: "invalid_action" }, 400);
-  if (!body.roomId || !/^[0-9a-f-]{36}$/i.test(body.roomId)) return response({ error: "invalid_room_id" }, 400);
-  if (body.action === "end" && (!body.broadcastSessionId || !/^[0-9a-f-]{36}$/i.test(body.broadcastSessionId))) {
+  if (!isBroadcastAction(body.action)) return response({ error: "invalid_action" }, 400);
+  if (!isUuid(body.roomId)) return response({ error: "invalid_room_id" }, 400);
+  if (body.action === "end" && !isUuid(body.broadcastSessionId)) {
     return response({ error: "invalid_broadcast_session_id" }, 400);
   }
 
