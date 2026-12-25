@@ -52,11 +52,8 @@ using (
 );
 
 drop policy if exists gamewave_members_read_self_or_room on public.gamewave_room_members;
-create policy gamewave_members_read_self_or_room on public.gamewave_room_members for select to authenticated
-using (
-  user_id = (select auth.uid())
-  or exists (select 1 from public.gamewave_room_members mine where mine.room_id = room_id and mine.user_id = (select auth.uid()))
-);
+create policy gamewave_members_read_self on public.gamewave_room_members for select to authenticated
+using (user_id = (select auth.uid()));
 
 -- No direct client writes. Mutations are exposed only through the guarded RPCs below.
 revoke insert, update, delete on public.gamewave_rooms from anon, authenticated;
