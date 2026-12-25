@@ -214,6 +214,7 @@ assert.match(programStage, /track\.clone\(\)/);
 assert.match(programStage, /cancelAnimationFrame/);
 assert.match(programStage, /sourceVideoTracks/);
 assert.match(programStage, /onSourceVideoEnded/);
+assert.match(programStage, /output\?\.getTracks\(\)\.forEach\(track => track\.stop\(\)\)/);
 assert.match(programStage, /Hide camera overlay/);
 assert.match(programStage, /Mute program microphone/);
 assert.match(programStage, /Mute shared audio/);
