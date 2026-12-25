@@ -4,7 +4,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository and CI workflow committed; latest verified CI run #69 passed on commit `f6e7a3161281c0ff4a626c6945b37d84974d415d`; subsequent room-recovery commits require a fresh latest-head run |
+| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository and CI workflow committed; latest full CI run #81 passed on commit `1c17e3114a052f6773540001bc3d466bc5d830be`; any subsequent code or test changes require a fresh latest-head run |
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; broader game QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis/deadzone/inversion, validated profile loading, touch controls and best-effort haptics; broad device QA pending |
@@ -23,6 +23,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Added frontend recovery on auth-session restoration so reloads can restore the room, host controls and active session context.
 - Added integrity assertions for recovery and invite role restoration. A new CI run on the latest PR head is required before these changes are marked CI-verified.\n- Audited the room-leave SECURITY DEFINER RPC and found that any signed-in user could invoke it against an arbitrary room ID and create audit noise. Added a forward-only migration requiring actual membership before a member leaves or the host closes the room, plus integrity regression checks.
 - Added a 30-second persisted presence heartbeat, reconnecting/disconnected state transitions, cleanup handling, and a forward-only stale-presence expiry migration (90-second inactivity). Membership is retained when presence expires.
+- CI run #81 passed on commit `1c17e3114a052f6773540001bc3d466bc5d830be`: integrity checks, TypeScript, Vite production build, Deno setup and Edge Function typecheck all succeeded.
 - Live backend setup remains blocked until a dedicated GameWave Supabase project is provisioned and its URL/public key and server-side secrets are configured through secure project settings. Never put credentials in the repository or chat.
 
 ## Remaining Phase 4 completion gates
