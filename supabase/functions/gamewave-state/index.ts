@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "null",
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin"
@@ -58,8 +59,7 @@ Deno.serve(async request => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !allowedOrigin) return response({ error: "server_not_configured" }, 503);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return response({ error: "server_not_configured" }, 503);
   const requestOrigin = request.headers.get("Origin");
   if (requestOrigin && requestOrigin !== allowedOrigin) return response({ error: "origin_not_allowed" }, 403);
 
