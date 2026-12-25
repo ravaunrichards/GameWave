@@ -166,3 +166,16 @@ This verifies the stated browser paths and tested inputs. It does not constitute
 - Improves CPU ball pressure/support movement and improves pitch marking/scoreboard rendering.
 - Adds canvas telemetry for real ball speed, scores, shots and passes so browser checks verify game state changes.
 - Adds Chromium coverage to confirm pause/resume and that actual touch Shoot and Pass actions increment their counters.
+
+
+## Latest exact-head verification (2026-12-25)
+
+GitHub Actions [run 51801547187](https://github.com/ravaunrichards/GameWave/actions/runs/51801547187) passed on commit `0fbc5ff224146d12e2a43983640e68cca49d6a83`.
+- All 23 existing game routes passed Chromium launch/render smoke checks (21 legacy and two first-party games).
+- World Strikers: pause/resume passed, touch Shoot incremented the actual `data-shots` counter to 1, and touch Pass incremented `data-passes` to 1.
+- Neon Drift: keyboard movement, pause/resume, touch movement and Expert difficulty selection passed.
+- Orbit Breaker: keyboard paddle movement, pause/resume and touch paddle movement passed.
+- Nightshift Racing 3D: desktop WebGL and mobile touch browser tests passed.
+- Dependency audit, migration checks, npm tests, TypeScript, production build, and both Supabase function suites passed.
+
+Browser verification is not a replacement for physical device testing, full match/career completion QA, real gamepad hardware tests or extended stability testing.
