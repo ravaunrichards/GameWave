@@ -29,6 +29,7 @@ const required = [
   "src/components/BroadcastSessionControl.tsx",
   "src/components/LiveKitBroadcastRoom.tsx",
   "supabase/functions/gamewave-broadcast/index.ts",
+  "supabase/functions/gamewave-broadcast/deno.json",
   "supabase/functions/gamewave-broadcast/validation.ts",
   "supabase/functions/gamewave-broadcast/validation.test.ts",
   "supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql",
@@ -254,10 +255,14 @@ assert.ok(broadcastFunction.includes("new AccessToken(apiKey, apiSecret"));
 assert.ok(broadcastFunction.includes("await accessToken.toJwt()"));
 assert.ok(broadcastFunction.includes("canPublish: input.canPublish"));
 assert.ok(broadcastFunction.includes("canJoinBroadcast"));
+assert.ok(broadcastFunction.includes("new LiveKitAPI"));
+assert.ok(broadcastFunction.includes("livekit.room.deleteRoom"));
+assert.ok(broadcastFunction.includes("LIVEKIT_API_SECRET"));
 assert.ok(broadcastFunction.includes("action === \"join\""));
 assert.ok(broadcastValidation.includes("isBroadcastAction"));
 assert.ok(broadcastValidation.includes("isConnectedHost"));
 assert.ok(broadcastValidation.includes("canJoinBroadcast"));
+assert.ok(readFileSync("supabase/functions/gamewave-broadcast/deno.json", "utf8").includes("auto"));
 assert.ok(readFileSync("supabase/functions/gamewave-broadcast/validation.test.ts", "utf8").includes("reconnecting host must be denied"));
 assert.ok(broadcastMigration.includes("enable row level security"));
 assert.ok(broadcastMigration.includes("revoke all on table public.gamewave_broadcast_sessions from public, anon, authenticated"));
