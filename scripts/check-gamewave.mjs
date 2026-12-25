@@ -22,6 +22,7 @@ const required = [
   "supabase/migrations/20261225000100_gamewave_standalone_core.sql",
   "supabase/migrations/20261225000200_gamewave_room_operations.sql",
   "supabase/migrations/20261225000300_gamewave_session_lifecycle.sql",
+  "supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -39,6 +40,7 @@ const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
 const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
+const atomicWrites = readFileSync("supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
@@ -79,6 +81,11 @@ assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
 assert.match(stateRelay, /host_authority_required/);
 assert.match(stateRelay, /stale_sequence/);
+assert.match(stateRelay, /gamewave_write_snapshot/);
+assert.doesNotMatch(stateRelay, /\.from\("gamewave_state_snapshots"\)\s*\.insert/);
+assert.match(atomicWrites, /pg_advisory_xact_lock/);
+assert.match(atomicWrites, /gamewave_write_snapshot/);
+assert.match(atomicWrites, /to service_role/);
 assert.match(stateRelay, /invalid_body/);
 assert.match(stateRelay, /typeof sequence !== "number"/);
 assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
