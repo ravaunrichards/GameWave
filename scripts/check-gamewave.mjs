@@ -117,7 +117,7 @@ assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
-assert.match(stateRelay, /host_authority_required/);
+assert.match(stateRelay, /player_role_required/);
 assert.match(stateRelay, /stale_sequence/);
 assert.match(stateRelay, /gamewave_commit_simulation_snapshot/);
 assert.doesNotMatch(stateRelay, /\.from\("gamewave_state_snapshots"\)\s*\.insert/);
