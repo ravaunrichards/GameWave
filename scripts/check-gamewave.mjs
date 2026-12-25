@@ -17,6 +17,8 @@ const required = [
   "src/lib/game-state.ts",
   "src/hooks/useGameWaveSessionSync.ts",
   "supabase/functions/gamewave-state/index.ts",
+  "supabase/functions/gamewave-state/simulation.ts",
+  "supabase/functions/gamewave-state/simulation.test.ts",
   "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
@@ -64,6 +66,8 @@ const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_pr
 const authoritativeSimulation = readFileSync("supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql", "utf8");
 const inputRateLimits = readFileSync("supabase/migrations/20261225030150_gamewave_input_rate_limits.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
+const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
+const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
@@ -160,7 +164,7 @@ assert.match(stateRelay, /state_too_deep/);
 assert.match(stateRelay, /forbiddenKeys/);
 assert.match(stateRelay, /state_array_too_large/);
 assert.match(stateRelay, /const shapeError = validateStateShape\(nextState\)/);
-assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
+assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);\nassert.match(stateRelay, /from "\\.\\/simulation\\.ts"/);\nassert.match(simulation, /export function advanceAuthoritativeState/);\nassert.match(simulationTests, /Neon Drift applies player input/);\nassert.match(simulationTests, /Orbit Breaker resolves brick collisions/);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
