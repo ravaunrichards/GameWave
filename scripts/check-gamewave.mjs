@@ -9,6 +9,7 @@ const required = [
   "src/hooks/useControllerProfile.ts",
   "src/hooks/useGameWaveAuth.ts",
   "src/lib/supabase.ts",
+  "src/lib/game-state.ts",
   "src/lib/capabilities.ts",
   "src/lib/capture.ts",
   "src/lib/controller-profile.ts",
@@ -294,3 +295,11 @@ const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")
 assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
+
+const supabaseAdapter = readFileSync("src/lib/supabase.ts", "utf8");
+assert.match(supabaseAdapter, /VITE_GAMEWAVE_MODE/);
+assert.match(supabaseAdapter, /VITE_SUPABASE_URL/);
+assert.match(supabaseAdapter, /VITE_SUPABASE_PUBLISHABLE_KEY/);
+assert.match(supabaseAdapter, /bindTikoraSupabaseClient/);
+assert.match(supabaseAdapter, /gameWaveMode !== "tikora"/);
+assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getGameWaveSupabase/);
