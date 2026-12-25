@@ -5,6 +5,9 @@ import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } f
 const required = [
   "src/App.tsx",
   "public/legacy/README.md",
+  "docs/GAME_LIBRARY_AUDIT.md",
+  "docs/REFERENCE_RESEARCH_TRACKER.md",
+  "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
   "src/games/NeonDrift.tsx",
   "src/games/OrbitBreaker.tsx",
   "src/games/NightshiftRacing3D.tsx",
