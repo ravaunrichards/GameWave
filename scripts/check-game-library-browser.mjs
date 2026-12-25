@@ -68,22 +68,24 @@ try {
     assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
 
     if (id === "chess") {
-      const status = page.locator("#chMsg");
-      const cell = (square) => page.locator('#gcxDom [data-i="' + square + '"]');
-      await status.waitFor({ state: "visible", timeout: 10000 });
+      const chessRoot = page.locator("#gcxDom");
+      await chessRoot.waitFor({ state: "visible", timeout: 15000 });
+      const status = chessRoot.locator("#chMsg");
+      const cell = (square) => chessRoot.locator('[data-i="' + square + '"]');
+      await status.waitFor({ state: "visible", timeout: 15000 });
       await page.locator("#chMode").click();
       assert.match(await page.locator("#chMode").textContent(), /2 Players/);
 
       await cell(52).click();
       await cell(36).click();
-      await page.waitForFunction(() => document.querySelector("#chMsg")?.getAttribute("data-turn") === "b");
+      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.getAttribute("data-turn") === "b");
       assert.equal(await cell(36).textContent(), "♙", "e2-e4 must move the white pawn to e4");
       assert.equal(await status.getAttribute("data-halfmove"), "0", "a pawn move must reset the halfmove clock");
       assert.equal(await status.getAttribute("data-position-count"), "1", "the opening position must not be counted as a duplicate");
 
       await cell(12).click();
       await cell(28).click();
-      await page.waitForFunction(() => document.querySelector("#chMsg")?.getAttribute("data-turn") === "w");
+      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.getAttribute("data-turn") === "w");
       const moveCountBeforeIllegal = await status.getAttribute("data-move-count");
       await cell(63).click();
       await cell(47).click();
@@ -103,7 +105,7 @@ try {
         await cell(from).click();
         await cell(to).click();
       }
-      await page.waitForFunction(() => document.querySelector("#chMsg")?.textContent?.toLowerCase().includes("threefold repetition"));
+      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.textContent?.toLowerCase().includes("threefold repetition"));
       assert.equal(await status.getAttribute("data-position-count"), "3", "returning to the initial position three times must trigger threefold repetition");
 
       await page.locator("#chNew").click();
