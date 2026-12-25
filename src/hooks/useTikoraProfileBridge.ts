@@ -26,8 +26,9 @@ function safeText(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
-function safeHttpsUrl(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 2048) return null;
+function safeImageUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 420_000) return null;
+  if (/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
   try {
     const parsed = new URL(value);
     return parsed.protocol === "https:" ? parsed.href : null;
@@ -52,8 +53,8 @@ function parseSyncMessage(value: unknown): SyncMessage | null {
       userId,
       displayName: safeText(candidate.displayName, 80) || "Tikora player",
       username: safeText(candidate.username, 40).replace(/^@/, ""),
-      avatarUrl: safeHttpsUrl(candidate.avatarUrl),
-      coverUrl: safeHttpsUrl(candidate.coverUrl),
+      avatarUrl: safeImageUrl(candidate.avatarUrl),
+      coverUrl: safeImageUrl(candidate.coverUrl),
     },
   };
 }
@@ -73,13 +74,42 @@ function readCachedProfile(): TikoraGameWaveProfile | null {
   }
 }
 
-function cacheProfile(profile: TikoraGameWaveProfile | null): void {
+let profileCacheRevision = 0;
+
+async function cacheImage(url: string | null): Promise<string | null> {
+  if (!url || url.startsWith("data:image/")) return url;
   try {
-    if (!profile) {
-      localStorage.removeItem(PROFILE_CACHE_KEY);
-      return;
-    }
-    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ profile, syncedAt: Date.now() }));
+    const response = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("image/")) return url;
+    const blob = await response.blob();
+    if (blob.size > 300_000) return url;
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : url);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
+async function cacheProfile(profile: TikoraGameWaveProfile | null): Promise<void> {
+  const revision = ++profileCacheRevision;
+  if (!profile) {
+    try { localStorage.removeItem(PROFILE_CACHE_KEY); } catch { /* Storage may be unavailable. */ }
+    return;
+  }
+  const [avatarUrl, coverUrl] = await Promise.all([
+    cacheImage(profile.avatarUrl),
+    cacheImage(profile.coverUrl),
+  ]);
+  if (revision !== profileCacheRevision) return;
+  try {
+    localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({
+      profile: { ...profile, avatarUrl, coverUrl },
+      syncedAt: Date.now(),
+    }));
   } catch {
     // Storage can be unavailable or full; the live profile still works in the iframe.
   }
@@ -103,7 +133,7 @@ export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile 
       const message = parseSyncMessage(event.data);
       if (!message) return;
       setProfile(message.profile);
-      cacheProfile(message.profile);
+      void cacheProfile(message.profile);
       window.parent.postMessage({
         type: "GAMEWAVE_PROFILE_SYNC_ACK_V1",
         version: 1,
