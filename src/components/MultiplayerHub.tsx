@@ -35,6 +35,7 @@ export default function MultiplayerHub() {
   const [inviteToken, setInviteToken] = useState("");
   const [createdRoomId, setCreatedRoomId] = useState("");
   const [isRoomHost, setIsRoomHost] = useState(false);
+  const [roomRole, setRoomRole] = useState("member");
   const [activeSessionId, setActiveSessionId] = useState("");
   const [sessionStatus, setSessionStatusState] = useState<"running" | "paused" | "finished" | "aborted" | "">("");
   const [roomPresence, setRoomPresence] = useState<{ user_id: string; label: string; role: string }[]>([]);
@@ -76,14 +77,14 @@ export default function MultiplayerHub() {
         await channel.track({
           user_id: session.user.id,
           label: `Player ${session.user.id.slice(0, 6)}`,
-          role: isRoomHost ? "host" : "member"
+          role: roomRole
         });
       }
     });
     return () => {
       void gameWaveSupabase?.removeChannel(channel);
     };
-  }, [createdRoomId, isRoomHost, session]);
+  }, [createdRoomId, roomRole, session]);
 
   async function signIn(event: FormEvent) {
     event.preventDefault();
@@ -113,6 +114,7 @@ export default function MultiplayerHub() {
       });
       setCreatedRoomId(roomId);
       setIsRoomHost(true);
+      setRoomRole("host");
       setActiveSessionId("");
       setSessionStatusState("");
       setMessage("Room created. Generate a one-time invite or share the public room listing.");
@@ -152,6 +154,7 @@ export default function MultiplayerHub() {
       const roomId = await redeemRoomInvite(rpcClient(), token);
       setCreatedRoomId(roomId);
       setIsRoomHost(false);
+      setRoomRole("member");
       setMessage("Invite accepted. You are now a member of the room.");
       await loadRooms();
     } catch (error) {
@@ -168,6 +171,7 @@ export default function MultiplayerHub() {
       await joinPublicRoom(rpcClient(), roomId, role);
       setCreatedRoomId(roomId);
       setIsRoomHost(false);
+      setRoomRole(role);
       setMessage(`Joined public room as ${role}.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not join room.");
@@ -205,6 +209,7 @@ export default function MultiplayerHub() {
     await gameWaveSupabase.auth.signOut();
     setCreatedRoomId("");
     setIsRoomHost(false);
+    setRoomRole("member");
     setActiveSessionId("");
     setSessionStatusState("");
     setInviteToken("");
