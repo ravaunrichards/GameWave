@@ -379,5 +379,5 @@ assert.match(gamewaveApp, /tab === "classic"/);
 assert.match(gamewaveApp, /src="\/legacy\//);
 assert.match(gamewaveApp, /Play Classic Games/);
 const mainEntry = readFileSync("src/main.tsx", "utf8");
-assert.match(mainEntry, /get\\("embedded"\\) === "1"/);
+assert.match(mainEntry, /get\("embedded"\) === "1"/);
 console.log("PASS: classic migrated games render inside the GameWave library tab.");
