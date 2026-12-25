@@ -79,7 +79,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     { id: "settings", label: "Preferences", icon: Settings2 }
   ];
 
-  return <div className={"app-shell" + (embedded ? " embedded-app" : "")}>
+  return <div className={"app-shell" + (embedded ? " embedded-app" : "") + (tab === "classic" ? " classic-library-mode" : "")}>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Zap size={22} fill="currentColor" /></div><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
