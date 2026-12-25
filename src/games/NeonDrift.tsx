@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
+import type { ControllerProfile } from "../lib/controller-profile";
 
 type Obstacle = { x: number; y: number; width: number; height: number; speed: number };
 
-export default function NeonDrift({ onExit }: { onExit: () => void }) {
+export default function NeonDrift({ onExit, profile }: { onExit: () => void; profile: ControllerProfile }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
@@ -25,7 +26,7 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
     let obstacles: Obstacle[] = [];
     let frame = 0;
     let currentScore = 0;
-    let active = running && !gameOver;
+    let active = running && !gameOver;\n    let animationFrame = 0;
     const keys = new Set<string>();
     const down = (event: KeyboardEvent) => {
       if (["ArrowLeft", "ArrowRight", "a", "d", " "].includes(event.key)) event.preventDefault();
@@ -90,12 +91,12 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
       }
       currentScore += 0.18;
       if (frame % 8 === 0) setScore(Math.floor(currentScore));
-      requestAnimationFrame(draw);
+      animationFrame = requestAnimationFrame(draw);
     };
-    const raf = requestAnimationFrame(draw);
+    animationFrame = requestAnimationFrame(draw);
     return () => {
       active = false;
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(animationFrame);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
@@ -110,8 +111,8 @@ export default function NeonDrift({ onExit }: { onExit: () => void }) {
 
   return <div className="neon-game">
     <div className="neon-game-head"><button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button><div><span className="eyebrow">GAMEWAVE ORIGINAL</span><h2>NEON DRIFT</h2></div><div className="game-score"><span>SCORE</span><b>{score.toString().padStart(4, "0")}</b></div></div>
-    <canvas ref={canvasRef} className="neon-canvas" aria-label="Neon Drift arcade game. Use left and right arrow keys, A and D, or a connected gamepad."/>
+    <canvas ref={canvasRef} className="neon-canvas" aria-label="Neon Drift arcade game. Use the configured left and right keys, touch controls, or a connected gamepad."/>
     {gameOver && <div className="game-over"><Trophy size={30}/><h3>Run complete</h3><p>Final score: {score}</p><button className="primary-button" onClick={restart}><RotateCcw size={15}/> Play again</button></div>}
-    <div className="neon-controls"><span>← → / A D / GAMEPAD</span><div className="touch-controls"><button onPointerDown={() => touchDirection.current = -1} onPointerUp={() => touchDirection.current = 0} onPointerLeave={() => setTouchDirection(0)}>◀</button><button onPointerDown={() => touchDirection.current = 1} onPointerUp={() => setTouchDirection(0)} onPointerLeave={() => setTouchDirection(0)}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
+    <div className="neon-controls"><span>{profile.leftKey} / {profile.rightKey} / GAMEPAD</span><div className="touch-controls"><button onPointerDown={() => touchDirection.current = -1} onPointerUp={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>◀</button><button onPointerDown={() => touchDirection.current = 1} onPointerUp={() => setTouchDirection(0)} onPointerLeave={() => setTouchDirection(0)}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
   </div>;
 }
