@@ -17,7 +17,7 @@ for (let index = 0; index < entries.length; index += 1) {
   if (index > 0) assert.ok(entry.version > entries[index - 1].version, "Supabase migration versions must increase at " + entry.file);
 }
 
-assert.equal(entries.length, 17, "Expected all 17 GameWave database migrations");
+assert.equal(entries.length, 18, "Expected all 18 GameWave database migrations");
 assert.equal(entries[0].version, "20261225025537", "Standalone migration history must preserve original applied versions");
-assert.equal(entries.at(-1).version, "20261225044242", "Latest standalone migration version must match applied room moderation migration");
+assert.equal(entries.at(-1).version, "20261225055448", "Latest standalone migration version must match applied realtime room events migration");
 console.log("Verified " + entries.length + " numbered GameWave migrations and preserved all applied Supabase version IDs.");
