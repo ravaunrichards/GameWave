@@ -7,6 +7,40 @@ const corsHeaders = {
   "Vary": "Origin"
 };
 
+function validateStateShape(value: unknown): string | null {
+  let visited = 0;
+  const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
+  const walk = (node: unknown, depth: number): string | null => {
+    visited += 1;
+    if (visited > 2500) return "state_too_complex";
+    if (depth > 12) return "state_too_deep";
+    if (node === null || typeof node === "boolean") return null;
+    if (typeof node === "number") return Number.isFinite(node) ? null : "invalid_state_number";
+    if (typeof node === "string") return node.length <= 4096 ? null : "state_string_too_large";
+    if (Array.isArray(node)) {
+      if (node.length > 1000) return "state_array_too_large";
+      for (const item of node) {
+        const error = walk(item, depth + 1);
+        if (error) return error;
+      }
+      return null;
+    }
+    if (typeof node === "object") {
+      const entries = Object.entries(node as Record<string, unknown>);
+      if (entries.length > 250) return "state_object_too_large";
+      for (const [key, item] of entries) {
+        if (forbiddenKeys.has(key)) return "invalid_state_key";
+        if (key.length > 128) return "state_key_too_large";
+        const error = walk(item, depth + 1);
+        if (error) return error;
+      }
+      return null;
+    }
+    return "invalid_state_value";
+  };
+  return walk(value, 0);
+}
+
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -100,6 +134,8 @@ Deno.serve(async request => {
   if (session.status !== "running") return response({ error: "session_not_running" }, 409);
   if (typeof sequence !== "number" || !Number.isSafeInteger(sequence) || sequence < 1) return response({ error: "invalid_sequence" }, 400);
   if (state === null || typeof state !== "object" || Array.isArray(state)) return response({ error: "invalid_state" }, 400);
+  const shapeError = validateStateShape(state);
+  if (shapeError) return response({ error: shapeError }, 400);
 
   let serialized: string | undefined;
   try { serialized = JSON.stringify(state); } catch { return response({ error: "invalid_state" }, 400); }
