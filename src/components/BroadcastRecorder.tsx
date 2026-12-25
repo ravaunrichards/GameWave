@@ -10,6 +10,17 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
   const [error, setError] = useState("");
   const [downloadUrl, setDownloadUrl] = useState("");
   const [mimeType, setMimeType] = useState("");
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [recordedBytes, setRecordedBytes] = useState(0);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+    const timer = window.setInterval(() => {
+      if (startedAtRef.current !== null) setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [recording]);
 
   useEffect(() => () => {
     const recorder = recorderRef.current;
@@ -45,12 +56,18 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       return;
     }
     chunksRef.current = [];
+    setElapsedSeconds(0);
+    setRecordedBytes(0);
+    startedAtRef.current = Date.now();
     if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
     downloadUrlRef.current = null;
     setDownloadUrl("");
     setMimeType(recorder.mimeType || selectedMime || "video/webm");
     recorder.ondataavailable = event => {
-      if (event.data.size > 0) chunksRef.current.push(event.data);
+      if (event.data.size > 0) {
+        chunksRef.current.push(event.data);
+        setRecordedBytes(total => total + event.data.size);
+      }
     };
     const stopOnEnded = () => {
       if (recorder.state !== "inactive") recorder.stop();
@@ -68,6 +85,8 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
     };
     recorder.onstop = () => {
       detachTrackListeners();
+      if (startedAtRef.current !== null) setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
+      startedAtRef.current = null;
       if (chunksRef.current.length) {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
         const url = URL.createObjectURL(blob);
@@ -83,6 +102,7 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       setRecording(true);
     } catch (cause) {
       detachTrackListeners();
+      startedAtRef.current = null;
       setError(cause instanceof Error ? cause.message : "Unable to start local recording.");
     }
   }
@@ -102,7 +122,7 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
         ? <button type="button" onClick={stop} aria-label="Stop local recording">Stop recording</button>
         : <button type="button" onClick={start} disabled={!program?.getVideoTracks().some(track => track.readyState === "live") && !screen?.getVideoTracks().some(track => track.readyState === "live") && !av?.getVideoTracks().some(track => track.readyState === "live")}>Start local recording</button>}
     </div>
-    <p role="status" aria-live="polite" style={{ marginBottom: 0 }}>{recording ? "Recording locally…" : downloadUrl ? "Recording ready to save." : "Not recording."}</p>
+    <p role="status" aria-live="polite" style={{ marginBottom: 0 }}>{recording ? "Recording locally…" : downloadUrl ? "Recording ready to save." : "Not recording."} · {Math.floor(elapsedSeconds / 60).toString().padStart(2, "0")}:{(elapsedSeconds % 60).toString().padStart(2, "0")} · {(recordedBytes / (1024 * 1024)).toFixed(1)} MB</p>
     {error && <p role="alert">{error}</p>}
     {downloadUrl && <p><a href={downloadUrl} download={`gamewave-recording-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`}>Download recording ({mimeType})</a></p>}
   </section>;
