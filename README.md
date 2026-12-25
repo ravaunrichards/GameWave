@@ -61,3 +61,8 @@ See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase 
 ### Integrated client binding
 
 When the GameWave module is hosted by TIKORA, import `bindTikoraSupabaseClient` from the GameWave Supabase adapter and pass the application's already-created `supabase` singleton before rendering the feature. This shares the existing TIKORA auth session and prevents GameWave from creating an independent integrated auth identity. The adapter throws if this binding is attempted while `VITE_GAMEWAVE_MODE` is not `tikora`.
+
+
+## Classic Game Library migration
+
+The first-party browser game collection previously associated with Tikora Academy is now included in `public/legacy/` and served by GameWave at `/legacy/`. The React GameWave Game Library links directly to this collection. Course quizzes and formal learning assessments remain in Academy.
