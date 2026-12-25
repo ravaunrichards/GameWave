@@ -168,3 +168,28 @@ Deno.test("Neon Drift difficulty changes obstacle challenge and survives all-pla
   assert(eliminated !== null, "collision tick should be simulated");
   assert(eliminated.status === "finished", "session should finish when its last player is eliminated");
 });
+
+Deno.test("Neon Drift rejects input from an eliminated player while remaining players continue", () => {
+  const previous = {
+    gameKey: "neon-drift",
+    tick: 4,
+    elapsedSeconds: 0.5,
+    nextObstacleAt: 1,
+    spawnSequence: 0,
+    difficulty: "standard",
+    players: {
+      "player-a": { x: 400, score: 20, alive: false },
+      "player-b": { x: 200, score: 20, alive: true }
+    },
+    obstacles: [],
+    status: "running",
+    lastUpdatedAtMs: 1000
+  };
+  assert(advanceAuthoritativeState("neon-drift", previous, "player-a", 1, 1125) === null,
+    "eliminated player input must be rejected");
+  const next = advanceAuthoritativeState("neon-drift", previous, "player-b", 1, 1125);
+  assert(next !== null, "remaining player should continue the shared session");
+  const players = next.players as Record<string, { alive: boolean; x: number }>;
+  assert(players["player-a"].alive === false, "eliminated player must remain eliminated");
+  assert(players["player-b"].alive === true, "active player should remain active");
+});
