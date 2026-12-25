@@ -28,7 +28,7 @@ type PublicRoom = {
 
 const rpcClient = () => gameWaveSupabase as unknown as GameWaveRpcClient;
 
-export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void }) {
+export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void; onBroadcastRoomChange?: (roomId: string | null, isHost: boolean) => void }) {
   const { session, loading, configured } = useGameWaveAuth();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -49,6 +49,10 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
   useEffect(() => {
     onSessionChange?.(activeSessionId || null, roomRole, roomGameKey);
   }, [activeSessionId, roomRole, onSessionChange]);
+
+  useEffect(() => {
+    onBroadcastRoomChange?.(createdRoomId || null, Boolean(createdRoomId) && isRoomHost);
+  }, [createdRoomId, isRoomHost, onBroadcastRoomChange]);
 
   const loadRooms = useCallback(async () => {
     if (!gameWaveSupabase || !session) return;
