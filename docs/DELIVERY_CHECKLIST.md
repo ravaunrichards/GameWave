@@ -6,7 +6,7 @@ This is the authoritative phase tracker for GameWave, a standalone development r
 
 | Phase | Scope | Status | Evidence / remaining work |
 |---|---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | IMPLEMENTED — release hygiene pending | Standalone Vite/React/TypeScript repository, Supabase project separation, placeholder-only `.env.example`, CI workflow, and documented architecture exist. CI run #51717733391 passed on exact head bbf5ce42602158f6021ad4347504bae3f40ad73e; CI run #51718066887 passed on exact head 3038441e05a693b65b9fd641ec21d071bb026e83: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. CI run #51718461848 passed on exact head ce1bb73383dc4b64fbf92a906c3322821384b006: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. Remaining: deterministic lockfile/npm ci, formal license/provenance decision, dependency/security audit workflow, production hosting and deployment/rollback verification. |
+| 0 | Repository foundation, architecture, security boundaries | PARTIAL — migration architecture normalized | Standalone Vite/React/TypeScript repository, placeholder-only `.env.example`, CI workflow, and TIKORA-compatible manifest-based numbered GameWave migrations exist. Standalone native Supabase versions 20261225025537–20261225030200 are preserved in the GameWave manifest; integration maps the same SQL into TIKORA's global sequence 187–201. CI run #51717733391 passed on exact head bbf5ce42602158f6021ad4347504bae3f40ad73e; CI run #51718066887 passed on exact head 3038441e05a693b65b9fd641ec21d071bb026e83: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. CI run #51718461848 passed on exact head ce1bb73383dc4b64fbf92a906c3322821384b006: npm test, TypeScript, Vite build, Deno function type-check and Deno simulation tests. Remaining: deterministic lockfile/npm ci, formal license/provenance decision, dependency/security audit workflow, production hosting and deployment/rollback verification. |
 | 1 | Standalone shell, navigation, responsive workspace | IMPLEMENTED — browser QA pending | Command center, game library, multiplayer, broadcast and preferences workspaces are present. Responsive layout and accessibility still need real-browser/mobile checks, keyboard-only navigation, screen-reader review and viewport regression tests. |
 | 2 | Game library and playable first-party game runtimes | PARTIAL | Neon Drift and Orbit Breaker are playable local prototypes with scoring/restart and local best-score persistence. The planned broader premium game library, gameplay balance, automated browser gameplay tests and end-to-end playthrough QA are not complete. |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL | Browser Gamepad detection, keyboard remapping, axis selection/deadzone/inversion, persistent validated profiles, touch controls and best-effort rumble exist. Actual controller model/OS/browser matrix testing, gamepad button remapping/calibration and mobile-device verification remain. |
@@ -20,8 +20,8 @@ This is the authoritative phase tracker for GameWave, a standalone development r
 
 ## Verified current backend state
 
-- Dedicated GameWave Supabase project: uqvdyzsyajcctdbnlrny in us-east-1; separate from TIKORA.
-- 15 migrations are recorded as applied in the remote migration history, including `gamewave_broadcast_sessions`.
+- Dedicated GameWave Supabase project used only for standalone development: uqvdyzsyajcctdbnlrny in us-east-1. Integrated production uses TIKORA's Supabase project and global migration manifest.
+- 15 original 14-digit versions are recorded as applied in the standalone remote migration history, including `gamewave_broadcast_sessions`; clean numbered source filenames now map to those exact existing versions. Integrated TIKORA migrations are appended as global sequences 187–201, never as duplicate 001–015 files in TIKORA.
 - Eight gamewave_* public tables were verified with RLS enabled.
 - `gamewave-state` Edge Function is ACTIVE at version 6 with JWT verification enabled. `gamewave-broadcast` is ACTIVE at version 1 with JWT verification enabled; its current default allowed origin remains `http://localhost:5173` until the production GameWave frontend origin is supplied as a server-side setting.
 - Supabase security, performance and health advisor checks report complete with no findings.
@@ -67,3 +67,14 @@ Implementation order:
 4. Verify host publishing and viewer receiving across two independent authenticated browsers, reconnect, source removal, audio routing and cleanup.
 
 Phase 5 is not release-complete until a real publish/receive test succeeds. Local preview, an authorization lease, and local recording must never be described as a live broadcast.
+
+
+## Migration architecture — standalone and TIKORA integration
+
+- [x] Normalize the standalone GameWave SQL source to `001_gamewave_standalone_core.sql` through `015_gamewave_broadcast_sessions.sql`.
+- [x] Preserve every original applied 14-digit standalone Supabase version in `supabase/migration-manifest.json`.
+- [x] Adopt TIKORA's manifest + isolated Supabase CLI materialization pattern; source config disables direct migration execution.
+- [ ] Append the same 15 SQL bodies to TIKORA's global migration sequence 187–201 and verify the TIKORA migration bridge/CI before deployment.
+- [ ] Verify migrations against a disposable TIKORA-compatible database before any production application.
+
+Never run GameWave 001–015 as top-level migration numbers inside TIKORA. TIKORA's global sequence is the only production migration history after integration.
