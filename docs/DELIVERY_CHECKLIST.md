@@ -4,49 +4,45 @@ This checklist is the source of truth for the independent GameWave repository. A
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; CI run #63 passed on the current PR head; atomic snapshot-write hardening added afterward and requires a fresh latest-head CI run |
-| 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
-| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; Pixel Arena and broader game QA pending |
-| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion, validated profile loading, and best-effort dual-rumble feedback where supported; broad device QA pending |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, realtime room presence, host-controlled start/pause/resume/finish lifecycle, member/host room-leave controls, and host-authorized state snapshot relay with serialized atomic sequence enforcement; state payloads now have recursive depth/node/array/object/string/key limits and reject prototype-sensitive keys; backend deployment, integration tests, reconnect recovery, and server-simulated game authority pending |
-| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
-| 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
-| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — dedicated Supabase client/auth integration, RPC client, Edge Function state relay and schema migrations and atomic snapshot-write RPC committed; recursive state-shape validation added; project provisioning, migration execution, rate limits, moderation and authoritative simulation service pending |
+| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository and CI workflow committed; latest verified CI run #69 passed on commit `f6e7a3161281c0ff4a626c6945b37d84974d415d`; subsequent room-recovery commits require a fresh latest-head run |
+| 1 | Standalone shell, navigation, responsive workspace | PARTIAL — responsive shell and five workspaces committed; accessibility and browser QA pending |
+| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; broader game QA pending |
+| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis/deadzone/inversion, validated profile loading, touch controls and best-effort haptics; broad device QA pending |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | IN PROGRESS — authenticated rooms, public join, hashed invites, host/player/spectator roles, Realtime presence, host session lifecycle, atomic snapshot sequence writes, recursive payload validation, and authenticated active-room/session recovery after reload; live backend deployment, integration tests, stale-presence cleanup, reconnect/latency stress tests and authoritative game simulation remain |
+| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only; no provider publishing or token issuance |
+| 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED — session recovery is covered in Phase 4; visual layout editor and persistent layout profiles remain |
+| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — schema/RLS migrations, RPC lifecycle, atomic snapshot writes and Edge Function relay committed; dedicated project provisioning, migration execution, rate limits, moderation and live integration tests pending |
 | 8 | Native platform adapters and device integrations | NOT STARTED |
 | 9 | Security, accessibility, performance, observability | NOT STARTED |
 | 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
 
-## Implemented in the initial foundation
+## Latest implementation checkpoint
 
-- Standalone React + TypeScript + Vite application entry point.
-- Responsive command-center shell and navigation.
-- Capability reporting for browser gamepad, media capture, and secure context.
-- Browser Gamepad API connection detection and live polling.
-- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by both games; stored profiles are normalized and invalid/corrupt values fall back safely.
-- Two playable GameWave originals: Neon Drift and Orbit Breaker, both supporting configured keyboard, touch, and gamepad-axis steering with saved best scores.
-- Dedicated Supabase email-link sign-in, authenticated public-room discovery, room creation, player/spectator joining, one-use hashed invites, and host session controls.
-- User-initiated local screen capture and camera/microphone capture with explicit browser permission.
-- Local stage preview and stop controls.
-- Five stage layout selection presets (visual selection only; full editor not yet implemented).
-- Explicit UI messaging that local capture is not a published livestream.
-- Typed standalone multiplayer RPC client, Supabase email-link auth UI, public room discovery, room creation/joining, hashed invite creation/redemption, and dedicated schema/RLS migrations for rooms, memberships, sessions, snapshots, profiles, and audit events.
-- No TIKORA dependency and no hard-coded service credentials.
+- CI run #69 passed integrity tests, TypeScript, Vite production build and Deno Edge Function typecheck on commit `f6e7a3161281c0ff4a626c6945b37d84974d415d`.
+- Added `gamewave_get_my_active_room()`, an authenticated recovery RPC that restores the signed-in user's most recent non-closed room, role and active session, and marks their membership connected.
+- Added frontend recovery on auth-session restoration so reloads can restore the room, host controls and active session context.
+- Added integrity assertions for the recovery migration and UI integration. A new CI run on the latest PR head is required before these newest changes are marked CI-verified.
+- Live backend setup remains blocked until a dedicated GameWave Supabase project is provisioned and its URL/public key and server-side secrets are configured through secure project settings. Never put credentials in the repository or chat.
 
-## Latest implementation checkpoint\n\n- PR #1 head `047cd836f170968b4973efe03f4cc07a0767d0b2` added recursive state payload validation to the multiplayer Edge Function.\n- The integrity script now asserts the payload complexity, depth, collection-size, and unsafe-key guards.\n- GitHub Actions run #66 passed on the prior head `d1e6bc4d4804d116aa7f38e5a743479112098890`; a new run on the current head is required before this checkpoint can be marked CI-verified.\n- Live backend setup is blocked until a dedicated Supabase project is provisioned and its URL/public key and server-side secrets are configured through secure project settings. No credentials belong in this repository or chat.\n\n## Required before calling the product complete
+## Remaining Phase 4 completion gates
 
-- Additional first-party game runtimes (Pixel Arena is intentionally not advertised until playable), automated gameplay/input tests, and game QA.
-- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.
-- Provision a dedicated GameWave Supabase project, apply all migrations, configure email redirect allow-lists, and run policy/RPC integration tests before enabling multiplayer for users.
-- Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
-- Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
-- Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
-- Persistent user settings, room/session recovery, and layout editor.
+- Deploy migrations to a dedicated GameWave Supabase project and verify the recovery RPC, RLS policies, room lifecycle and atomic state-write RPC against a real authenticated database.
+- Add stale-presence expiry/cleanup and reconnect/latency/resynchronization stress tests.
+- Add server-authoritative game rules/state simulation and anti-cheat boundaries; current snapshot relay is host-authorized transport, not authoritative simulation.
+- Verify host departure, member departure, invite redemption, room capacity, concurrent joins, duplicate sequence writes, expired sessions and session recovery.
+- Do not mark Phase 4 complete until automated and live backend integration tests pass.
+
+## Remaining product completion gates
+
+- More playable first-party games and automated gameplay/input tests.
+- Real streaming provider integration with token issuance, publication, subscriptions, moderation and reconnect.
+- Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls and lifecycle cleanup.
+- Full visual layout editor and persistent user layout preferences.
 - Native Android/iOS adapters where platform capabilities and permissions allow.
-- Database migrations, API contracts, rate limits, audit events, abuse controls, and operational dashboards.
-- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.
-- Run the repository integrity check, TypeScript typecheck, production build, and Deno Edge Function check in GitHub Actions on the exact latest commit after atomic-write changes.
-- CI green on the exact release commit; production deployment smoke tests and rollback plan.
+- Database/API rate limits, audit review, abuse controls and operational dashboards.
+- Unit, integration, end-to-end, security, accessibility, performance and physical-device tests.
+- Latest-head CI green, production deployment smoke tests and rollback plan.
 
 ## Platform truth
 
-Browser Gamepad API support and media capture depend on browser, OS, device, secure context, and explicit user permissions. Browser screen capture does not guarantee system/game audio capture. A local MediaStream preview is not a livestream. Native device capture, external console capture, and arbitrary device-controller control require separately implemented and tested platform adapters.
+Browser Gamepad API support and media capture depend on browser, OS, device, secure context and explicit user permissions. Browser screen capture does not guarantee system/game audio capture. A local MediaStream preview is not a livestream. Native device capture, external console capture and arbitrary device-controller control require separately implemented and tested platform adapters.
