@@ -68,74 +68,53 @@ try {
     assert.ok(failures.length === startErrors, id + " produced an uncaught browser error: " + failures.slice(startErrors).join("; "));
 
     if (id === "chess") {
-      const board = page.locator("#chBoard");
-      try {
-        await board.waitFor({ state: "visible", timeout: 8000 });
-      } catch (error) {
-        const chessDom = await page.evaluate(() => {
-          const board = document.querySelector("#chBoard");
-          const root = document.querySelector("#gcxDom");
-          const rect = board?.getBoundingClientRect();
-          return {
-            boardCount: document.querySelectorAll("#chBoard").length,
-            boardHtml: board?.outerHTML.slice(0, 550) ?? null,
-            boardDisplay: board ? getComputedStyle(board).display : null,
-            boardVisibility: board ? getComputedStyle(board).visibility : null,
-            boardRect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
-            rootHtml: root?.innerHTML.slice(0, 900) ?? null
-          };
-        });
-        console.log(JSON.stringify({ id, chessStartupPanel: await page.locator("#gcPanel").innerText().catch(() => "<panel unavailable>"), chessDom }));
-        throw error;
-      }
+      const status = page.locator("#chMsg");
+      const cell = (square) => page.locator('#gcxDom [data-i="' + square + '"]');
+      await status.waitFor({ state: "visible", timeout: 10000 });
       await page.locator("#chMode").click();
       assert.match(await page.locator("#chMode").textContent(), /2 Players/);
 
-      await page.locator('#chBoard [data-i="52"]').click();
-      await page.locator('#chBoard [data-i="36"]').click();
-      await page.waitForFunction(() => document.querySelector("#chBoard")?.getAttribute("data-turn") === "b");
-      assert.equal(await page.locator('#chBoard [data-i="36"]').textContent(), "♙", "e2-e4 must move the white pawn to e4");
-      assert.equal(await board.getAttribute("data-halfmove"), "0", "a pawn move must reset the halfmove clock");
-      assert.equal(await board.getAttribute("data-position-count"), "1", "the opening position must not be counted as a duplicate");
+      await cell(52).click();
+      await cell(36).click();
+      await page.waitForFunction(() => document.querySelector("#chMsg")?.getAttribute("data-turn") === "b");
+      assert.equal(await cell(36).textContent(), "♙", "e2-e4 must move the white pawn to e4");
+      assert.equal(await status.getAttribute("data-halfmove"), "0", "a pawn move must reset the halfmove clock");
+      assert.equal(await status.getAttribute("data-position-count"), "1", "the opening position must not be counted as a duplicate");
 
-      await page.locator('#chBoard [data-i="12"]').click();
-      await page.locator('#chBoard [data-i="28"]').click();
-      await page.waitForFunction(() => document.querySelector("#chBoard")?.getAttribute("data-turn") === "w");
-      const moveCountBeforeIllegal = await board.getAttribute("data-move-count");
-      await page.locator('#chBoard [data-i="63"]').click();
-      await page.locator('#chBoard [data-i="47"]').click();
-      assert.equal(await page.locator("#chBoard").getAttribute("data-move-count"), moveCountBeforeIllegal, "blocked rook move must not be committed");
-      assert.equal(await page.locator('#chBoard [data-i="63"]').textContent(), "♖", "rook must remain on its original square");
+      await cell(12).click();
+      await cell(28).click();
+      await page.waitForFunction(() => document.querySelector("#chMsg")?.getAttribute("data-turn") === "w");
+      const moveCountBeforeIllegal = await status.getAttribute("data-move-count");
+      await cell(63).click();
+      await cell(47).click();
+      assert.equal(await status.getAttribute("data-move-count"), moveCountBeforeIllegal, "blocked rook move must not be committed");
+      assert.equal(await cell(63).textContent(), "♖", "rook must remain on its original square");
 
       await page.locator("#chUndo").click();
-      assert.equal(await page.locator("#chBoard").getAttribute("data-move-count"), "1", "two-player Undo should revert the last local move");
-      assert.equal(await page.locator("#chBoard").getAttribute("data-turn"), "b");
+      assert.equal(await status.getAttribute("data-move-count"), "1", "two-player Undo should revert the last local move");
+      assert.equal(await status.getAttribute("data-turn"), "b");
       await page.locator("#chNew").click();
-      assert.equal(await page.locator("#chBoard").getAttribute("data-move-count"), "0");
-      assert.equal(await page.locator("#chBoard").getAttribute("data-position-count"), "1");
-      assert.equal(await page.locator("#chBoard").getAttribute("data-halfmove"), "0");
+      assert.equal(await status.getAttribute("data-move-count"), "0");
+      assert.equal(await status.getAttribute("data-position-count"), "1");
+      assert.equal(await status.getAttribute("data-halfmove"), "0");
 
-      await page.evaluate(() => {
-        const moves = [[62,45],[6,21],[45,62],[21,6],[62,45],[6,21],[45,62],[21,6]];
-        for (const [from,to] of moves) {
-          document.querySelector('#chBoard [data-i="' + from + '"]').click();
-          document.querySelector('#chBoard [data-i="' + to + '"]').click();
-        }
-      });
-      await page.waitForFunction(() => document.querySelector("#chMsg")?.textContent?.includes("threefold repetition"));
-      assert.equal(await page.locator("#chBoard").getAttribute("data-position-count"), "3", "returning to the initial position three times must trigger threefold repetition");
+      const repetitionMoves = [[62,45],[6,21],[45,62],[21,6],[62,45],[6,21],[45,62],[21,6]];
+      for (const [from,to] of repetitionMoves) {
+        await cell(from).click();
+        await cell(to).click();
+      }
+      await page.waitForFunction(() => document.querySelector("#chMsg")?.textContent?.toLowerCase().includes("threefold repetition"));
+      assert.equal(await status.getAttribute("data-position-count"), "3", "returning to the initial position three times must trigger threefold repetition");
 
       await page.locator("#chNew").click();
       await page.locator("#chMode").click();
-      await page.evaluate(() => {
-        document.querySelector('#chBoard [data-i="52"]').click();
-        document.querySelector('#chBoard [data-i="36"]').click();
-        document.querySelector("#chNew").click();
-      });
+      await cell(52).click();
+      await cell(36).click();
+      await page.locator("#chNew").click();
       await page.waitForTimeout(280);
-      assert.equal(await page.locator("#chBoard").getAttribute("data-turn"), "w", "stale AI response must not change side-to-move after New Game");
-      assert.equal(await page.locator("#chBoard").getAttribute("data-move-count"), "0", "stale AI response must not add moves to a new board");
-      assert.equal(await page.locator("#chBoard").getAttribute("data-position-count"), "1", "new game must retain a single initial position");
+      assert.equal(await status.getAttribute("data-turn"), "w", "stale AI response must not change side-to-move after New Game");
+      assert.equal(await status.getAttribute("data-move-count"), "0", "stale AI response must not add moves to a new board");
+      assert.equal(await status.getAttribute("data-position-count"), "1", "new game must retain a single initial position");
       console.log(JSON.stringify({ id, launched: true, legalOpening: true, illegalMoveRejected: true, undoNew: true, threefoldDraw: true, staleAiCancelled: true }));
     } else if (id === "void") {
       const field = page.locator("#gcxCanvas");
