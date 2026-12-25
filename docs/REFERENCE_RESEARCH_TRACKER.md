@@ -2,7 +2,7 @@
 
 **Complete title inventory:** [GameWave Complete Supplied Reference Catalogue](./REFERENCE_CATALOGUE_COMPLETE.md) — 20 categories, 438 category entries, 413 distinct title strings. Duplicate references are retained across the categories in which they appeared in the brief.
 
-**Research status rule:** cataloguing a title is not research completion. 12 distinct titles currently have at least one applicable official-source check and are marked RESEARCHED - PARTIAL; the rest remain DISCOVERED. Partial research does not satisfy the full per-game 48-point research checklist.
+**Research status rule:** cataloguing a title is not research completion. 14 distinct titles currently have at least one applicable official-source check and are marked RESEARCHED - PARTIAL; 399 distinct title strings remain DISCOVERED. Partial research does not satisfy the full per-game 48-point research checklist.
 
 **Research started:** 2026-12-25  
 **Purpose:** document publicly verified design/control information for original GameWave development. Commercial titles are research benchmarks only. No commercial game code, models, maps, textures, music, or other protected files are copied.
