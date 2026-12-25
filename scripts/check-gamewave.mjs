@@ -32,7 +32,7 @@ const required = [
   "supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql",
   "supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql",
   "supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql",
-  "supabase/migrations/20261225025900_gamewave_authoritative_simulation.sql",
+  "supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -60,7 +60,7 @@ const scopedPresence = readFileSync("supabase/migrations/20261225025549_gamewave
 const rpcHardening = readFileSync("supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
 const tableHardening = readFileSync("supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql", "utf8");
 const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql", "utf8");
-const authoritativeSimulation = readFileSync("supabase/migrations/20261225025900_gamewave_authoritative_simulation.sql", "utf8");
+const authoritativeSimulation = readFileSync("supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
