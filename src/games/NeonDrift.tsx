@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
 import type { ControllerProfile } from "../lib/controller-profile";
+import { playGamepadRumble } from "../lib/gamepad-haptics";
 
 type Obstacle = { x: number; y: number; width: number; height: number; speed: number };
 
@@ -99,6 +100,7 @@ export default function NeonDrift({ onExit, profile }: { onExit: () => void; pro
       });
 
       if (hit) {
+        playGamepadRumble(profile.vibrationEnabled, 180, 0.7);
         active = false;
         const finalScore = Math.floor(currentScore);
         setScore(finalScore);
