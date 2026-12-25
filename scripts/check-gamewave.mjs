@@ -433,6 +433,13 @@ assert.match(gamewaveApp, /selectedGame === "migrated-nightshift" && !nightshift
 assert.match(gamewaveApp, /Switch to 3D edition/);
 const legacyMain = readFileSync("public/legacy/game-center.js", "utf8");
 const legacyPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
+const legacyExpansionHarness = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const bindKeysStart = legacyExpansionHarness.indexOf("function bindKeys()");
+const bindKeysEnd = legacyExpansionHarness.indexOf("function bindPointer()", bindKeysStart);
+assert.ok(bindKeysStart >= 0 && bindKeysEnd > bindKeysStart, "Expanded legacy input harness must exist");
+const legacyKeyHarness = legacyExpansionHarness.slice(bindKeysStart, bindKeysEnd);
+assert.match(legacyKeyHarness, /if \(e\.key === 'p' \|\| e\.key === 'P'\)/);
+assert.doesNotMatch(legacyKeyHarness, /e\.key === ' '/, "Space must remain available for gameplay actions such as jump/shoot");
 const legacyExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
 const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
 const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
