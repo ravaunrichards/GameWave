@@ -28,7 +28,7 @@ function safeText(value: unknown, maxLength: number): string {
 
 function safeImageUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 420_000) return null;
-  if (/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
   try {
     const parsed = new URL(value);
     return parsed.protocol === "https:" ? parsed.href : null;
