@@ -23,6 +23,7 @@ const required = [
   "supabase/migrations/20261225000200_gamewave_room_operations.sql",
   "supabase/migrations/20261225000300_gamewave_session_lifecycle.sql",
   "supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql",
+  "supabase/migrations/20261225000500_gamewave_room_recovery.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -41,6 +42,7 @@ const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
 const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
 const atomicWrites = readFileSync("supabase/migrations/20261225000400_gamewave_atomic_state_writes.sql", "utf8");
+const roomRecovery = readFileSync("supabase/migrations/20261225000500_gamewave_room_recovery.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
@@ -75,6 +77,10 @@ assert.match(multiplayerUi, /gamewave_rooms/);
 assert.match(multiplayerUi, /startRoomSession/);
 assert.match(multiplayerUi, /changeSessionStatus/);
 assert.match(multiplayerUi, /presenceState/);
+assert.match(multiplayerUi, /gamewave_get_my_active_room/);
+assert.match(multiplayerUi, /Restore the user\x27s active room/);
+assert.match(roomRecovery, /gamewave_get_my_active_room/);
+assert.match(roomRecovery, /last_seen_at desc/);
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
