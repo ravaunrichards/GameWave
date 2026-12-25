@@ -57,7 +57,6 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
     };
     const detachTrackListeners = () => {
       selectedVideo.forEach(track => track.removeEventListener("ended", stopOnEnded));
-      audioTracks.forEach(track => track.removeEventListener("ended", stopOnEnded));
     };
     recorder.onerror = () => {
       setError("The browser reported a recording error. Check available storage and source permissions.");
@@ -78,7 +77,6 @@ export default function BroadcastRecorder({ program, screen, av }: Props) {
       setRecording(false);
     };
     selectedVideo.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
-    audioTracks.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
     recorderRef.current = recorder;
     try {
       recorder.start(1000);
