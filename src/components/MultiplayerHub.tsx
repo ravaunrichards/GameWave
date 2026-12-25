@@ -86,6 +86,8 @@ export default function MultiplayerHub() {
       });
       setCreatedRoomId(roomId);
       setIsRoomHost(true);
+      setActiveSessionId("");
+      setSessionStatusState("");
       setMessage("Room created. Generate a one-time invite or share the public room listing.");
       await loadRooms();
     } catch (error) {
