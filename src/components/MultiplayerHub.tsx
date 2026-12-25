@@ -28,11 +28,12 @@ type PublicRoom = {
 
 const rpcClient = () => gameWaveSupabase as unknown as GameWaveRpcClient;
 
-export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: (sessionId: string | null, role: string) => void }) {
+export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void }) {
   const { session, loading, configured } = useGameWaveAuth();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [roomName, setRoomName] = useState("GameWave room");
+  const [roomGameKey, setRoomGameKey] = useState("neon-drift");
   const [visibility, setVisibility] = useState<GameWaveRoomVisibility>("private");
   const [rooms, setRooms] = useState<PublicRoom[]>([]);
   const [inviteToken, setInviteToken] = useState("");
@@ -46,7 +47,7 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
   const sessionSync = useGameWaveSessionSync(activeSessionId || null, Boolean(activeSessionId), roomRole !== "spectator");
 
   useEffect(() => {
-    onSessionChange?.(activeSessionId || null, roomRole);
+    onSessionChange?.(activeSessionId || null, roomRole, roomGameKey);
   }, [activeSessionId, roomRole, onSessionChange]);
 
   const loadRooms = useCallback(async () => {
@@ -167,12 +168,13 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
     try {
       const roomId = await createRoom(rpcClient(), {
         name: roomName,
-        gameKey: "neon-drift",
+        gameKey: roomGameKey,
         visibility,
         maxPlayers: 4,
         spectatorLimit: 20
       });
       setCreatedRoomId(roomId);
+      setRoomGameKey(roomGameKey);
       setIsRoomHost(true);
       setRoomRole("host");
       setActiveSessionId("");
@@ -234,12 +236,13 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
     }
   }
 
-  async function join(roomId: string, role: "player" | "spectator") {
+  async function join(roomId: string, role: "player" | "spectator", gameKey: string) {
     if (!gameWaveSupabase) return;
     setBusy(true);
     try {
       await joinPublicRoom(rpcClient(), roomId, role);
       setCreatedRoomId(roomId);
+      setRoomGameKey(gameKey);
       setIsRoomHost(false);
       setRoomRole(role);
       setMessage(`Joined public room as ${role}.`);
@@ -347,6 +350,7 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
       <form className="room-create-panel" onSubmit={create}>
         <div className="panel-icon"><Users size={27}/></div><h3>Create a room</h3><p>Start an independent GameWave room. The backend enforces host and participant permissions.</p>
         <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={80} required/></label>
+        <label>Game<select value={roomGameKey} onChange={event => setRoomGameKey(event.target.value)}><option value="neon-drift">Neon Drift</option><option value="orbit-breaker">Orbit Breaker</option></select></label>
         <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
         <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
         {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code><button type="button" className="small-button" onClick={leaveCurrentRoom} disabled={busy}>Leave room</button>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}<div className="room-presence"><Users size={13}/><span>{roomPresence.length} online in this room</span>{roomPresence.map(member => <small key={member.user_id}>{member.label} · {member.role}</small>)}</div>{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}{activeSessionId && <div className="session-sync-status" role="status"><span>Game state sync · {sessionSync.connectionState}</span>{sessionSync.snapshot && <small>Latest update #{sessionSync.snapshot.sequence}</small>}{sessionSync.error && <small>{sessionSync.error}</small>}{sessionSync.snapshot && <small>Authoritative tick {String(sessionSync.snapshot.state.tick ?? 0)}</small>}{roomRole !== "spectator" && <div className="session-input-controls"><button type="button" className="small-button" onClick={() => void sendSessionInput(-1)} disabled={!sessionSync.ready || busy}>◀ Move left</button><button type="button" className="small-button" onClick={() => void sendSessionInput(0)} disabled={!sessionSync.ready || busy}>Hold</button><button type="button" className="small-button" onClick={() => void sendSessionInput(1)} disabled={!sessionSync.ready || busy}>Move right ▶</button></div>}{roomRole === "spectator" && <small>Watch-only role · gameplay input disabled</small>}</div>}</div>}
@@ -354,7 +358,7 @@ export default function MultiplayerHub({ onSessionChange }: { onSessionChange?: 
       </form>
       <div className="room-discovery-panel">
         <div className="room-panel-heading"><div><h3>Public rooms</h3><p>Open rooms you can join now.</p></div><button className="icon-button" onClick={() => void loadRooms()} aria-label="Refresh rooms"><RefreshCw size={16}/></button></div>
-        {rooms.length ? rooms.map(room => <div className="public-room" key={room.id}><div><b>{room.name}</b><small>{room.game_key} · up to {room.max_players} players · {room.spectator_limit} spectators</small></div><div className="room-actions"><button className="small-button" onClick={() => join(room.id,"player")} disabled={busy}>Play</button><button className="small-button" onClick={() => join(room.id,"spectator")} disabled={busy}>Watch</button></div></div>) : <div className="empty-rooms"><Users size={24}/><span>No public rooms are open right now.</span></div>}
+        {rooms.length ? rooms.map(room => <div className="public-room" key={room.id}><div><b>{room.name}</b><small>{room.game_key} · up to {room.max_players} players · {room.spectator_limit} spectators</small></div><div className="room-actions"><button className="small-button" onClick={() => join(room.id,"player",room.game_key)} disabled={busy}>Play</button><button className="small-button" onClick={() => join(room.id,"spectator",room.game_key)} disabled={busy}>Watch</button></div></div>) : <div className="empty-rooms"><Users size={24}/><span>No public rooms are open right now.</span></div>}
         <form className="redeem-invite" onSubmit={redeem}><label>Have an invite link?<input value={inviteToken} onChange={event => setInviteToken(event.target.value)} placeholder="Paste invite link or token" required/></label><button className="secondary-button" disabled={busy}><DoorOpen size={14}/> Redeem invite</button></form>
       </div>
     </div>
