@@ -41,6 +41,8 @@ const required = [
   "supabase/functions/gamewave-broadcast/validation.ts",
   "supabase/functions/gamewave-broadcast/validation.test.ts",
   "supabase/migrations/015_gamewave_broadcast_sessions.sql",
+  "supabase/migrations/016_gamewave_room_moderation.sql",
+  "supabase/tests/gamewave_phase7_moderation.sql",
   "supabase/migrations/001_gamewave_standalone_core.sql",
   "supabase/migrations/002_gamewave_room_operations.sql",
   "supabase/migrations/003_gamewave_session_lifecycle.sql",
@@ -73,6 +75,8 @@ const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8"
 const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
 const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/validation.ts", "utf8");
 const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadcast_sessions.sql", "utf8");
+const moderationMigration = readFileSync("supabase/migrations/016_gamewave_room_moderation.sql", "utf8");
+const moderationTest = readFileSync("supabase/tests/gamewave_phase7_moderation.sql", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const controllerSettings = readFileSync("src/components/ControllerSettings.tsx", "utf8");
@@ -323,3 +327,19 @@ assert.match(controller, /rightButtonIndex/);
 assert.match(controller, /selectedGamepadIndex/);
 assert.match(controllerSettings, /Press a button/);
 assert.match(controllerSettings, /Selected controller/);
+
+assert.match(moderationMigration, /gamewave_moderate_room_member/);
+assert.match(moderationMigration, /gamewave_enforce_room_ban/);
+assert.match(moderationMigration, /room_member_banned/);
+assert.match(moderationMigration, /gamewave_report_room_member/);
+assert.match(moderationMigration, /gamewave_list_room_reports/);
+assert.match(moderationTest, /moderation_kick_did_not_remove_member/);
+assert.match(moderationTest, /active_ban_join_guard_failed/);
+assert.match(moderationTest, /moderation_non_host_guard_failed/);
+assert.match(moderationTest, /moderation_reports_table_exposed_to_authenticated/);
+assert.match(multiplayerUi, /moderateRoomMember/);
+assert.match(multiplayerUi, /gamewave_report_room_member/);
+assert.match(multiplayerUi, /gamewave_list_room_reports/);
+assert.match(multiplayerUi, /Review room reports/);
+assert.match(broadcastFunction, /room\\.removeParticipant/);
+assert.match(broadcastFunction, /moderation_event_required/);
