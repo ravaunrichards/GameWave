@@ -78,6 +78,8 @@ assert.match(multiplayerUi, /startRoomSession/);
 assert.match(multiplayerUi, /changeSessionStatus/);
 assert.match(multiplayerUi, /presenceState/);
 assert.match(multiplayerUi, /gamewave_get_my_active_room/);
+assert.match(multiplayerUi, /Invite was accepted, but room membership could not be confirmed/);
+assert.match(multiplayerUi, /setRoomRole\(role\)/);
 assert.match(multiplayerUi, /Restore the user\x27s active room/);
 assert.match(roomRecovery, /gamewave_get_my_active_room/);
 assert.match(roomRecovery, /last_seen_at desc/);
