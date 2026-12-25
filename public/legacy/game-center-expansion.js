@@ -1153,7 +1153,7 @@
     var GLY = { P: '\u2659', N: '\u2658', B: '\u2657', R: '\u2656', Q: '\u2655', K: '\u2654', p: '\u265F', n: '\u265E', b: '\u265D', r: '\u265C', q: '\u265B', k: '\u265A' };
     var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
     function start() { return 'rnbqkbnr'.split('').concat('pppppppp'.split('')).concat('........'.split('')).concat('........'.split('')).concat('........'.split('')).concat('........'.split('')).concat('PPPPPPPP'.split('')).concat('RNBQKBNR'.split('')); }
-    var ST = { b: start(), turn: 'w', cr: { K: true, Q: true, k: true, q: true }, ep: -1, hist: [], vsAI: true };
+    var ST = { b: start(), turn: 'w', cr: { K: true, Q: true, k: true, q: true }, ep: -1, hist: [], halfmove: 0, positions: [], vsAI: true };
     function isW(p) { return p !== '.' && p === p.toUpperCase(); }
     function side(p) { return p === '.' ? null : (isW(p) ? 'w' : 'b'); }
     function onB(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
@@ -1198,7 +1198,7 @@
 
     function apply(m) {
       var b = ST.b; var fr = (m.f / 8) | 0, fc = m.f % 8, tr = (m.t / 8) | 0, tc = m.t % 8;
-      var undo = { m: m, cr: { K: ST.cr.K, Q: ST.cr.Q, k: ST.cr.k, q: ST.cr.q }, ep: ST.ep, extra: null };
+      var undo = { m: m, cr: { K: ST.cr.K, Q: ST.cr.Q, k: ST.cr.k, q: ST.cr.q }, ep: ST.ep, halfmove: ST.halfmove, extra: null };
       b[m.t] = m.promo ? m.promo : m.p; b[m.f] = '.';
       if (m.epc) { var cs = idx(fr, tc); undo.extra = { sq: cs, pc: b[cs] }; b[cs] = '.'; }
       if (m.castle === 'k') { undo.extra = { rookFrom: idx(fr, 7), rookTo: idx(fr, 5) }; b[idx(fr, 5)] = b[idx(fr, 7)]; b[idx(fr, 7)] = '.'; }
@@ -1207,14 +1207,16 @@
       if (m.f === 63 || m.t === 63) ST.cr.K = false; if (m.f === 56 || m.t === 56) ST.cr.Q = false;
       if (m.f === 7 || m.t === 7) ST.cr.k = false; if (m.f === 0 || m.t === 0) ST.cr.q = false;
       ST.ep = m.dbl ? ((m.f + m.t) / 2) : -1;
+      ST.halfmove = (m.p.toUpperCase() === 'P' || m.cap !== '.') ? 0 : ST.halfmove + 1;
       ST.turn = ST.turn === 'w' ? 'b' : 'w'; ST.hist.push(undo);
     }
-    function undoMove() {
+    function undoMove(committed) {
       var u = ST.hist.pop(); if (!u) return; var b = ST.b, m = u.m;
       b[m.f] = m.p; b[m.t] = '.';
       if (m.epc) { b[u.extra.sq] = u.extra.pc; } else b[m.t] = m.cap;
       if (m.castle === 'k' || m.castle === 'q') { b[u.extra.rookFrom] = b[u.extra.rookTo]; b[u.extra.rookTo] = '.'; }
-      ST.cr = u.cr; ST.ep = u.ep; ST.turn = ST.turn === 'w' ? 'b' : 'w';
+      ST.cr = u.cr; ST.ep = u.ep; ST.halfmove = u.halfmove; ST.turn = ST.turn === 'w' ? 'b' : 'w';
+      if (committed && ST.positions.length > 1) ST.positions.pop();
     }
     function legal(s) { var out = []; pseudo(s).forEach(function (m) { apply(m); if (!inCheck(ST.b, s)) out.push(m); undoMove(); }); return out; }
     function evalBoard() { var sc = 0; for (var i = 0; i < 64; i++) { var p = ST.b[i]; if (p === '.') continue; var v = VAL[p.toLowerCase()]; sc += isW(p) ? v : -v; } return sc; }
@@ -1233,10 +1235,40 @@
       return best;
     }
     // ---------------- UI ----------------
-    var sel = -1, legalCache = [], msg = '';
+    var sel = -1, legalCache = [], msg = '', aiTimer = 0, aiToken = 0, aiPending = false;
+    function cancelAI() { aiToken++; if (aiTimer) clearTimeout(aiTimer); aiTimer = 0; aiPending = false; }
+    function positionKey() {
+      var rights = (ST.cr.K ? 'K' : '') + (ST.cr.Q ? 'Q' : '') + (ST.cr.k ? 'k' : '') + (ST.cr.q ? 'q' : '');
+      return ST.b.join('') + ' ' + ST.turn + ' ' + (rights || '-') + ' ' + (ST.ep >= 0 ? ST.ep : '-');
+    }
+    function recordPosition() { ST.positions.push(positionKey()); }
+    function currentPositionCount() {
+      var key = positionKey(), count = 0;
+      for (var i = 0; i < ST.positions.length; i++) if (ST.positions[i] === key) count++;
+      return count;
+    }
+    function insufficientMaterial() {
+      var pieces = [];
+      for (var i = 0; i < 64; i++) {
+        var p = ST.b[i];
+        if (p !== '.' && p.toUpperCase() !== 'K') pieces.push({ piece: p.toLowerCase(), square: i });
+      }
+      if (!pieces.length) return true;
+      if (pieces.length === 1 && (pieces[0].piece === 'b' || pieces[0].piece === 'n')) return true;
+      if (pieces.length === 2 && pieces[0].piece === 'b' && pieces[1].piece === 'b') {
+        var colorA = (((pieces[0].square / 8) | 0) + pieces[0].square % 8) % 2;
+        var colorB = (((pieces[1].square / 8) | 0) + pieces[1].square % 8) % 2;
+        if (colorA === colorB) return true;
+      }
+      return false;
+    }
+    ST.positions = [positionKey()];
     function status() {
       var s = ST.turn, ms = legal(s), chk = inCheck(ST.b, s);
       if (!ms.length) return chk ? ((s === 'w' ? 'Black' : 'White') + ' wins by checkmate') : 'Stalemate \u2013 draw';
+      if (ST.halfmove >= 100) return 'Draw — fifty-move rule';
+      if (currentPositionCount() >= 3) return 'Draw — threefold repetition';
+      if (insufficientMaterial()) return 'Draw — insufficient material';
       return (s === 'w' ? 'White' : 'Black') + ' to move' + (chk ? ' \u2013 check!' : '');
     }
     function render() {
@@ -1247,7 +1279,7 @@
         '<button type="button" class="gcx-btn" id="chUndo">\u21A9 Undo</button>' +
         '<button type="button" class="gcx-btn" id="chNew">\u21BB New</button></div>';
       h += '<div id="chMsg" style="font-weight:800;color:#4c1d95;margin-bottom:6px;">' + esc(msg || status()) + '</div>';
-      h += '<div style="display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:380px;margin:0 auto;aspect-ratio:1;border:3px solid #4c1d95;border-radius:6px;overflow:hidden;">';
+      h += '<div id="chBoard" data-turn="' + ST.turn + '" data-halfmove="' + ST.halfmove + '" data-position-count="' + currentPositionCount() + '" data-move-count="' + ST.hist.length + '" style="display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:380px;margin:0 auto;aspect-ratio:1;border:3px solid #4c1d95;border-radius:6px;overflow:hidden;">';
       for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) { var i = idx(r, c); var base = (r + c) % 2 ? dark : light;
         var isSel = i === sel; var isTgt = legalCache.some(function (m) { return m.t === i; });
         var bg = isSel ? '#f6e05e' : (isTgt ? '#86efac' : base); var p = ST.b[i];
@@ -1255,20 +1287,31 @@
       }
       h += '</div></div>';
       root.innerHTML = h;
-      root.querySelector('#chMode').onclick = function () { ST.vsAI = !ST.vsAI; sel = -1; legalCache = []; msg = ''; render(); };
-      root.querySelector('#chUndo').onclick = function () { if (ST.hist.length) { undoMove(); if (ST.vsAI && ST.hist.length) undoMove(); sel = -1; legalCache = []; msg = ''; render(); } };
-      root.querySelector('#chNew').onclick = function () { ST.b = start(); ST.turn = 'w'; ST.cr = { K: true, Q: true, k: true, q: true }; ST.ep = -1; ST.hist = []; sel = -1; legalCache = []; msg = ''; render(); };
+      root.querySelector('#chMode').onclick = function () { cancelAI(); ST.vsAI = !ST.vsAI; sel = -1; legalCache = []; msg = ''; render(); };
+      root.querySelector('#chUndo').onclick = function () { if (ST.hist.length) { var pending = aiPending; cancelAI(); undoMove(true); if (ST.vsAI && !pending && ST.hist.length) undoMove(true); sel = -1; legalCache = []; msg = ''; render(); } };
+      root.querySelector('#chNew').onclick = function () { cancelAI(); ST.b = start(); ST.turn = 'w'; ST.cr = { K: true, Q: true, k: true, q: true }; ST.ep = -1; ST.hist = []; ST.halfmove = 0; ST.positions = [positionKey()]; sel = -1; legalCache = []; msg = ''; render(); };
       Array.prototype.forEach.call(root.querySelectorAll('[data-i]'), function (cell) { cell.onclick = function () { onCell(parseInt(cell.getAttribute('data-i'), 10)); }; });
     }
     function onCell(i) {
+      if (/wins|Stalemate|Draw/.test(status())) return;
       var ms = legal(ST.turn); if (!ms.length) return;
       if (ST.vsAI && ST.turn === 'b') return;
       var hit = legalCache.filter(function (m) { return m.t === i; })[0];
       if (sel >= 0 && hit) {
         if (hit.promo) { var pc = prompt('Promote to (Q, R, B, N)?', 'Q'); if (pc) { pc = pc.toUpperCase(); if ('QRBN'.indexOf(pc) >= 0) { var want = ST.turn === 'w' ? pc : pc.toLowerCase(); hit = legalCache.filter(function (m) { return m.t === i && m.promo === want; })[0] || hit; } } }
-        apply(hit); ENV.sfx(hit.cap !== '.' ? 300 : 520, 0.07, 'triangle'); sel = -1; legalCache = []; render();
-        var st = status(); if (/wins|Stalemate/.test(st)) { msg = st; render(); ENV.sfx(880, 0.2, 'sine'); return; }
-        if (ST.vsAI && ST.turn === 'b') { msg = 'AI thinking\u2026'; render(); setTimeout(function () { var am = aiMove(); if (am) { apply(am); ENV.sfx(am.cap !== '.' ? 280 : 460, 0.07, 'square'); } msg = ''; render(); var s2 = status(); if (/wins|Stalemate/.test(s2)) { msg = s2; render(); } }, 140); }
+        apply(hit); recordPosition(); ENV.sfx(hit.cap !== '.' ? 300 : 520, 0.07, 'triangle'); sel = -1; legalCache = []; render();
+        var st = status(); if (/wins|Stalemate|Draw/.test(st)) { msg = st; render(); ENV.sfx(880, 0.2, 'sine'); return; }
+        if (ST.vsAI && ST.turn === 'b') {
+          msg = 'AI thinking\\u2026'; aiPending = true; var token = ++aiToken; render();
+          aiTimer = setTimeout(function () {
+            if (token !== aiToken || !ST.vsAI || ST.turn !== 'b') return;
+            aiTimer = 0; aiPending = false;
+            var am = aiMove();
+            if (am) { apply(am); recordPosition(); ENV.sfx(am.cap !== '.' ? 280 : 460, 0.07, 'square'); }
+            msg = ''; render(); var s2 = status();
+            if (/wins|Stalemate|Draw/.test(s2)) { msg = s2; render(); }
+          }, 140);
+        }
         return;
       }
       if (ST.b[i] !== '.' && side(ST.b[i]) === ST.turn) { sel = i; legalCache = ms.filter(function (m) { return m.f === i; }); } else { sel = -1; legalCache = []; }
