@@ -1278,7 +1278,7 @@
         '<button type="button" class="gcx-btn" id="chMode">Mode: ' + (ST.vsAI ? 'vs AI' : '2 Players') + '</button>' +
         '<button type="button" class="gcx-btn" id="chUndo">\u21A9 Undo</button>' +
         '<button type="button" class="gcx-btn" id="chNew">\u21BB New</button></div>';
-      h += '<div id="chMsg" style="font-weight:800;color:#4c1d95;margin-bottom:6px;">' + esc(msg || status()) + '</div>';
+      h += '<div id="chMsg" data-turn="' + ST.turn + '" data-halfmove="' + ST.halfmove + '" data-position-count="' + currentPositionCount() + '" data-move-count="' + ST.hist.length + '" style="font-weight:800;color:#4c1d95;margin-bottom:6px;">' + esc(msg || status()) + '</div>';
       h += '<div id="chBoard" data-turn="' + ST.turn + '" data-halfmove="' + ST.halfmove + '" data-position-count="' + currentPositionCount() + '" data-move-count="' + ST.hist.length + '" style="display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:380px;margin:0 auto;aspect-ratio:1;border:3px solid #4c1d95;border-radius:6px;overflow:hidden;">';
       for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) { var i = idx(r, c); var base = (r + c) % 2 ? dark : light;
         var isSel = i === sel; var isTgt = legalCache.some(function (m) { return m.t === i; });
