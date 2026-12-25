@@ -78,6 +78,7 @@ const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/
 const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadcast_sessions.sql", "utf8");
 const moderationMigration = readFileSync("supabase/migrations/016_gamewave_room_moderation.sql", "utf8");
 const moderationTest = readFileSync("supabase/tests/gamewave_phase7_moderation.sql", "utf8");
+const banManagementMigration = readFileSync("supabase/migrations/017_gamewave_ban_management.sql", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const controllerSettings = readFileSync("src/components/ControllerSettings.tsx", "utf8");
@@ -344,3 +345,13 @@ assert.match(multiplayerUi, /gamewave_list_room_reports/);
 assert.match(multiplayerUi, /Review room reports/);
 assert.match(broadcastFunction, /room\.removeParticipant/);
 assert.match(broadcastFunction, /moderation_event_required/);
+
+assert.match(banManagementMigration, /gamewave_list_room_bans/);
+assert.match(banManagementMigration, /host_permission_required/);
+assert.match(moderationTest, /moderation_active_ban_list_failed/);
+assert.match(moderationTest, /moderation_active_ban_user_mismatch/);
+assert.match(multiplayerUi, /gamewave_list_room_bans/);
+assert.match(multiplayerUi, /Manage active bans/);
+assert.match(multiplayerUi, /Unban member/);
+assert.match(multiplayerUi, /isRoomMembershipRevoked/);
+assert.match(multiplayerUi, /You were removed from this room/);
