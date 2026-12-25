@@ -43,3 +43,8 @@ The game remains 2D by design. It does not claim full simulation-grade player an
 ## Remaining limitations
 
 This increment corrects and expands core shooting/passing gameplay. It is not a full licensed football simulation: no real player rosters, official club/competition branding, referee/foul/offside rules, substitutions, formations editor, set pieces, career mode, tournament progression, commentary or dedicated authoritative online multiplayer have been implemented or verified.
+
+
+## Latest verified browser run
+
+GitHub Actions [run 51801547187](https://github.com/ravaunrichards/GameWave/actions/runs/51801547187) passed on 2026-12-25. The Chromium legacy player test verified pause/resume, a touch Shoot action that incremented the game's actual shot counter to 1, and a touch Pass action that incremented the actual pass counter to 1. This is browser-emulated touch validation, not physical mobile device testing.
