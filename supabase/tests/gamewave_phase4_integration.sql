@@ -44,6 +44,7 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_player::text,true);
   perform public.gamewave_join_public_room(v_room,'player');
+  perform public.gamewave_update_member_presence(v_room,'connected');
 
   v_failed := false;
   perform set_config('request.jwt.claim.sub',v_overflow::text,true);
@@ -78,6 +79,8 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_host::text,true);
   v_session := public.gamewave_start_session(v_room);
+  perform public.gamewave_set_session_status(v_session,'paused');
+  perform public.gamewave_set_session_status(v_session,'running');
   v_active := public.gamewave_get_my_active_room();
   if v_active->>'session_id' <> v_session::text then raise exception 'active_room_recovery_test_failed'; end if;
   perform set_config('gamewave.test.room_id',v_room::text,true);
@@ -86,7 +89,30 @@ end $$;
 
 reset role;
 set local role service_role;
-do $$
+update public.gamewave_room_members
+set state='connected', last_seen_at=now()-interval '5 minutes'
+where room_id=current_setting('gamewave.test.room_id')::uuid
+  and user_id=current_setting('gamewave.test.player_id')::uuid;
+reset role;
+set local role authenticated;
+do $
+declare
+  v_host uuid := current_setting('gamewave.test.host_id')::uuid;
+  v_player uuid := current_setting('gamewave.test.player_id')::uuid;
+  v_room uuid := current_setting('gamewave.test.room_id')::uuid;
+  v_active jsonb;
+  v_presence text;
+begin
+  perform set_config('request.jwt.claim.sub',v_host::text,true);
+  v_active := public.gamewave_get_my_active_room();
+  if v_active->>'room_id' <> v_room::text then raise exception 'active_room_recovery_test_failed'; end if;
+  select state into v_presence from public.gamewave_room_members where room_id=v_room and user_id=v_player;
+  if v_presence <> 'disconnected' then raise exception 'stale_presence_expiry_test_failed'; end if;
+end $;
+
+reset role;
+set local role service_role;
+do $
 declare
   v_session uuid := current_setting('gamewave.test.session_id')::uuid;
   v_player uuid := current_setting('gamewave.test.player_id')::uuid;
