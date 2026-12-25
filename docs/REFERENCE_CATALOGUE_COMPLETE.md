@@ -14,7 +14,7 @@
 
 | Reference title | Research status |
 |---|---|
-| Fortnite | DISCOVERED |
+| Fortnite | RESEARCHED - PARTIAL |
 | PUBG: Battlegrounds | DISCOVERED |
 | PUBG Mobile | DISCOVERED |
 | Free Fire | DISCOVERED |
@@ -119,9 +119,9 @@
 
 | Reference title | Research status |
 |---|---|
-| EA Sports FC | DISCOVERED |
+| EA Sports FC | RESEARCHED - PARTIAL |
 | FIFA | DISCOVERED |
-| eFootball | DISCOVERED |
+| eFootball | RESEARCHED - PARTIAL |
 | Pro Evolution Soccer | DISCOVERED |
 | NBA 2K | DISCOVERED |
 | NBA Live | DISCOVERED |
@@ -157,7 +157,7 @@
 | Real Racing 3 | DISCOVERED |
 | CarX Street | DISCOVERED |
 | CarX Drift Racing 2 | DISCOVERED |
-| The Crew Motorfest | DISCOVERED |
+| The Crew Motorfest | RESEARCHED - PARTIAL |
 | The Crew 2 | DISCOVERED |
 | Burnout Paradise | DISCOVERED |
 | Midnight Club | DISCOVERED |
@@ -220,7 +220,7 @@
 
 | Reference title | Research status |
 |---|---|
-| Resident Evil | DISCOVERED |
+| Resident Evil | RESEARCHED - PARTIAL |
 | Silent Hill | DISCOVERED |
 | Outlast | DISCOVERED |
 | Amnesia | DISCOVERED |
@@ -250,7 +250,7 @@
 
 | Reference title | Research status |
 |---|---|
-| The Sims 4 | DISCOVERED |
+| The Sims 4 | RESEARCHED - PARTIAL |
 | The Sims 3 | DISCOVERED |
 | SimCity | DISCOVERED |
 | Cities: Skylines | DISCOVERED |
@@ -515,7 +515,7 @@
 | Days Gone | DISCOVERED |
 | Demon's Souls | DISCOVERED |
 | Returnal | DISCOVERED |
-| Astro Bot | DISCOVERED |
+| Astro Bot | RESEARCHED - PARTIAL |
 | Until Dawn | DISCOVERED |
 | Infamous | DISCOVERED |
 | Killzone | DISCOVERED |
