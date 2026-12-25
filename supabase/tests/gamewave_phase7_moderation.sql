@@ -68,6 +68,7 @@ begin
   perform set_config('request.jwt.claim.sub',v_player::text,true);
   perform public.gamewave_join_public_room(v_room,'player');
 
+  perform set_config('request.jwt.claim.sub',v_spectator::text,true);
   v_report := public.gamewave_report_room_member(v_room,v_player,'disruptive_behavior','Synthetic report for SQL integration test');
   perform set_config('request.jwt.claim.sub',v_host::text,true);
   v_reports := public.gamewave_list_room_reports(v_room);
