@@ -65,6 +65,9 @@ assert.match(controller, /leftKey\.toLowerCase\(\) === rightKey\.toLowerCase\(\)
 assert.match(controller, /localStorage/);
 assert.match(multiplayer, /gamewave_create_room/);
 assert.match(multiplayer, /gamewave_redeem_invite/);
+assert.match(multiplayer, /gamewave_leave_room/);
+assert.match(multiplayerUi, /leaveCurrentRoom/);
+assert.match(multiplayerUi, /You left the GameWave room/);
 assert.match(multiplayerUi, /signInWithOtp/);
 assert.match(multiplayerUi, /gamewave_rooms/);
 assert.match(multiplayerUi, /startRoomSession/);
