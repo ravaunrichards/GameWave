@@ -8,10 +8,10 @@ This checklist is the source of truth for the independent GameWave repository. A
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift playable prototype committed; other game runtimes and QA pending |
 | 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — schema, RLS, host/player/spectator roles, public join, hashed invites and room/session RPCs committed; backend deployment and realtime state sync pending |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, session lifecycle and RLS RPCs committed; backend deployment and realtime game-state sync pending |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
 | 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
-| 7 | Backend, persistence, authentication, APIs, moderation | NOT STARTED |
+| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — dedicated Supabase client/auth integration, RPC client and schema migrations committed; project provisioning, migration execution, moderation and realtime state service pending |
 | 8 | Native platform adapters and device integrations | NOT STARTED |
 | 9 | Security, accessibility, performance, observability | NOT STARTED |
 | 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
@@ -28,14 +28,14 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
 - Explicit UI messaging that local capture is not a published livestream.
-- Typed standalone multiplayer RPC client and Supabase schema/RLS migrations for rooms, memberships, invites, sessions, snapshots, profiles, and audit events.
+- Typed standalone multiplayer RPC client, Supabase email-link auth UI, public room discovery, room creation/joining, hashed invite creation/redemption, and dedicated schema/RLS migrations for rooms, memberships, sessions, snapshots, profiles, and audit events.
 - No TIKORA dependency and no hard-coded service credentials.
 
 ## Required before calling the product complete
 
 - Playable first-party games with input integration and tests.
 - Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.
-- Apply the dedicated GameWave Supabase migrations in a separate backend project and run policy/RPC integration tests before enabling room creation.
+- Provision a dedicated GameWave Supabase project, apply all migrations, configure email redirect allow-lists, and run policy/RPC integration tests before enabling multiplayer for users.
 - Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
 - Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
 - Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
