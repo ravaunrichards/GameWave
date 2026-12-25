@@ -23,7 +23,8 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Capability reporting for browser gamepad, media capture, and secure context.
 - Browser Gamepad API connection detection and live polling.
 - Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
-- Two playable GameWave originals: Neon Drift and Orbit Breaker, both supporting configured keyboard, touch, and gamepad-axis steering with saved best scores.\n- Dedicated Supabase email-link sign-in, authenticated public-room discovery, room creation, player/spectator joining, one-use hashed invites, and host session controls.
+- Two playable GameWave originals: Neon Drift and Orbit Breaker, both supporting configured keyboard, touch, and gamepad-axis steering with saved best scores.
+- Dedicated Supabase email-link sign-in, authenticated public-room discovery, room creation, player/spectator joining, one-use hashed invites, and host session controls.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
