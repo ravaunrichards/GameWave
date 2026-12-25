@@ -36,15 +36,20 @@ export default function MultiplayerHub() {
     return ()=>{void supabase.removeChannel(channel);};
   },[user]);
 
-  async function authenticate(event:FormEvent,mode:"signin"|"signup") {
+  async function authenticate(event:FormEvent) {
     event.preventDefault(); if(!supabase)return;
     setBusy(true);setMessage("");
-    const result=mode==="signup"
-      ? await supabase.auth.signUp({email,password})
-      : await supabase.auth.signInWithPassword({email,password});
+    const result=await supabase.auth.signInWithPassword({email,password});
     setBusy(false);
     if(result.error)setMessage(result.error.message);
-    else if(mode==="signup" && !result.data.session)setMessage("Check your email to confirm your account, then sign in.");
+  }
+  async function signUp() {
+    if(!supabase)return;
+    setBusy(true);setMessage("");
+    const result=await supabase.auth.signUp({email,password});
+    setBusy(false);
+    if(result.error)setMessage(result.error.message);
+    else if(!result.data.session)setMessage("Check your email to confirm your account, then sign in.");
   }
   async function createRoom(event:FormEvent) {
     event.preventDefault();if(!supabase)return;
@@ -65,7 +70,7 @@ export default function MultiplayerHub() {
   return <div className="multiplayer-runtime">
     {message && <div className="notice" role="status">{message}</div>}
     {!user ? <div className="multiplayer-panel"><div className="panel-icon">🔐</div><h3>Sign in to play together</h3><p>GameWave accounts are authenticated by Supabase. Room access is checked by trusted database functions.</p>
-      <form onSubmit={e=>authenticate(e,"signin")} className="settings-panel"><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><div className="hero-actions"><button className="primary-button" disabled={busy}>Sign in</button><button type="button" className="secondary-button" disabled={busy} onClick={e=>{const form=e.currentTarget.form;if(form)void authenticate({preventDefault:()=>{},currentTarget:form} as FormEvent,"signup");}}>Create account</button></div></form>
+      <form onSubmit={authenticate} className="settings-panel"><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><div className="hero-actions"><button className="primary-button" disabled={busy}>Sign in</button><button type="button" className="secondary-button" disabled={busy} onClick={()=>void signUp()}>Create account</button></div></form>
     </div> : <>
       <div className="section-heading"><div><span className="eyebrow">AUTHENTICATED SESSION</span><h3>Your multiplayer rooms</h3></div><button className="secondary-button" onClick={signOut}>Sign out</button></div>
       <div className="role-grid"><form className="role-card" onSubmit={createRoom}><b>Create a room</b><label>Room name<input value={roomName} onChange={e=>setRoomName(e.target.value)} minLength={3} maxLength={64} required/></label><label>Visibility<select value={roomVisibility} onChange={e=>setRoomVisibility(e.target.value)}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label><button className="primary-button" disabled={busy}>Create room</button></form>
