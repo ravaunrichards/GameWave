@@ -77,7 +77,7 @@ Deno.serve(async request => {
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (contentLength > 8000) return response({ error: "payload_too_large" }, 413);
-  let body: { action?: string; roomId?: string; broadcastSessionId?: string };
+  let body: { action?: string; roomId?: string; broadcastSessionId?: string; targetUserId?: string };
   try {
     const raw = await request.text();
     if (raw.length > 8000) return response({ error: "payload_too_large" }, 413);
@@ -90,6 +90,9 @@ Deno.serve(async request => {
 
   if (!isBroadcastAction(body.action)) return response({ error: "invalid_action" }, 400);
   if (!isUuid(body.roomId)) return response({ error: "invalid_room_id" }, 400);
+  if (body.action === "remove_participant" && !isUuid(body.targetUserId)) {
+    return response({ error: "invalid_target_user_id" }, 400);
+  }
   if (body.action === "end" && !isUuid(body.broadcastSessionId)) {
     return response({ error: "invalid_broadcast_session_id" }, 400);
   }
@@ -161,6 +164,48 @@ Deno.serve(async request => {
   }
 
   if (!isHost) return response({ error: "active_host_membership_required" }, 403);
+
+  if (body.action === "remove_participant") {
+    // Only a prior host moderation event authorizes removing this identity from the live room.
+    const { data: stillMember, error: memberLookupError } = await service
+      .from("gamewave_room_members")
+      .select("user_id")
+      .eq("room_id", body.roomId)
+      .eq("user_id", body.targetUserId!)
+      .maybeSingle();
+    if (memberLookupError) return response({ error: "moderation_membership_lookup_failed" }, 500);
+    if (stillMember) return response({ error: "target_still_room_member" }, 409);
+
+    const { data: moderation, error: moderationLookupError } = await service
+      .from("gamewave_audit_events")
+      .select("id")
+      .eq("room_id", body.roomId)
+      .in("event_type", ["room.member_kicked", "room.member_banned"])
+      .eq("details->>target_user_id", body.targetUserId!)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (moderationLookupError) return response({ error: "moderation_audit_lookup_failed" }, 500);
+    if (!moderation) return response({ error: "moderation_event_required" }, 403);
+
+    const livekitUrl = Deno.env.get("LIVEKIT_URL")?.trim();
+    const livekitKey = Deno.env.get("LIVEKIT_API_KEY")?.trim();
+    const livekitSecret = Deno.env.get("LIVEKIT_API_SECRET")?.trim();
+    if (!livekitUrl || !livekitKey || !livekitSecret) {
+      return response({ removed: false, providerConfigured: false });
+    }
+    try {
+      const host = livekitUrl.replace(/^wss:/i, "https:");
+      const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
+      await livekit.room.removeParticipant("gamewave-" + body.roomId, body.targetUserId!);
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
+      if (!message.includes("not found") && !message.includes("not_found")) {
+        return response({ error: "livekit_participant_removal_failed" }, 502);
+      }
+    }
+    return response({ removed: true, providerConfigured: true });
+  }
 
   if (body.action === "status") {
     const { data, error } = await service
