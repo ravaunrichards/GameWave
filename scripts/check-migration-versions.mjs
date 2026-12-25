@@ -12,12 +12,12 @@ assert.equal(new Set(entries.map((entry) => entry.gitBlobSha1)).size, entries.le
 for (let index = 0; index < entries.length; index += 1) {
   const entry = entries[index];
   const expectedSequence = String(index + 1).padStart(3, "0");
-  assert.equal(entry.sequence, index + 1, \`Expected migration sequence \${expectedSequence}, received \${entry.file}\`);
-  assert.match(entry.file, /^\d{3}_gamewave_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/, \`Invalid GameWave migration filename: \${entry.file}\`);
-  if (index > 0) assert.ok(entry.version > entries[index - 1].version, \`Supabase migration versions must increase at \${entry.file}\`);
+  assert.equal(entry.sequence, index + 1, "Expected migration sequence " + expectedSequence + ", received " + entry.file);
+  assert.match(entry.file, /^\d{3}_gamewave_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/, "Invalid GameWave migration filename: " + entry.file);
+  if (index > 0) assert.ok(entry.version > entries[index - 1].version, "Supabase migration versions must increase at " + entry.file);
 }
 
 assert.equal(entries.length, 15, "Expected all 15 existing GameWave database migrations");
 assert.equal(entries[0].version, "20261225025537", "Standalone migration history must preserve original applied versions");
 assert.equal(entries.at(-1).version, "20261225030200", "Latest standalone migration version must remain unchanged");
-console.log(\`Verified \${entries.length} numbered GameWave migrations and preserved all applied Supabase version IDs.\`);
+console.log("Verified " + entries.length + " numbered GameWave migrations and preserved all applied Supabase version IDs.");
