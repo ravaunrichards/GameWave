@@ -14,7 +14,9 @@ GameWave is an independent gaming and live-broadcasting workspace. It is designe
 
 ## Development
 
-The initial repository foundation is being established in small, verifiable increments. Browser APIs such as Gamepad, getDisplayMedia, getUserMedia, and WebRTC require secure contexts and explicit user permission. Device-level capture and native controller support are platform-specific and must not be represented as universally available.
+Install dependencies with `npm install`, copy `.env.example` to `.env`, and run `npm run dev`. The app runs without a backend for local solo play and the local capture preview. To enable multiplayer, provision a dedicated GameWave Supabase project, apply every SQL migration in `supabase/migrations` in order, configure email authentication redirects, and set `VITE_GAMEWAVE_SUPABASE_URL` plus `VITE_GAMEWAVE_SUPABASE_ANON_KEY`. Rebuild after changing Vite environment values. Never put a service-role key in a `VITE_` variable.
+
+The repository is being built in verifiable increments. Browser APIs such as Gamepad, getDisplayMedia, getUserMedia, and WebRTC require secure contexts and explicit user permission. Device-level capture and native controller support are platform-specific and must not be represented as universally available.
 
 ## Security
 
