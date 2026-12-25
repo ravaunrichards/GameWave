@@ -68,6 +68,18 @@ for (const path of required) {
 }
 
 const app = readFileSync("src/App.tsx", "utf8");
+const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
+const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
+assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, history or favourites");
+assert.match(legacyReadme, /Progress preservation/);
+assert.doesNotMatch(legacyReadme, /clears the previous migrated-game best-score keys/i);
+const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
+const gardenRestoreEnd = gardenUpgrade.indexOf("function cellOf", gardenRestoreStart);
+assert.ok(gardenRestoreStart >= 0 && gardenRestoreEnd > gardenRestoreStart, "Garden Guardians restore path must exist");
+const gardenRestoreBlock = gardenUpgrade.slice(gardenRestoreStart, gardenRestoreEnd);
+assert.match(gardenRestoreBlock, /if\(saved&&saved\.wave>1\)/);
+assert.doesNotMatch(gardenRestoreBlock, /clearSave\(\)/, "Garden Guardians must retain the restored checkpoint");
+
 const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
