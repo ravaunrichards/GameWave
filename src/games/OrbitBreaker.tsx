@@ -19,6 +19,8 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
   const sync = useGameWaveSessionSync(multiplayerSessionId, Boolean(multiplayerSessionId), multiplayerRole !== "spectator");
   const syncSnapshotRef = useRef(sync.snapshot);
   const submitInputRef = useRef(sync.submitInput);
+  const scoreDisplayRef = useRef(0);
+  const livesDisplayRef = useRef(3);
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
@@ -154,7 +156,9 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
       ctx.fillRect(Number(state?.paddleX ?? 345), 412, 110, 12);
       ctx.beginPath(); ctx.arc(Number(state?.ball?.x ?? 400), Number(state?.ball?.y ?? 390), 8, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
-      setScore(Number(state?.score ?? 0)); setLives(Number(state?.lives ?? 3));
+      const nextScore = Number(state?.score ?? 0), nextLives = Number(state?.lives ?? 3);
+      if (nextScore !== scoreDisplayRef.current) { scoreDisplayRef.current = nextScore; setScore(nextScore); }
+      if (nextLives !== livesDisplayRef.current) { livesDisplayRef.current = nextLives; setLives(nextLives); }
       if (state?.status === "won" || state?.status === "lost") setStatus(state.status);
       raf = window.requestAnimationFrame(draw);
     };
