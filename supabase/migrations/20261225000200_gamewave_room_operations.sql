@@ -4,7 +4,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
   select exists (
     select 1 from public.gamewave_room_members m
@@ -44,7 +44,7 @@ create or replace function public.gamewave_create_room(
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -73,7 +73,7 @@ create or replace function public.gamewave_join_public_room(p_room_id uuid, p_ro
 returns void
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -109,7 +109,7 @@ create or replace function public.gamewave_create_invite(
 returns text
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -137,7 +137,7 @@ create or replace function public.gamewave_redeem_invite(p_token text)
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -179,7 +179,7 @@ create or replace function public.gamewave_start_session(p_room_id uuid)
 returns uuid
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = public, extensions, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
