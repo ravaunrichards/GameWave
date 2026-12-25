@@ -43,6 +43,7 @@ const required = [
   "supabase/migrations/015_gamewave_broadcast_sessions.sql",
   "supabase/migrations/016_gamewave_room_moderation.sql",
   "supabase/migrations/017_gamewave_ban_management.sql",
+  "supabase/migrations/018_gamewave_realtime_room_events.sql",
   "supabase/tests/gamewave_phase7_moderation.sql",
   "supabase/migrations/001_gamewave_standalone_core.sql",
   "supabase/migrations/002_gamewave_room_operations.sql",
@@ -79,6 +80,7 @@ const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadc
 const moderationMigration = readFileSync("supabase/migrations/016_gamewave_room_moderation.sql", "utf8");
 const moderationTest = readFileSync("supabase/tests/gamewave_phase7_moderation.sql", "utf8");
 const banManagementMigration = readFileSync("supabase/migrations/017_gamewave_ban_management.sql", "utf8");
+const realtimeMigration = readFileSync("supabase/migrations/018_gamewave_realtime_room_events.sql", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const controllerSettings = readFileSync("src/components/ControllerSettings.tsx", "utf8");
@@ -349,6 +351,9 @@ assert.match(broadcastFunction, /room\.removeParticipant/);
 assert.match(broadcastFunction, /moderation_event_required/);
 
 assert.match(banManagementMigration, /gamewave_list_room_bans/);
+assert.match(realtimeMigration, /supabase_realtime/);
+assert.match(realtimeMigration, /gamewave_rooms/);
+assert.match(realtimeMigration, /gamewave_room_members/);
 assert.match(banManagementMigration, /host_permission_required/);
 assert.match(moderationTest, /moderation_active_ban_list_failed/);
 assert.match(moderationTest, /moderation_active_ban_user_mismatch/);
