@@ -281,6 +281,7 @@ assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_rls_not_enabled"));
 assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_client_privileges_exposed"));
 assert.ok(broadcastDatabaseTest.includes("broadcast_sessions_service_role_privileges_missing"));
 assert.ok(supabaseConfig.includes("[functions.gamewave-broadcast]\nverify_jwt = true"));
+assert.ok(supabaseConfig.includes("[db.migrations]\nenabled = false"));
 
 assert.match(programStage, /screen\?\.getAudioTracks\(\)/);
 assert.match(programStage, /sharedAudioTracksRef/);
@@ -289,6 +290,7 @@ assert.match(programStage, /onProgramStream\(null\)/);
 assert.match(env, /YOUR_PROJECT_REF/);
 assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
-const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")).join("\n");\nassert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
+const activeEnv = env.split(/\r?\n/).filter(line => !line.trim().startsWith("#")).join("\n");
+assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
