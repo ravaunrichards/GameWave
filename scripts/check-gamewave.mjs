@@ -15,6 +15,7 @@ const required = [
   "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
   "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
+  "docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
@@ -533,6 +534,19 @@ neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed
 const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const skyboundDoc = readFileSync("docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(skyboundDoc, /coyote-time/);
+assert.match(skyboundDoc, /jump buffer/);
+const legacyExpansionForSkybound = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const skyboundStart = legacyExpansionForSkybound.indexOf("MODULES.skybound =");
+const skyboundEnd = legacyExpansionForSkybound.indexOf("MODULES.void =", skyboundStart);
+assert.ok(skyboundStart >= 0 && skyboundEnd > skyboundStart, "Skybound Adventure implementation must remain registered");
+const skybound = legacyExpansionForSkybound.slice(skyboundStart, skyboundEnd);
+assert.match(skybound, /jumpBuffer/);
+assert.match(skybound, /coyote/);
+assert.match(skybound, /S\.invuln/);
+assert.match(skybound, /P\.y \+ P\.h > L\.goal\[1\] - 50/, "Skybound goal completion must verify the flag's vertical area");
+assert.match(skybound, /data-jump-count/);
 const worldStrikersDoc = readFileSync("docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md", "utf8");
 assert.match(worldStrikersDoc, /Shoot action/);
 assert.match(worldStrikersDoc, /Pass action/);
