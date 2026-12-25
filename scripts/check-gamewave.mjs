@@ -25,6 +25,11 @@ const required = [
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
   "src/components/BroadcastProgramStage.tsx",
+  "src/components/BroadcastSessionControl.tsx",
+  "supabase/functions/gamewave-broadcast/index.ts",
+  "supabase/functions/gamewave-broadcast/validation.ts",
+  "supabase/functions/gamewave-broadcast/validation.test.ts",
+  "supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql",
   "supabase/migrations/20261225025537_gamewave_standalone_core.sql",
   "supabase/migrations/20261225025539_gamewave_room_operations.sql",
   "supabase/migrations/20261225025541_gamewave_session_lifecycle.sql",
@@ -52,6 +57,11 @@ const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
 const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
+const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "utf8");
+const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
+const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/validation.ts", "utf8");
+const broadcastMigration = readFileSync("supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql", "utf8");
+const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
@@ -218,6 +228,24 @@ assert.match(programStage, /output\?\.getTracks\(\)\.forEach\(track => track\.st
 assert.match(programStage, /Hide camera overlay/);
 assert.match(programStage, /Mute program microphone/);
 assert.match(programStage, /Mute shared audio/);
+assert.match(app, /BroadcastSessionControl/);
+assert.match(app, /onBroadcastRoomChange/);
+assert.match(multiplayerUi, /onBroadcastRoomChange/);
+assert.match(broadcastUi, /Prepare broadcast authorization/);
+assert.match(broadcastUi, /providerConfigured/);
+assert.match(broadcastUi, /publishReady/);
+assert.match(broadcastFunction, /authClient\\.auth\\.getUser/);
+assert.match(broadcastFunction, /room\\.host_user_id !== authData\\.user\\.id/);
+assert.match(broadcastFunction, /membership\\?\\.role !== "host"/);
+assert.match(broadcastFunction, /gamewave_broadcast_sessions/);
+assert.match(broadcastFunction, /publishToken: null/);
+assert.match(broadcastValidation, /isBroadcastAction/);
+assert.match(broadcastMigration, /enable row level security/);
+assert.match(broadcastMigration, /revoke all on table public\\.gamewave_broadcast_sessions from public, anon, authenticated/);
+assert.match(broadcastMigration, /to service_role/);
+assert.match(broadcastMigration, /where status = 'prepared'/);
+assert.match(supabaseConfig, /\\[functions\\.gamewave-broadcast\\]\\nverify_jwt = true/);
+
 assert.match(programStage, /screen\?\.getAudioTracks\(\)/);
 assert.match(programStage, /sharedAudioTracksRef/);
 assert.match(programStage, /track.enabled = includeMicrophone/);
