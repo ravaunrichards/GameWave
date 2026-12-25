@@ -92,7 +92,7 @@
     },
     {
       "sequence": 15,
-      "version": "20261225030200",
+      "version": "20261225040248",
       "file": "015_gamewave_broadcast_sessions.sql",
       "gitBlobSha1": "dfa2da17a85727f25e45d84e567537e4b6bcbdbb"
     }
