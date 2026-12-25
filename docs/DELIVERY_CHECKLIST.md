@@ -7,8 +7,8 @@ This checklist is the source of truth for the independent GameWave repository. A
 | 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; automated CI has not yet reported a run |
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift playable prototype committed; other game runtimes and QA pending |
-| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser Gamepad detection only |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | NOT STARTED |
+| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — schema, RLS, host/player/spectator roles, public join, hashed invites and room/session RPCs committed; backend deployment and realtime state sync pending |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
 | 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
 | 7 | Backend, persistence, authentication, APIs, moderation | NOT STARTED |
@@ -21,24 +21,26 @@ This checklist is the source of truth for the independent GameWave repository. A
 - Standalone React + TypeScript + Vite application entry point.
 - Responsive command-center shell and navigation.
 - Capability reporting for browser gamepad, media capture, and secure context.
-- Browser Gamepad API connection detection and live polling.\n- First playable GameWave original, Neon Drift, with keyboard, touch, and first-connected-gamepad steering.
+- Browser Gamepad API connection detection and live polling.\n- Saved keyboard bindings and gamepad axis/deadzone/inversion settings, used by Neon Drift.
+- First playable GameWave original, Neon Drift, with keyboard, touch, and first-connected-gamepad steering.
 - User-initiated local screen capture and camera/microphone capture with explicit browser permission.
 - Local stage preview and stop controls.
 - Five stage layout selection presets (visual selection only; full editor not yet implemented).
 - Explicit UI messaging that local capture is not a published livestream.
-- No TIKORA dependency and no hard-coded service credentials.
+- Typed standalone multiplayer RPC client and Supabase schema/RLS migrations for rooms, memberships, invites, sessions, snapshots, profiles, and audit events.\n- No TIKORA dependency and no hard-coded service credentials.
 
 ## Required before calling the product complete
 
 - Playable first-party games with input integration and tests.
-- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, and device compatibility matrix.
+- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, haptics integration, and device compatibility matrix.\n- Apply the dedicated GameWave Supabase migrations in a separate backend project and run policy/RPC integration tests before enabling room creation.
 - Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
 - Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
 - Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
 - Persistent user settings, room/session recovery, and layout editor.
 - Native Android/iOS adapters where platform capabilities and permissions allow.
 - Database migrations, API contracts, rate limits, audit events, abuse controls, and operational dashboards.
-- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.\n- Run the new repository integrity check, TypeScript typecheck, and production build in GitHub Actions on the exact current commit; no successful run is recorded yet.
+- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.
+- Run the new repository integrity check, TypeScript typecheck, and production build in GitHub Actions on the exact current commit; no successful run is recorded yet.
 - CI green on the exact release commit; production deployment smoke tests and rollback plan.
 
 ## Platform truth
