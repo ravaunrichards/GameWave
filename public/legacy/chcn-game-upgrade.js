@@ -291,7 +291,7 @@
 
     var S={energy:100,sel:'shooter',plants:[],foes:[],shots:[],kills:0,wave:1,spawnT:4,pulse:0,waveLeft:8+d*2,waveTotal:8+d*2,bossWave:false,bossActive:false,victory:false};
     var saved=loadSave();
-    if(saved&&saved.wave>1){S.energy=saved.energy;S.wave=saved.wave;S.kills=saved.kills;S.plants=saved.plants.map(function(p){return{c:p.c,r:p.r,type:p.type,hp:p.hp,max:p.max,upgrade:p.upgrade||0,t:Math.random()};});S.waveLeft=0;S.waveTotal=0;clearSave();}
+    if(saved&&saved.wave>1){S.energy=saved.energy;S.wave=saved.wave;S.kills=saved.kills;S.plants=saved.plants.map(function(p){return{c:p.c,r:p.r,type:p.type,hp:p.hp,max:p.max,upgrade:p.upgrade||0,t:Math.random()};});S.waveLeft=0;S.waveTotal=0;}
 
     function cellOf(c,r){return S.plants.filter(function(p){return p.c===c&&p.r===r;})[0];}
 
