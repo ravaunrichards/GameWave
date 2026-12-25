@@ -165,6 +165,7 @@ export default function MultiplayerHub() {
     try {
       await setSessionStatus(rpcClient(), activeSessionId, next);
       setSessionStatusState(next);
+      if (next === "finished" || next === "aborted") setActiveSessionId("");
       setMessage(`Session ${next}.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update session."); }
     finally { setBusy(false); }
