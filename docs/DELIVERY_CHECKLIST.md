@@ -7,7 +7,7 @@ This checklist is the source of truth for the independent GameWave repository. A
 | 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository bootstrapped; CI run #58 succeeded on PR head 0237218; live backend and release gates remain pending |
 | 1 | Standalone shell, navigation, responsive workspace | PARTIAL — initial responsive shell and five workspaces committed; accessibility and browser QA pending |
 | 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; Pixel Arena and broader game QA pending |
-| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion; haptics and broad device QA pending |
+| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis selection/deadzone/inversion, validated profile loading, and best-effort dual-rumble feedback where supported; broad device QA pending |
 | 4 | Multiplayer rooms, authoritative roles, synchronization | PARTIAL — authenticated email-link UI, room discovery/creation, public join, hashed invite redemption, host/player/spectator roles, realtime room presence, host-controlled start/pause/resume/finish lifecycle, and host-authorized state snapshot relay committed; backend deployment, integration tests, and server-simulated game authority pending |
 | 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
 | 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
