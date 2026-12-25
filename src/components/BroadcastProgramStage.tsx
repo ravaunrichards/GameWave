@@ -44,6 +44,18 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
     let active = true;
     let output: MediaStream | null = null;
     const clonedAudio: MediaStreamTrack[] = [];
+    const sourceVideoTracks = [
+      ...(screen?.getVideoTracks() ?? []),
+      ...(av?.getVideoTracks() ?? [])
+    ];
+    const onSourceVideoEnded = () => {
+      if (!sourceVideoTracks.some(track => track.readyState === "live")) {
+        output?.getVideoTracks().forEach(track => track.stop());
+        onProgramStream(null);
+        setStatus("All video sources ended. Start a new screen or camera source.");
+      }
+    };
+    sourceVideoTracks.forEach(track => track.addEventListener("ended", onSourceVideoEnded));
 
     const hasVideoSource = !!screen?.getVideoTracks().some(track => track.readyState === "live")
       || !!av?.getVideoTracks().some(track => track.readyState === "live");
@@ -62,6 +74,8 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       onProgramStream(output);
       setStatus("Program output ready. Screen is the main source; camera appears as a picture-in-picture overlay.");
     } catch (cause) {
+      output?.getTracks().forEach(track => track.stop());
+      clonedAudio.forEach(track => track.stop());
       setStatus(cause instanceof Error ? cause.message : "Unable to create program output.");
       onProgramStream(null);
     }
@@ -110,6 +124,7 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
     return () => {
       active = false;
       cancelAnimationFrame(frame);
+      sourceVideoTracks.forEach(track => track.removeEventListener("ended", onSourceVideoEnded));
       screenVideo.pause();
       cameraVideo.pause();
       screenVideo.srcObject = null;
