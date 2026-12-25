@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
 import type { ControllerProfile } from "../lib/controller-profile";
+import { playGamepadRumble } from "../lib/gamepad-haptics";
 
 type Brick = { x: number; y: number; alive: boolean };
 
@@ -56,6 +57,7 @@ export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; 
         currentLives--;
         setLives(currentLives);
         if (currentLives <= 0) {
+          playGamepadRumble(profile.vibrationEnabled, 220, 0.8);
           active = false; setStatus("lost");
           setBest(old => {
             const next = Math.max(old, currentScore);
@@ -72,6 +74,7 @@ export default function OrbitBreaker({ onExit, profile }: { onExit: () => void; 
         if (!brick.alive) return;
         if (ball.x > brick.x && ball.x < brick.x + 62 && ball.y > brick.y && ball.y < brick.y + 16) {
           brick.alive = false; ball.vy *= -1; currentScore += 10;
+          playGamepadRumble(profile.vibrationEnabled, 65, 0.22);
           setScore(currentScore);
         }
       });
