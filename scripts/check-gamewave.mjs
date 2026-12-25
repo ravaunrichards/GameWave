@@ -77,6 +77,7 @@ const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integra
 const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
+const gitignore = readFileSync(".gitignore", "utf8");
 
 assert.match(app, /INDEPENDENT GAMING PLATFORM/);
 assert.match(app, /<NeonDrift/);
@@ -197,6 +198,11 @@ assert.match(recorder, /selectedVideo/);
 assert.match(recorder, /audioTracks/);
 assert.match(recorder, /not a livestream/);
 assert.match(recorder, /programVideoTracks/);
+assert.match(recorder, /detachTrackListeners/);
+assert.match(recorder, /recorder\.onerror/);
+assert.match(recorder, /recorder\.onstop/);
+assert.match(gitignore, /^\\.env\\n/m);
+assert.match(gitignore, /^!\\.env\\.example$/m);
 assert.match(programStage, /canvas\.captureStream\(30\)/);
 assert.match(programStage, /drawCover\(context, cameraVideo/);
 assert.match(programStage, /track\.clone\(\)/);
