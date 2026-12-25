@@ -10,6 +10,7 @@ import {
   redeemRoomInvite,
   startRoomSession,
   setSessionStatus,
+  leaveRoom,
   type GameWaveRpcClient,
   type GameWaveRoomVisibility
 } from "../lib/multiplayer";
@@ -204,6 +205,27 @@ export default function MultiplayerHub() {
     finally { setBusy(false); }
   }
 
+  async function leaveCurrentRoom() {
+    if (!gameWaveSupabase || !createdRoomId) return;
+    setBusy(true);
+    try {
+      await leaveRoom(rpcClient(), createdRoomId);
+      setCreatedRoomId("");
+      setIsRoomHost(false);
+      setRoomRole("member");
+      setActiveSessionId("");
+      setSessionStatusState("");
+      setRoomPresence([]);
+      setInviteToken("");
+      setMessage("You left the GameWave room.");
+      await loadRooms();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not leave the room.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function signOut() {
     if (!gameWaveSupabase) return;
     await gameWaveSupabase.auth.signOut();
@@ -248,7 +270,7 @@ export default function MultiplayerHub() {
         <label>Room name<input value={roomName} onChange={event => setRoomName(event.target.value)} maxLength={80} required/></label>
         <label>Visibility<select value={visibility} onChange={event => setVisibility(event.target.value as GameWaveRoomVisibility)}><option value="private">Private — invite only</option><option value="unlisted">Unlisted — invite link</option><option value="public">Public — discoverable</option></select></label>
         <button className="primary-button" disabled={busy}><Users size={15}/> Create Neon Drift room</button>
-        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}<div className="room-presence"><Users size={13}/><span>{roomPresence.length} online in this room</span>{roomPresence.map(member => <small key={member.user_id}>{member.label} · {member.role}</small>)}</div>{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}</div>}
+        {createdRoomId && <div className="created-room"><small>ACTIVE ROOM ID</small><code>{createdRoomId}</code><button type="button" className="small-button" onClick={leaveCurrentRoom} disabled={busy}>Leave room</button>{isRoomHost && <div className="invite-actions"><button type="button" className="small-button" onClick={() => makeInvite("player")} disabled={busy}>Invite player</button><button type="button" className="small-button" onClick={() => makeInvite("spectator")} disabled={busy}>Invite spectator</button></div>}<div className="room-presence"><Users size={13}/><span>{roomPresence.length} online in this room</span>{roomPresence.map(member => <small key={member.user_id}>{member.label} · {member.role}</small>)}</div>{isRoomHost && !activeSessionId && <button type="button" className="secondary-button full-width" onClick={beginSession} disabled={busy}>Start game session</button>}{isRoomHost && activeSessionId && <div className="session-actions"><span>SESSION · {sessionStatus.toUpperCase()}</span>{sessionStatus === "running" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("paused")} disabled={busy}>Pause</button> : sessionStatus === "paused" ? <button type="button" className="small-button" onClick={() => changeSessionStatus("running")} disabled={busy}>Resume</button> : null}{(sessionStatus === "running" || sessionStatus === "paused") && <button type="button" className="small-button" onClick={() => changeSessionStatus("finished")} disabled={busy}>Finish</button>}</div>}</div>}
         {inviteToken && <div className="invite-copy"><code>{inviteToken}</code><button type="button" className="small-button" onClick={copyInvite}><Copy size={13}/> Copy</button></div>}
       </form>
       <div className="room-discovery-panel">
