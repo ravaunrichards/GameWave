@@ -167,7 +167,7 @@ assert.match(identityBridge, /TIKORA_PROFILE_SYNC_V1/);
 assert.match(identityBridge, /event\.source !== window\.parent/);
 assert.match(identityBridge, /TRUSTED_TIKORA_ORIGINS/);
 assert.match(identityBridge, /avatarUrl: safeImageUrl/);
-assert.match(identityBridge, /gamewave\\.tikora-profile\\.v1/);
+assert.ok(identityBridge.includes("gamewave.tikora-profile.v1"));
 assert.match(identityBridge, /cacheProfile/);
 assert.match(identityBridge, /PROFILE_CACHE_MAX_AGE_MS/);
 assert.match(app, /useTikoraProfileBridge\(embedded\)/);
