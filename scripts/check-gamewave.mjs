@@ -14,6 +14,7 @@ const required = [
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
   "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
   "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
+  "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
   "src/games/neon-drift-core.d.ts",
@@ -531,6 +532,17 @@ neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed
 const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const worldStrikersSource = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const worldStrikersStart = worldStrikersSource.indexOf("MODULES.strikers =");
+const worldStrikersEnd = worldStrikersSource.indexOf("MODULES.skybound =", worldStrikersStart);
+assert.ok(worldStrikersStart >= 0 && worldStrikersEnd > worldStrikersStart, "World Strikers implementation must remain registered");
+const worldStrikers = worldStrikersSource.slice(worldStrikersStart, worldStrikersEnd);
+assert.match(worldStrikers, /function shoot\(\)/);
+assert.match(worldStrikers, /function passBall\(\)/);
+assert.match(worldStrikers, /onKey: function \(k, dn\)[\s\S]*?shoot\(\)[\s\S]*?passBall\(\)/);
+assert.match(worldStrikers, /onAction: function \(a, dn\)[\s\S]*?shoot\(\)[\s\S]*?passBall\(\)/);
+assert.match(worldStrikers, /Math\.pow\(0\.985, dt \* 60\)/, "World Strikers ball drag must be frame-rate independent");
+assert.match(worldStrikers, /S\.cpuCool = \[1\.25, 0\.9, 0\.68\]\[d\]/, "CPU shooting must use an elapsed-time cooldown");
 const orbitComponent = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 assert.match(orbitComponent, /stepOrbitBreaker/);
 assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
