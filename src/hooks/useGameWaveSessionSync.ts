@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { publishGameState, readLatestGameState, type GameWaveStateSnapshot } from "../lib/game-state";
+import { submitGameInput, readLatestGameState, type GameWaveStateSnapshot } from "../lib/game-state";
 
 export type GameWaveSyncConnection = "idle" | "connecting" | "connected" | "reconnecting";
 
@@ -72,23 +72,20 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
     };
   }, [sessionId, enabled]);
 
-  const publish = useCallback(async (state: T) => {
+  const submitInput = useCallback(async (direction: -1 | 0 | 1) => {
     if (!sessionId || !enabled) throw new Error("Game state sync is not active.");
     if (!ready) throw new Error("Game state sync is still establishing the latest sequence.");
-    const sequence = lastSequence.current + 1;
-    // Reserve before the request so concurrent callers cannot reuse a sequence.
-    lastSequence.current = sequence;
+    const write = publishQueue.current.then(() => submitGameInput(sessionId, direction));
+    publishQueue.current = write.then(() => undefined, () => undefined);
     try {
-      const write = publishQueue.current.then(() => publishGameState(sessionId, sequence, state));
-      publishQueue.current = write.then(() => undefined, () => undefined);
-      await write;
-      return sequence;
+      const result = await write;
+      lastSequence.current = Math.max(lastSequence.current, result.sequence);
+      return result;
     } catch (cause) {
-      // A failed write may have reached the server; the next poll reconciles the sequence.
       setConnectionState("reconnecting");
       throw cause;
     }
   }, [sessionId, enabled, ready]);
 
-  return { snapshot, connectionState, sessionStatus, error, ready, publish };
+  return { snapshot, connectionState, sessionStatus, error, ready, submitInput };
 }
