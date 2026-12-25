@@ -2,7 +2,7 @@ create or replace function public.gamewave_set_session_status(p_session_id uuid,
 returns void
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -42,7 +42,7 @@ create or replace function public.gamewave_update_member_presence(p_room_id uuid
 returns void
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -60,7 +60,7 @@ create or replace function public.gamewave_leave_room(p_room_id uuid)
 returns void
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
