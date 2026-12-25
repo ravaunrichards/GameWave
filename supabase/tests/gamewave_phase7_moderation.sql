@@ -1,7 +1,6 @@
 -- Phase 7 moderation/report integration test.
 -- Synthetic accounts and all test data are rolled back at the end.
 begin;
-select plan(1);
 
 do $$
 declare
@@ -103,6 +102,4 @@ begin
   end if;
 end $$;
 
-select ok(true, 'GameWave moderation and access-control assertions completed without exception');
-select * from finish();
 rollback;
