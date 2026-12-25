@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { isBroadcastAction, isUuid } from "./validation.ts";
+import { isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
 const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
@@ -80,7 +80,7 @@ Deno.serve(async request => {
     .eq("id", body.roomId)
     .maybeSingle();
   if (roomError || !room) return response({ error: "room_not_found" }, 404);
-  if (room.host_user_id !== authData.user.id) return response({ error: "host_role_required" }, 403);
+  
 
   const { data: membership, error: membershipError } = await service
     .from("gamewave_room_members")
@@ -88,7 +88,7 @@ Deno.serve(async request => {
     .eq("room_id", body.roomId)
     .eq("user_id", authData.user.id)
     .maybeSingle();
-  if (membershipError || membership?.role !== "host" || membership.state !== "connected") {
+  if (membershipError || !isConnectedHost({ roomHostUserId: room.host_user_id, userId: authData.user.id, memberRole: membership?.role, memberState: membership?.state })) {
     return response({ error: "active_host_membership_required" }, 403);
   }
 
