@@ -16,6 +16,7 @@ const required = [
   "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md",
+  "docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md",
   "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
   "src/games/neon-drift-core.js",
@@ -541,6 +542,19 @@ neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed
 const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
 assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
 assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const voidFrontierDoc = readFileSync("docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(voidFrontierDoc, /armored brutes/);
+assert.match(voidFrontierDoc, /invulnerability/);
+const legacyExpansionForVoid = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const voidStart = legacyExpansionForVoid.indexOf("MODULES.void =");
+const voidEnd = legacyExpansionForVoid.indexOf("MODULES.chess =", voidStart);
+assert.ok(voidStart >= 0 && voidEnd > voidStart, "Void Frontier implementation must remain registered");
+const voidModule = legacyExpansionForVoid.slice(voidStart, voidEnd);
+assert.match(voidModule, /type === 'runner'/);
+assert.match(voidModule, /type === 'brute'/);
+assert.match(voidModule, /P\.invuln = Math\.max\(0, P\.invuln - dt\)/);
+assert.match(voidModule, /S\.damageEvents\+\+/);
+assert.match(voidModule, /data-shots-fired/);
 const skyboundDoc = readFileSync("docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md", "utf8");
 const libraryBrowserTest = readFileSync("scripts/check-game-library-browser.mjs", "utf8");
 assert.match(libraryBrowserTest, /Skybound Adventure right input must move the player/);
