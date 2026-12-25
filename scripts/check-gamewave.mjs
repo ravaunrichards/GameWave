@@ -1,11 +1,15 @@
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
+import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
 
 const required = [
   "src/App.tsx",
   "public/legacy/README.md",
   "src/games/NeonDrift.tsx",
   "src/games/OrbitBreaker.tsx",
+  "src/games/NightshiftRacing3D.tsx",
+  "src/games/nightshift-racing-core.js",
+  "src/games/nightshift-racing-core.d.ts",
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
   "src/hooks/useGameWaveAuth.ts",
@@ -69,12 +73,12 @@ for (const path of required) {
 }
 
 const app = readFileSync("src/App.tsx", "utf8");
+const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
 assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, or progression");
 assert.match(legacyReadme, /Progress preservation/);
 assert.doesNotMatch(legacyReadme, /clears the previous migrated-game best-score keys/i);
 
 const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
-const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
 const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
@@ -403,11 +407,74 @@ assert.ok(gamewaveApp.includes('play.html?game='));
 assert.ok(!gamewaveApp.includes('Classic games'));
 assert.ok(!gamewaveApp.includes('Classic Arcade'));
 assert.ok(!gamewaveApp.includes('tab === "classic"'));
-assert.ok(gamewaveApp.includes('chcn_gc_save_'));
-assert.ok(gamewaveApp.includes('chcn_gcp_best_'));
-assert.ok(gamewaveApp.includes('chcn_gcx_best_'));
-assert.ok(gamewaveApp.includes('gamewave:migrated-game-records-reset:v1'));
+assert.doesNotMatch(gamewaveApp, /chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_|gamewave:migrated-game-records-reset:v1/);
+assert.match(gamewaveApp, /NightshiftRacing3D/);
+assert.match(gamewaveApp, /selectedGame === "migrated-nightshift" && !nightshiftClassic/);
+assert.match(gamewaveApp, /Switch to 3D edition/);
+const legacyMain = readFileSync("public/legacy/game-center.js", "utf8");
+const legacyPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
+const legacyExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+assert.match(legacyMain, /chcn_gc_save_/);
+assert.match(legacyPlus, /chcn_gcp_best_/);
+assert.match(legacyExpansion, /chcn_gcx_best_/);
 assert.ok(existsSync("public/legacy/play.html"), "Individual game launch page is missing");
 const mainEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(mainEntry, /get\("embedded"\) === "1"/);
+
+const nightshiftComponent = readFileSync("src/games/NightshiftRacing3D.tsx", "utf8");
+assert.match(nightshiftComponent, /getContext\("webgl"/);
+assert.match(nightshiftComponent, /requestAnimationFrame/);
+assert.match(nightshiftComponent, /stepNightshiftRace/);
+assert.match(nightshiftComponent, /navigator\.getGamepads/);
+assert.match(nightshiftComponent, /Nightshift Racing 3D gameplay/);
+assert.match(nightshiftComponent, /onUseClassic/);
+assert.match(nightshiftComponent, /Pause/);
+assert.match(nightshiftComponent, /Accelerate/);
+assert.match(nightshiftComponent, /Steering sensitivity/);
+assert.match(nightshiftComponent, /Nightshift Racing 3D/);
+assert.match(styles, /\.nightshift3d-stage canvas/);
+assert.match(styles, /\.nightshift-classic-shell iframe/);
+
+const acceleration = createNightshiftRaceState();
+for (let index = 0; index < 90; index += 1) stepNightshiftRace(acceleration, { throttle: 1 }, 1 / 60);
+assert.ok(acceleration.speed > 20, "Throttle input must accelerate the player car");
+assert.ok(acceleration.progress > 0, "A moving player must advance around the circuit");
+assert.ok(acceleration.opponents[0].progress > 0.075, "AI rivals must progress independently");
+
+const braking = createNightshiftRaceState();
+braking.speed = 48;
+stepNightshiftRace(braking, { brake: 1 }, 0.05);
+assert.ok(braking.speed < 48, "Brake input must reduce vehicle speed");
+
+const steering = createNightshiftRaceState();
+steering.speed = 65;
+stepNightshiftRace(steering, { steer: 1 }, 0.05);
+assert.notEqual(steering.lateral, 0, "Steering input must change the vehicle lane offset");
+
+const offTrack = createNightshiftRaceState();
+offTrack.speed = 65;
+offTrack.lateral = 15;
+stepNightshiftRace(offTrack, {}, 0.05);
+assert.equal(offTrack.offTrack, true, "Leaving the track limits must be detected");
+assert.ok(offTrack.speed < 65, "Off-track driving must incur a speed penalty");
+
+const lapTest = createNightshiftRaceState();
+lapTest.progress = 0.999;
+lapTest.completedLaps = 0;
+lapTest.lapElapsed = 18;
+lapTest.speed = 80;
+stepNightshiftRace(lapTest, { throttle: 1 }, 0.05);
+assert.equal(lapTest.completedLaps, 1, "Crossing the start line must complete a lap");
+assert.ok(lapTest.lastLap >= 18, "Lap timing must be recorded");
+assert.ok(lapTest.bestLap > 0, "Best lap must be recorded");
+
+const finishTest = createNightshiftRaceState();
+finishTest.progress = NIGHTSHIFT_LAP_COUNT - 0.002;
+finishTest.completedLaps = NIGHTSHIFT_LAP_COUNT - 1;
+finishTest.lapElapsed = 12;
+finishTest.speed = 80;
+stepNightshiftRace(finishTest, { throttle: 1 }, 0.05);
+assert.equal(finishTest.finished, true, "The final lap must end the race");
+assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
+
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, and premium 3D card styling checks.");
