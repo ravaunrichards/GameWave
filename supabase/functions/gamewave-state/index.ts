@@ -24,7 +24,10 @@ Deno.serve(async request => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) return response({ error: "server_not_configured" }, 503);
+  const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !allowedOrigin) return response({ error: "server_not_configured" }, 503);
+  const requestOrigin = request.headers.get("Origin");
+  if (requestOrigin && requestOrigin !== allowedOrigin) return response({ error: "origin_not_allowed" }, 403);
 
   const token = authorization.slice("Bearer ".length);
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -48,7 +51,11 @@ Deno.serve(async request => {
     const contentLength = Number(request.headers.get("content-length") ?? "0");
     if (contentLength > 20000) return response({ error: "payload_too_large" }, 413);
     let body: { sessionId?: string; sequence?: number; state?: unknown };
-    try { body = await request.json(); } catch { return response({ error: "invalid_json" }, 400); }
+    try {
+      const rawBody = await request.text();
+      if (rawBody.length > 20000) return response({ error: "payload_too_large" }, 413);
+      body = JSON.parse(rawBody);
+    } catch { return response({ error: "invalid_json" }, 400); }
     sessionId = body.sessionId ?? "";
     sequence = body.sequence ?? null;
     state = body.state;
