@@ -13,6 +13,9 @@ const required = [
   "src/lib/capture.ts",
   "src/lib/controller-profile.ts",
   "src/lib/multiplayer.ts",
+  "src/lib/game-state.ts",
+  "supabase/functions/gamewave-state/index.ts",
+  "supabase/config.toml",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
   "supabase/migrations/20261225000100_gamewave_standalone_core.sql",
@@ -34,6 +37,7 @@ const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
 const lifecycle = readFileSync("supabase/migrations/20261225000300_gamewave_session_lifecycle.sql", "utf8");
+const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const schema = readFileSync("supabase/migrations/20261225000100_gamewave_standalone_core.sql", "utf8");
 const roomOps = readFileSync("supabase/migrations/20261225000200_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
@@ -59,6 +63,9 @@ assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /onAuthStateChange/);
 assert.match(lifecycle, /gamewave_set_session_status/);
 assert.match(lifecycle, /gamewave_leave_room/);
+assert.match(stateRelay, /host_authority_required/);
+assert.match(stateRelay, /stale_sequence/);
+assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(schema, /enable row level security/);
 assert.match(roomOps, /security definer/);
 assert.match(roomOps, /gamewave_join_public_room/);
