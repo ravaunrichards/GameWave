@@ -102,7 +102,7 @@ These are findings from reading the implementations, not a substitute for intera
 | World Strikers | Top-down football/arcade sports with three-player teams, nearest-player control, support movement, CPU pressure/shooting, goal detection, match clock, frame-rate-independent ball drag, working keyboard/touch shooting and passing, shot/pass cooldowns, and scoreboard/pitch HUD; 90-second CPU match remains offline. |
 | Skybound Adventure | Two-level Canvas 2D platformer with horizontal movement, gravity, platform collision, gem collection, patrolling foes, enemy stomps, lives and flag exits; now includes 160 ms jump buffering, 140 ms coyote time, respawn invulnerability and vertical exit-region validation. |
 | Void Frontier | 2D top-down arena shooter with nearest-hostile auto-targeting, projectile collisions, escalating waves, area pulse, three enemy archetypes (fast runner, skimmer, armored brute), hull damage with invulnerability/knockback, wave recovery, kill scoring and visible health/pulse HUD. |
-| Grandmaster Canvas | Board-state and legal-move generation; check detection, checkmate/stalemate terminal states; CPU negamax/alpha-beta-style search with difficulty-dependent depth. |
+| Grandmaster Canvas | 8×8 chess with legal-move/king-safety checks, check/checkmate/stalemate, castling, en-passant, Q/R/B/N promotion and depth-scaled search AI; now tracks threefold repetition, 50-move draw, basic insufficient material, halfmove/move state and cancels stale delayed AI moves on New/Mode/Undo. |
 | Card Arena | Turn-based card duel against an adaptive CPU; card/effect comparison, element matchup, opponent-pick adaptation based on player history, health and win/loss resolution. |
 
 ## What remains unverified for every entry
@@ -230,3 +230,13 @@ GitHub Actions [run 51803026995](https://github.com/ravaunrichards/GameWave/acti
 - Orbit Breaker passed keyboard/touch paddle movement and pause/resume.
 
 These checks verify only the tested browser interactions, not every game mode or every feature. Physical hardware/gamepad testing and full game completion QA remain outstanding.
+
+
+## Grandmaster Canvas upgrade (branch increment)
+
+- Adds halfmove-clock tracking and the 50-move-rule draw.
+- Adds committed position history (board, side, castling rights, en-passant target) and threefold-repetition draws. Hypothetical legal/AI search positions are excluded from committed history.
+- Adds basic insufficient-material detection: bare kings, one bishop/knight vs bare king, and same-colour bishop vs bishop with bare kings.
+- Keeps checkmate/stalemate precedence before draw checks.
+- Fixes asynchronous AI turn lifecycle: timer token + cancellation on New Game, mode switch and Undo; Undo distinguishes pending AI response from completed AI turn.
+- Adds Chromium regression coverage for legal/illegal moves, undo/new reset, threefold repetition and stale AI callback cancellation.
