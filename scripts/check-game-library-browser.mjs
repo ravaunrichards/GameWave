@@ -94,10 +94,10 @@ try {
       const after = Number(await neon.getAttribute("data-player-x"));
       assert.ok(after > before, "Neon Drift keyboard input must move the ship to the right");
       await app.keyboard.press("p");
-      await neon.locator('[data-neon-paused="true"]').waitFor({ state: "visible" });
+      await app.locator('.neon-drift-premium[data-neon-paused="true"]').waitFor({ state: "visible" });
       await app.getByText("PAUSED", { exact: true }).waitFor({ state: "visible" });
       await app.keyboard.press("p");
-      await neon.locator('[data-neon-paused="false"]').waitFor({ state: "visible" });
+      await app.locator('.neon-drift-premium[data-neon-paused="false"]').waitFor({ state: "visible" });
       const touchLeft = neon.getByRole("button", { name: "Move left" });
       const beforeTouch = Number(await neon.getAttribute("data-player-x"));
       await touchLeft.dispatchEvent("pointerdown", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
