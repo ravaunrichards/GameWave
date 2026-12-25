@@ -1,0 +1,167 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function response(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
+  });
+}
+
+function safeSession(session: { id: string; room_id: string; status: string; expires_at: string; created_at: string }) {
+  return {
+    id: session.id,
+    roomId: session.room_id,
+    status: session.status,
+    expiresAt: session.expires_at,
+    createdAt: session.created_at,
+    provider: null,
+    providerConfigured: false,
+    publishReady: false,
+    publishToken: null
+  };
+}
+
+Deno.serve(async request => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return response({ error: "authentication_required" }, 401);
+  const requestOrigin = request.headers.get("Origin");
+  if (requestOrigin && requestOrigin !== allowedOrigin) return response({ error: "origin_not_allowed" }, 403);
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return response({ error: "server_not_configured" }, 503);
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > 8000) return response({ error: "payload_too_large" }, 413);
+  let body: { action?: string; roomId?: string; broadcastSessionId?: string };
+  try {
+    const raw = await request.text();
+    if (raw.length > 8000) return response({ error: "payload_too_large" }, 413);
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return response({ error: "invalid_body" }, 400);
+    body = parsed as typeof body;
+  } catch {
+    return response({ error: "invalid_json" }, 400);
+  }
+
+  if (!["prepare", "status", "end"].includes(body.action ?? "")) return response({ error: "invalid_action" }, 400);
+  if (!body.roomId || !/^[0-9a-f-]{36}$/i.test(body.roomId)) return response({ error: "invalid_room_id" }, 400);
+  if (body.action === "end" && (!body.broadcastSessionId || !/^[0-9a-f-]{36}$/i.test(body.broadcastSessionId))) {
+    return response({ error: "invalid_broadcast_session_id" }, 400);
+  }
+
+  const token = authorization.slice("Bearer ".length);
+  const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: authData, error: authError } = await authClient.auth.getUser(token);
+  if (authError || !authData.user) return response({ error: "invalid_session" }, 401);
+
+  const service = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data: room, error: roomError } = await service
+    .from("gamewave_rooms")
+    .select("id,host_user_id,status")
+    .eq("id", body.roomId)
+    .maybeSingle();
+  if (roomError || !room) return response({ error: "room_not_found" }, 404);
+  if (room.host_user_id !== authData.user.id) return response({ error: "host_role_required" }, 403);
+
+  const { data: membership, error: membershipError } = await service
+    .from("gamewave_room_members")
+    .select("role,state")
+    .eq("room_id", body.roomId)
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+  if (membershipError || membership?.role !== "host" || membership.state === "disconnected") {
+    return response({ error: "active_host_membership_required" }, 403);
+  }
+
+  if (body.action === "status") {
+    const { data, error } = await service
+      .from("gamewave_broadcast_sessions")
+      .select("id,room_id,status,expires_at,created_at")
+      .eq("room_id", body.roomId)
+      .eq("host_user_id", authData.user.id)
+      .eq("status", "prepared")
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (error) return response({ error: "broadcast_status_failed" }, 500);
+    return response({
+      session: data ? safeSession(data) : null,
+      providerConfigured: false,
+      publishReady: false
+    });
+  }
+
+  if (body.action === "prepare") {
+    if (room.status === "closed") return response({ error: "room_closed" }, 409);
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const { error: expireError } = await service
+      .from("gamewave_broadcast_sessions")
+      .update({ status: "expired", updated_at: nowIso })
+      .eq("room_id", body.roomId)
+      .eq("host_user_id", authData.user.id)
+      .eq("status", "prepared")
+      .lte("expires_at", nowIso);
+    if (expireError) return response({ error: "broadcast_expiry_update_failed" }, 500);
+
+    const { data: existing, error: existingError } = await service
+      .from("gamewave_broadcast_sessions")
+      .select("id,room_id,status,expires_at,created_at")
+      .eq("room_id", body.roomId)
+      .eq("host_user_id", authData.user.id)
+      .eq("status", "prepared")
+      .gt("expires_at", nowIso)
+      .maybeSingle();
+    if (existingError) return response({ error: "broadcast_session_lookup_failed" }, 500);
+    if (existing) return response({ session: safeSession(existing), providerConfigured: false, publishReady: false });
+
+    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+    const { data: created, error: createError } = await service
+      .from("gamewave_broadcast_sessions")
+      .insert({ room_id: body.roomId, host_user_id: authData.user.id, status: "prepared", expires_at: expiresAt })
+      .select("id,room_id,status,expires_at,created_at")
+      .single();
+    if (createError) {
+      if (createError.code === "23505") return response({ error: "broadcast_session_already_prepared" }, 409);
+      return response({ error: "broadcast_session_create_failed" }, 500);
+    }
+    return response({ session: safeSession(created), providerConfigured: false, publishReady: false }, 201);
+  }
+
+  const { data: target, error: targetError } = await service
+    .from("gamewave_broadcast_sessions")
+    .select("id,room_id,status,expires_at,created_at")
+    .eq("id", body.broadcastSessionId!)
+    .eq("room_id", body.roomId)
+    .eq("host_user_id", authData.user.id)
+    .maybeSingle();
+  if (targetError || !target) return response({ error: "broadcast_session_not_found" }, 404);
+  if (target.status !== "prepared") return response({ error: "broadcast_session_not_active" }, 409);
+
+  const { data: ended, error: endError } = await service
+    .from("gamewave_broadcast_sessions")
+    .update({ status: "ended", ended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", target.id)
+    .eq("status", "prepared")
+    .select("id,room_id,status,expires_at,created_at")
+    .single();
+  if (endError || !ended) return response({ error: "broadcast_session_end_failed" }, 500);
+  return response({ session: safeSession(ended), providerConfigured: false, publishReady: false });
+});
