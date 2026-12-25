@@ -27,6 +27,7 @@ const required = [
   "src/components/BroadcastRecorder.tsx",
   "src/components/BroadcastProgramStage.tsx",
   "src/components/BroadcastSessionControl.tsx",
+  "src/components/LiveKitBroadcastRoom.tsx",
   "supabase/functions/gamewave-broadcast/index.ts",
   "supabase/functions/gamewave-broadcast/validation.ts",
   "supabase/functions/gamewave-broadcast/validation.test.ts",
@@ -59,6 +60,7 @@ const capture = readFileSync("src/lib/capture.ts", "utf8");
 const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
 const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
 const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "utf8");
+const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8");
 const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
 const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/validation.ts", "utf8");
 const broadcastMigration = readFileSync("supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql", "utf8");
@@ -231,20 +233,31 @@ assert.match(programStage, /Hide camera overlay/);
 assert.match(programStage, /Mute program microphone/);
 assert.match(programStage, /Mute shared audio/);
 assert.match(app, /BroadcastSessionControl/);
+assert.match(app, /LiveKitBroadcastRoom/);
+assert.match(liveKitUi, /room\.connect\(credentials\.serverUrl, credentials\.token\)/);
+assert.match(liveKitUi, /publishTrack\(track/);
+assert.match(liveKitUi, /RoomEvent\.TrackSubscribed/);
+assert.match(liveKitUi, /Join live broadcast/);
+assert.match(liveKitUi, /Disconnect/);
 assert.match(app, /onBroadcastRoomChange/);
 assert.match(multiplayerUi, /onBroadcastRoomChange/);
 assert.match(broadcastUi, /Prepare broadcast authorization/);
 assert.match(broadcastUi, /providerConfigured/);
 assert.match(broadcastUi, /publishReady/);
 assert.ok(broadcastFunction.includes("authClient.auth.getUser"));
-assert.ok(broadcastFunction.includes("isConnectedHost({ roomHostUserId: room.host_user_id"));
+assert.match(broadcastFunction, /isConnectedHost\(\{[\s\S]*roomHostUserId: room\.host_user_id/);
 assert.ok(broadcastValidation.includes("memberState === \"connected\""));
 assert.ok(broadcastValidation.includes("memberRole === \"host\""));
 assert.ok(broadcastFunction.includes('.select("role,state")'));
 assert.ok(broadcastFunction.includes("gamewave_broadcast_sessions"));
-assert.ok(broadcastFunction.includes("publishToken: null"));
+assert.ok(broadcastFunction.includes("new AccessToken(apiKey, apiSecret"));
+assert.ok(broadcastFunction.includes("await accessToken.toJwt()"));
+assert.ok(broadcastFunction.includes("canPublish: input.canPublish"));
+assert.ok(broadcastFunction.includes("canJoinBroadcast"));
+assert.ok(broadcastFunction.includes("action === \"join\""));
 assert.ok(broadcastValidation.includes("isBroadcastAction"));
 assert.ok(broadcastValidation.includes("isConnectedHost"));
+assert.ok(broadcastValidation.includes("canJoinBroadcast"));
 assert.ok(readFileSync("supabase/functions/gamewave-broadcast/validation.test.ts", "utf8").includes("reconnecting host must be denied"));
 assert.ok(broadcastMigration.includes("enable row level security"));
 assert.ok(broadcastMigration.includes("revoke all on table public.gamewave_broadcast_sessions from public, anon, authenticated"));
