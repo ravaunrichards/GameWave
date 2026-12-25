@@ -45,11 +45,9 @@ const SKY: [number, number, number] = [0.40, 0.56, 0.68];
 const GREEN: [number, number, number] = [0.10, 0.23, 0.16];
 const GRASS: [number, number, number] = [0.12, 0.31, 0.19];
 const ROAD: [number, number, number] = [0.105, 0.12, 0.135];
-const WHITE: [number, number, number] = [0.87, 0.88, 0.82];
 const RED: [number, number, number] = [0.72, 0.12, 0.13];
 
 function clamp(value: number, min: number, max: number) { return Math.max(min, Math.min(max, value)); }
-function vec3(x: number, y: number, z: number): [number, number, number] { return [x, y, z]; }
 function identity(): Float32Array {
   return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 }
@@ -89,7 +87,7 @@ function normalize(v: [number, number, number]): [number, number, number] {
 }
 function lookAt(eye: [number, number, number], target: [number, number, number]): Float32Array {
   const z = normalize([eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]]);
-  const x = normalize([z[1] * 0 - z[2] * 1, z[2] * 0 - z[0] * 0, z[0] * 1 - z[1] * 0]);
+  const x = normalize([z[2], 0, -z[0]]);
   const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
   return new Float32Array([
     x[0], y[0], z[0], 0,
@@ -321,7 +319,7 @@ function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElem
   gl.useProgram(scene.program);
   gl.uniform3f(scene.cameraLocation,eye[0],eye[1],eye[2]);
   gl.uniform3f(scene.fogLocation,SKY[0],SKY[1],SKY[2]);
-  drawBox(scene,0,-.75,0,0,520,1,520,GREEN);
+  drawBox(scene,0,-.4,0,0,520,1,520,GREEN);
   drawMesh(scene,scene.road,identity(),ROAD);
   drawMesh(scene,scene.centerLine,identity(),[.68,.69,.66]);
   drawMesh(scene,scene.innerCurb,identity(),[.70,.12,.13]);
