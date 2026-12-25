@@ -65,7 +65,22 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     avatarUrl: typeof standaloneMetadata.avatar_url === "string" ? standaloneMetadata.avatar_url : typeof standaloneMetadata.picture === "string" ? standaloneMetadata.picture : null,
     coverUrl: null,
   } : null;
-  const activeProfile = embedded ? tikoraProfile : tikoraProfile ?? standaloneProfile;
+  // The live TIKORA iframe profile is authoritative while embedded. In the standalone
+  // app, a signed-in GameWave account wins over a cached TIKORA snapshot unless the
+  // user IDs match; matching IDs may safely reuse the fresher canonical display fields.
+  const activeProfile = embedded
+    ? tikoraProfile
+    : standaloneProfile
+      ? tikoraProfile?.userId === standaloneProfile.userId
+        ? {
+            ...standaloneProfile,
+            displayName: tikoraProfile.displayName || standaloneProfile.displayName,
+            username: tikoraProfile.username || standaloneProfile.username,
+            avatarUrl: tikoraProfile.avatarUrl || standaloneProfile.avatarUrl,
+            coverUrl: tikoraProfile.coverUrl,
+          }
+        : standaloneProfile
+      : tikoraProfile;
   const profileName = activeProfile?.displayName || (embedded ? "TIKORA player" : standaloneAuthLoading ? "Loading profile…" : "Guest player");
   const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
   const profileInitials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
