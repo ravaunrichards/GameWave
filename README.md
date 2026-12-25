@@ -5,22 +5,44 @@ GameWave is a standalone development repository for TIKORA's integrated premium 
 ## Product goals
 
 - Premium game lobby and playable first-party game runtime.
-- Browser gamepad discovery, configurable mappings, touch and keyboard controls.
+- Browser Gamepad discovery, configurable mappings, touch and keyboard controls.
 - Multiplayer rooms with host, player, and spectator roles.
 - Broadcast workspace for screen capture, camera, microphone, chat, and stream controls.
 - Saved player preferences and accessible layouts.
 - A backend boundary for identity, rooms, sessions, game state, moderation, and persistence.
 - Platform adapters that expose only capabilities supported by the current browser or device.
 
+## Database and migration architecture
+
+GameWave maintains one ordered SQL source set with clean module filenames in `supabase/migrations/`:
+
+- `001_gamewave_standalone_core.sql`
+- `002_gamewave_room_operations.sql`
+- ...
+- `015_gamewave_broadcast_sessions.sql`
+
+The matching `supabase/migration-manifest.json` maps each clean filename to its original 14-digit Supabase migration version and Git blob SHA-1. This preserves the 15 migration versions already applied to the standalone GameWave Supabase project. **Do not rename, rewrite, or reapply the remote migration version IDs.**
+
+The committed `supabase/config.toml` disables direct CLI migration processing, matching TIKORA's migration workflow. Before using Supabase CLI migration commands, run:
+
+```sh
+npm run check:migrations
+npm run migration:materialize -- --out /tmp/gamewave-supabase-stage
+```
+
+The materializer creates an isolated Supabase CLI work directory with timestamp-prefixed filenames. Use that generated directory for `supabase db push` or migration status checks; do not run CLI migration commands directly against the clean numbered source folder.
+
+**When GameWave is integrated into TIKORA, TIKORA's migration manifest is authoritative.** TIKORA already has a single global sequence (currently 001–186). GameWave's 15 SQL bodies are appended there as TIKORA migrations 187–201 with globally unique versions. The GameWave 001–015 filenames are never copied into TIKORA's root migration directory, so there are no numbering, filename, or migration-history collisions. The same SQL is used in standalone and integrated deployments; only the repository-level sequence/manifest entry changes.
+
+The standalone project and integrated TIKORA project are separate deployment targets. Do not apply the standalone migration history to the TIKORA database, and do not create a second GameWave migration ledger inside TIKORA.
+
 ## Development
 
-Install dependencies with `npm install`, copy `.env.example` to `.env`, replace the deliberately non-working public GameWave Supabase placeholders for authenticated features, and run `npm run dev`. GameWave uses its dedicated Supabase backend for development, while LiveKit is shared with TIKORA. The LiveKit server URL, API key, and API secret must be the same TIKORA values and must remain server-side in Supabase Edge Function secrets; never put them in Vite variables, browser code, or source control. The placeholders in `.env.example` are documentation only and are not working credentials.
+Install dependencies with `npm install`, copy `.env.example` to `.env`, replace the deliberately non-working public GameWave Supabase placeholders for standalone authenticated testing, and run `npm run dev`. When integrated, GameWave uses TIKORA's existing Supabase project, Auth identity, user data and existing LiveKit project/credentials. The LiveKit server URL, API key, and API secret must be the same TIKORA values and must remain server-side; never put them in Vite variables, browser code, or source control.
 
-A committed deterministic lockfile and `npm ci` workflow are still release-hygiene requirements. The app runs without a backend for local solo play and local capture preview. To enable multiplayer, configure the dedicated GameWave Supabase project, apply migrations in `supabase/migrations`, configure Auth redirects, and set `VITE_GAMEWAVE_SUPABASE_URL` plus `VITE_GAMEWAVE_SUPABASE_ANON_KEY`. Deploy `supabase/functions/gamewave-state` and `supabase/functions/gamewave-broadcast` with JWT verification enabled. Configure `GAMEWAVE_ALLOWED_ORIGIN` to the exact frontend origin (local development defaults to `http://localhost:5173`).
+The broadcast function mints 15-minute room-scoped LiveKit JWTs using server-only `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` values. Hosts can publish and subscribe; connected players/spectators receive subscribe-only grants. The API secret never reaches the browser. The browser client publishes composed program tracks and attaches subscribed remote tracks. The broadcast-session table is RLS-enabled and inaccessible to browser roles.
 
-The broadcast function mints 15-minute room-scoped LiveKit JWTs using the shared TIKORA `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` values. Hosts can publish and subscribe; connected players/spectators are subscribe-only. The API secret never reaches the browser. The browser client publishes composed program tracks and attaches subscribed remote tracks. The broadcast-session table is RLS-enabled and inaccessible to browser roles. Run `supabase/tests/gamewave_broadcast_authorization.sql` after applying the migration to verify this boundary. Live publish/receive still requires the shared LiveKit secrets to be configured in the GameWave Edge Function secret store and two authenticated clients to complete publish/receive and reconnect tests.
-
-The current simulation supports Neon Drift and Orbit Breaker. Both game canvases render server-authoritative snapshots and submit player input through the authenticated sync hook; spectator input is blocked. Phase 4 still requires two independent authenticated browser clients to verify shared gameplay, reconnect/resynchronization, Realtime presence, latency behavior, and production-origin configuration.
+The current simulation supports Neon Drift and Orbit Breaker. Both game canvases render server-owned snapshots and submit player input through the authenticated sync hook; spectator input is blocked. Real two-client gameplay, reconnect, latency and LiveKit publish/receive verification remain release gates.
 
 ## Platform capabilities
 
