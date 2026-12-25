@@ -54,7 +54,11 @@ Deno.serve(async request => {
     try {
       const rawBody = await request.text();
       if (rawBody.length > 20000) return response({ error: "payload_too_large" }, 413);
-      body = JSON.parse(rawBody);
+      const parsed: unknown = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return response({ error: "invalid_body" }, 400);
+      }
+      body = parsed as { sessionId?: string; sequence?: number; state?: unknown };
     } catch { return response({ error: "invalid_json" }, 400); }
     sessionId = body.sessionId ?? "";
     sequence = body.sequence ?? null;
@@ -94,7 +98,7 @@ Deno.serve(async request => {
     return response({ error: "host_authority_required" }, 403);
   }
   if (session.status !== "running") return response({ error: "session_not_running" }, 409);
-  if (!Number.isSafeInteger(sequence) || (sequence ?? 0) < 1) return response({ error: "invalid_sequence" }, 400);
+  if (typeof sequence !== "number" || !Number.isSafeInteger(sequence) || sequence < 1) return response({ error: "invalid_sequence" }, 400);
   if (state === null || typeof state !== "object" || Array.isArray(state)) return response({ error: "invalid_state" }, 400);
 
   let serialized: string | undefined;
