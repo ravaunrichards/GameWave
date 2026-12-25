@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101326">
+<title>GameWave — Game Player</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101326;color:#f8fafc}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101326}
+body{padding:12px}#page-games{display:block!important}#gcPanel{max-width:100%;margin:0 auto}
+</style>
+</head>
+<body>
+<main><div id="page-games"><div id="gcPanel"></div></div></main>
+<script>
+(function(){
+  var params=new URLSearchParams(location.search);
+  var key=params.get('game');
+  var legacy=['memory','mines','merge','snake','simon','math','scramble','capitals','typing'];
+  var plus=['runner','catch'];
+  var expanded=['pursuit','nightshift','moto','garden','forge','strikers','skybound','void','chess','cards'];
+  var allowed=legacy.concat(plus,expanded);
+  if(!allowed.includes(key)){document.getElementById('gcPanel').textContent='This game is unavailable.';return;}
+  window.CHCNreg=window.CHCNreg||{};
+  window.CHCNreg.esc=window.CHCNreg.esc||function(v){return String(v??'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  window.CHCNreg.toast=window.CHCNreg.toast||function(m){var n=document.createElement('div');n.textContent=m;n.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#263453;color:white;padding:12px 18px;border-radius:12px';document.body.appendChild(n);setTimeout(function(){n.remove()},2400)};
+  window.navigate=function(){};
+  window.addEventListener('DOMContentLoaded',function(){
+    try{
+      if(legacy.includes(key)&&typeof window.GCshow==='function') window.GCshow(key,true);
+      else if(plus.includes(key)&&typeof window.GCPlusStart==='function') window.GCPlusStart(key);
+      else if(expanded.includes(key)&&typeof window.GCXStart==='function') window.GCXStart(key);
+      else document.getElementById('gcPanel').textContent='This game could not start. Please try again.';
+    }catch(error){document.getElementById('gcPanel').textContent='This game could not start. Please try again.';}
+  });
+})();
+</script>
+<script src="game-center.js"></script>
+<script src="game-center-plus.js"></script>
+<script src="game-center-expansion.js"></script>
+<script src="chcn-game-upgrade.js"></script>
+</body>
+</html>
