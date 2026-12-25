@@ -1,53 +1,50 @@
 # GameWave standalone delivery checklist
 
-This checklist is the source of truth for the independent GameWave repository. A phase is not complete merely because its UI exists; each phase requires implementation, automated tests, and platform verification.
+This is the authoritative phase tracker for the independent GameWave repository. A phase is complete only when implementation, automated tests, and required platform verification are complete. A green CI run does not substitute for browser, multi-client, or physical-device verification.
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Repository foundation, architecture, security boundaries | PARTIAL — standalone repository and CI workflow committed; latest full CI run #126 passed on commit `caae22cca81b9737a4bf83b530262b3c44c91692`; subsequent code or test changes require a fresh latest-head run |
-| 1 | Standalone shell, navigation, responsive workspace | PARTIAL — responsive shell and five workspaces committed; accessibility and browser QA pending |
-| 2 | Game library and playable first-party game runtimes | PARTIAL — Neon Drift and Orbit Breaker playable prototypes committed; broader game QA pending |
-| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser detection, persistent keyboard remapping, axis/deadzone/inversion, validated profile loading, touch controls and best-effort haptics; broad device QA pending |
-| 4 | Multiplayer rooms, authoritative roles, synchronization | IN PROGRESS — repository implementation now includes authenticated rooms, public join, hashed invites, host/player/spectator roles, Realtime presence and heartbeat, session lifecycle/recovery, room-scoped stale-presence cleanup, atomic state commits, recursive payload validation, incremental snapshot polling, a reconnecting client sync hook, player input submission, and server-side Neon Drift/Orbit Breaker simulation with role checks, optimistic sequence retries, per-player 30-input/second rate limiting, and Deno behavior tests for movement, obstacles, collisions, scoring, and invalid states. CI run #98 passed. Dedicated project provisioned; all 12 migrations applied; Edge Function deployed; live RLS/RPC/Realtime tests, reconnect/latency stress tests, and server-authoritative input simulation is implemented; the live SQL integration suite is checked in at `supabase/tests/gamewave_phase4_integration.sql` and passed against the dedicated project inside a rollback transaction. Authenticated Edge Function HTTP tests, realtime multi-client tests, and reconnect/latency stress tests remain hard completion gates. The latest full CI run must pass the Deno simulation tests and the new SQL suite integrity checks. |
-| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only; no provider publishing or token issuance |
-| 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED — session recovery is covered in Phase 4; visual layout editor and persistent layout profiles remain |
-| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL — schema/RLS migrations, RPC lifecycle, atomic snapshot writes and Edge Function relay committed; dedicated project provisioning, migration execution, rate limits, moderation and live integration tests pending |
-| 8 | Native platform adapters and device integrations | NOT STARTED |
-| 9 | Security, accessibility, performance, observability | NOT STARTED |
-| 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
+## Phase status
 
-## Latest implementation checkpoint
+| Phase | Scope | Status | Evidence / remaining work |
+|---|---|---|---|
+| 0 | Repository foundation, architecture, security boundaries | IMPLEMENTED — release hygiene pending | Standalone Vite/React/TypeScript repository, Supabase project separation, environment template, CI workflow, and documented architecture exist. Latest exact-head CI passed. Remaining: deterministic lockfile/npm ci, formal license/provenance decision, dependency/security audit workflow, production hosting and deployment/rollback verification. |
+| 1 | Standalone shell, navigation, responsive workspace | IMPLEMENTED — browser QA pending | Command center, game library, multiplayer, broadcast and preferences workspaces are present. Responsive layout and accessibility still need real-browser/mobile checks, keyboard-only navigation, screen-reader review and viewport regression tests. |
+| 2 | Game library and playable first-party game runtimes | PARTIAL | Neon Drift and Orbit Breaker are playable local prototypes with scoring/restart and local best-score persistence. The planned broader premium game library, gameplay balance, automated browser gameplay tests and end-to-end playthrough QA are not complete. |
+| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL | Browser Gamepad detection, keyboard remapping, axis selection/deadzone/inversion, persistent validated profiles, touch controls and best-effort rumble exist. Actual controller model/OS/browser matrix testing, gamepad button remapping/calibration and mobile-device verification remain. |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | BACKEND IMPLEMENTED — END-TO-END GAMEPLAY SIGN-OFF PENDING | Dedicated backend and migrations are live; authoritative simulation and server-side rate limiting are implemented; SQL and Deno tests pass. The MultiplayerHub has room/session controls and a sync hook, but the synchronized server snapshot/input path is not yet wired through both playable game canvases as a shared authoritative multiplayer game experience. Authenticated browser-to-Edge-Function testing, multi-client Realtime verification, reconnect/latency stress tests, and production-origin CORS/Auth redirect configuration remain. Do not close Phase 4 until these pass. |
+| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | NOT IN SCOPE OF THIS CHECKPOINT | Local screen and A/V capture preview exists; no provider publishing or token issuance. |
+| 6 | Layout editor, profiles, preferences | NOT IN SCOPE OF THIS CHECKPOINT | Visual layout editor and persistent layout profiles remain. |
+| 7 | Backend, persistence, authentication, APIs, moderation | PARTIAL / CONTINUES BEYOND PHASE 4 | Core identity, room, session and state backend exists. Full moderation, abuse controls, operational dashboards and production monitoring remain. |
+| 8 | Native platform adapters and device integrations | NOT IN SCOPE OF THIS CHECKPOINT | Native Android/iOS adapters remain. |
+| 9 | Security, accessibility, performance, observability | PARTIAL / CONTINUES BEYOND PHASE 4 | Supabase advisors currently report no findings; this is not a substitute for application security, accessibility, performance and observability test suites. |
+| 10 | Automated QA, real-device QA, release readiness | NOT IN SCOPE OF THIS CHECKPOINT | Full E2E/real-device QA, production deployment smoke tests and rollback remain. |
 
-- Earlier CI run #69 passed integrity tests, TypeScript, Vite production build and Deno Edge Function typecheck on commit `f6e7a3161281c0ff4a626c6945b37d84974d415d`.
-- Added `gamewave_get_my_active_room()`, an authenticated recovery RPC that restores the signed-in user's most recent non-closed room, role and active session, and marks their membership connected. A later forward-only migration scopes stale-presence expiry to the caller's most recent active room, preventing each recovery request from writing across unrelated rooms.
-- Added frontend recovery on auth-session restoration so reloads can restore the room, host controls and active session context.
-- Added integrity assertions for recovery and invite role restoration. A new CI run on the latest PR head is required before these changes are marked CI-verified.\n- Audited the room-leave SECURITY DEFINER RPC and found that any signed-in user could invoke it against an arbitrary room ID and create audit noise. Added a forward-only migration requiring actual membership before a member leaves or the host closes the room, plus integrity regression checks.
-- Added a 30-second persisted presence heartbeat, reconnecting/disconnected state transitions, cleanup handling, and a forward-only stale-presence expiry migration (90-second inactivity). Membership is retained when presence expires.
-- CI run #98 passed on commit `caae22cca81b9737a4bf83b530262b3c44c91692`: integrity checks (including state-sync polling, sequence cursor/serialization, room-scoped presence cleanup and RPC input guards), TypeScript, Vite production build, Deno setup and Edge Function typecheck all succeeded.
-- Added authenticated incremental snapshot reads (`afterSequence`) and a React sync hook with retry/backoff, abortable polling, separate read/write sequence cursors, serialized input submission, and sync status in the multiplayer hub.
-- Added server-authoritative Neon Drift and Orbit Breaker simulation. Clients submit only directional input; the Edge Function validates membership/role, computes state, and commits through an atomic sequence-checked service-role RPC. Input is limited to 30 events per player per second.
-- Added Deno behavior tests for movement, obstacle generation, player collisions, paddle movement, brick collisions, scoring, and invalid game/state payloads.
-- Added and executed `supabase/tests/gamewave_phase4_integration.sql` against the live dedicated database in a rollback transaction. Synthetic auth claims exercised room capacity, one-use invites, host-only session start, pause/resume, active-room recovery, heartbeat/stale-presence expiry, authoritative writes, stale sequence rejection, spectator write rejection, input rate limiting, member leave authorization, and host close/session abort.
-- Dedicated GameWave Supabase project `uqvdyzsyajcctdbnlrny` is provisioned in `us-east-1`; all 14 migrations are applied; `gamewave-state` Edge Function is deployed (version 6) with JWT verification enabled. Database advisors report zero security, performance, or health findings. A rollback-safe live SQL integration suite passed room creation, capacity enforcement, single-use invites, host authorization, active-room recovery, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization, and host close/session abort. Local frontend config is in `.env.example`; production frontend origin and Auth redirect allowlist still need to be set when the deployed frontend domain is known. Never put service-role credentials in the repository or chat.
+## Verified current backend state
 
-## Remaining Phase 4 completion gates
+- Dedicated GameWave Supabase project: uqvdyzsyajcctdbnlrny in us-east-1; separate from TIKORA.
+- 14 migrations are recorded as applied in the remote migration history.
+- Eight gamewave_* public tables were verified with RLS enabled.
+- gamewave-state Edge Function is ACTIVE at version 6 with JWT verification enabled.
+- Supabase security, performance and health advisor checks report complete with no findings.
+- supabase/tests/gamewave_phase4_integration.sql passed against the dedicated database in a rollback transaction. Coverage includes room capacity, one-use invites, host authorization, active-room recovery, presence heartbeat/stale expiry, pause/resume, authoritative commits, stale-sequence rejection, spectator write rejection, input rate limiting, member leave authorization and host close/session abort.
+- Deno behavior tests cover server-side Neon Drift movement/obstacles/player collision and Orbit Breaker paddle/brick/scoring behavior plus invalid-state handling.
+- Latest exact PR-head CI run #141 passed on 3cc551cefea4ce6706edcce0f96f15a2c9bf50ea: npm test, TypeScript, Vite build, Deno Edge Function typecheck and Deno simulation tests.
+- PR #1 remains open, draft, unmerged and mergeable. No frontend merge or deployment has been performed.
 
-- Provision a dedicated GameWave Supabase project (do not reuse the TIKORA project), apply all migrations including `20261225025549_gamewave_room_scoped_presence_cleanup.sql`, deploy the Edge Function, and verify recovery RPC, RLS policies, room lifecycle and atomic state-write RPC against a real authenticated database.
-- Verify room-scoped stale-presence expiry, incremental snapshot reads/writes, duplicate/out-of-order sequence rejection, and reconnect/latency/resynchronization stress tests with authenticated users against the live database and Edge Function.
-- Add server-authoritative game rules/state simulation and anti-cheat boundaries; current snapshot relay is host-authorized transport, not authoritative simulation.
-- Verify host departure, member departure, invite redemption, room capacity, concurrent joins, duplicate sequence writes, expired sessions and session recovery.
-- Do not mark Phase 4 complete until automated and live backend integration tests pass.
+## Phase 4 remaining completion gates
 
-## Remaining product completion gates
+1. Wire the authoritative server simulation state into the actual Neon Drift and Orbit Breaker game views so host and guests render the same server-owned session state. The current MultiplayerHub sync panel and directional input controls do not, by themselves, prove synchronized game rendering.
+2. Configure the exact deployed GameWave frontend origin in the Edge Function's GAMEWAVE_ALLOWED_ORIGIN setting and the Supabase Auth redirect allowlist. The deployed function currently defaults to http://localhost:5173.
+3. Run real authenticated browser tests against the deployed Edge Function: sign-in, room creation/join, player/spectator permissions, invite redemption, session start/pause/resume/finish, input submission and snapshot reads.
+4. Run at least two independent browser clients to verify Realtime roster updates, simultaneous inputs, shared authoritative snapshots, reconnect/resynchronization, host departure and session recovery.
+5. Run reconnect/latency and input-rate stress tests against the live deployment and record the results.
+6. Re-run CI on the final updated PR head after any implementation or test changes.
 
-- More playable first-party games and automated gameplay/input tests.
-- Real streaming provider integration with token issuance, publication, subscriptions, moderation and reconnect.
-- Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls and lifecycle cleanup.
-- Full visual layout editor and persistent user layout preferences.
-- Native Android/iOS adapters where platform capabilities and permissions allow.
-- Database/API rate limits, audit review, abuse controls and operational dashboards.
-- Unit, integration, end-to-end, security, accessibility, performance and physical-device tests.
-- Latest-head CI green, production deployment smoke tests and rollback plan.
+## Phase 0–3 remaining completion gates
+
+- Phase 0: add and verify a deterministic dependency lockfile/install path; complete dependency/security and licensing/provenance review; establish the frontend deployment target and rollback procedure.
+- Phase 1: perform responsive browser/mobile viewport, keyboard navigation, screen-reader and accessibility checks.
+- Phase 2: expand beyond the two current game prototypes or explicitly approve the two-game initial release scope; add automated gameplay and browser E2E tests.
+- Phase 3: test supported physical controllers across the agreed browser/OS/device matrix; finish gamepad button mapping/calibration where required; verify touch/controller coexistence on mobile.
 
 ## Platform truth
 
