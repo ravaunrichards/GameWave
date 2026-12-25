@@ -5,7 +5,8 @@ export type GameWaveSyncConnection = "idle" | "connecting" | "connected" | "reco
 
 export function useGameWaveSessionSync<T extends Record<string, unknown> = Record<string, unknown>>(
   sessionId: string | null,
-  enabled = true
+  enabled = true,
+  canSubmitInput = true
 ) {
   const [snapshot, setSnapshot] = useState<GameWaveStateSnapshot<T> | null>(null);
   const [connectionState, setConnectionState] = useState<GameWaveSyncConnection>("idle");
@@ -74,6 +75,7 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
 
   const submitInput = useCallback(async (direction: -1 | 0 | 1) => {
     if (!sessionId || !enabled) throw new Error("Game state sync is not active.");
+    if (!canSubmitInput) throw new Error("Spectators cannot submit gameplay input.");
     if (!ready) throw new Error("Game state sync is still establishing the latest sequence.");
     const write = publishQueue.current.then(() => submitGameInput(sessionId, direction));
     publishQueue.current = write.then(() => undefined, () => undefined);
@@ -85,7 +87,7 @@ export function useGameWaveSessionSync<T extends Record<string, unknown> = Recor
       setConnectionState("reconnecting");
       throw cause;
     }
-  }, [sessionId, enabled, ready]);
+  }, [sessionId, enabled, ready, canSubmitInput]);
 
   return { snapshot, connectionState, sessionStatus, error, ready, submitInput };
 }
