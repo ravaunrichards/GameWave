@@ -27,15 +27,13 @@ async function authorizedRequest<T>(path: string, init: RequestInit = {}): Promi
   return result as T;
 }
 
-export async function publishGameState<T extends Record<string, unknown>>(
+export async function submitGameInput(
   sessionId: string,
-  sequence: number,
-  state: T
-): Promise<void> {
-  if (JSON.stringify(state).length > 16000) throw new Error("Game state exceeds the 16 KB limit.");
-  await authorizedRequest<{ ok: true }>("", {
+  direction: -1 | 0 | 1
+): Promise<{ ok: true; sequence: number; state: Record<string, unknown> }> {
+  return authorizedRequest("", {
     method: "POST",
-    body: JSON.stringify({ sessionId, sequence, state })
+    body: JSON.stringify({ sessionId, input: { direction } })
   });
 }
 
