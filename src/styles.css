@@ -202,3 +202,45 @@
  .orbit-actions .secondary-button{padding:7px 8px;font-size:8px}
  .orbit-help{font-size:8px}
 }
+
+
+/* Neon Drift: premium survival circuit, responsive HUD and fully operable run controls. */
+.neon-drift-premium{padding:15px;border-color:#706cff35;background:radial-gradient(ellipse at 50% 0,#202049 0,#0d1120 58%)}
+.neon-title{display:grid;gap:3px;text-align:center;min-width:155px}
+.neon-title h2{margin:0;color:#edf2ff;font-size:16px;letter-spacing:.2em}
+.neon-title small{color:#91a0c9;font-size:8px;letter-spacing:.14em}
+.neon-stage{position:relative;overflow:hidden;border:1px solid #7a8dff33;border-radius:11px;background:#050917;box-shadow:inset 0 0 34px #686cff12}
+.neon-drift-canvas{display:block;width:100%;height:auto;max-height:62vh;aspect-ratio:16/9;object-fit:contain;touch-action:pan-y}
+.neon-stage-hud{position:absolute;top:10px;right:10px;display:flex;gap:6px;pointer-events:none}
+.neon-stage-hud>span{display:grid;gap:3px;min-width:50px;padding:6px 8px;border:1px solid #ffffff20;border-radius:7px;background:#070d1cda;backdrop-filter:blur(8px)}
+.neon-stage-hud small{color:#96a3cb;font-size:7px;letter-spacing:.13em}
+.neon-stage-hud b{color:#e4f1ff;font-size:10px;letter-spacing:.08em}
+.neon-overlay{inset:0;background:#050918d9;border:1px solid #ffffff18;backdrop-filter:blur(10px)}
+.neon-overlay h3{color:#e6ebff;letter-spacing:.14em}
+.neon-overlay p{color:#a9b4d4}
+.neon-overlay .primary-button{margin-top:5px}
+.neon-online-note{color:#a9b4d4;font-size:9px}
+.neon-control-row{display:grid;gap:9px;padding:10px 3px 0}
+.neon-control-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:#9aa9cf;font-size:8px;letter-spacing:.1em}
+.neon-control-meta>span:last-child{display:flex;align-items:center;gap:5px}
+.neon-control-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.neon-actions{display:flex;align-items:center;gap:8px}
+.neon-actions .secondary-button{padding:8px 10px;font-size:9px}
+.neon-difficulty{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #ffffff24;border-radius:8px;background:#ffffff08;color:#aebbe0;font-size:9px}
+.neon-difficulty select{max-width:88px;border:0;outline:0;background:transparent;color:#e4eaff;font:inherit}
+.neon-difficulty option{background:#10172a;color:#e4eaff}
+.neon-help{margin:8px 3px 0;color:#8192b5;font-size:9px;line-height:1.5}
+@media(max-width:700px){
+ .neon-drift-premium{padding:9px}
+ .neon-title{min-width:0;flex:1;text-align:left}
+ .neon-title h2{font-size:13px}
+ .neon-title small{font-size:7px}
+ .neon-stage-hud{top:7px;right:7px;gap:4px}
+ .neon-stage-hud>span{min-width:42px;padding:5px 6px}
+ .neon-stage-hud b{font-size:9px}
+ .neon-control-actions{align-items:flex-start;flex-direction:column}
+ .neon-control-actions>.touch-controls{width:100%;justify-content:flex-end}
+ .neon-actions{width:100%;flex-wrap:wrap;justify-content:space-between}
+ .neon-actions .secondary-button{padding:7px 8px;font-size:8px}
+ .neon-help{font-size:8px}
+}
