@@ -1,0 +1,46 @@
+# GameWave standalone delivery checklist
+
+This checklist is the source of truth for the independent GameWave repository. A phase is not complete merely because its UI exists; each phase requires implementation, automated tests, and platform verification.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Repository foundation, architecture, security boundaries | IN PROGRESS |
+| 1 | Standalone shell, navigation, responsive workspace | PARTIAL |
+| 2 | Game library and playable first-party game runtimes | NOT STARTED |
+| 3 | Controller adapter, mapping, calibration, virtual controls | PARTIAL — browser Gamepad detection only |
+| 4 | Multiplayer rooms, authoritative roles, synchronization | NOT STARTED |
+| 5 | Broadcast capture, preview, audio/video lifecycle, publishing | PARTIAL — local screen and A/V capture only |
+| 6 | Layout editor, profiles, preferences, session recovery | NOT STARTED |
+| 7 | Backend, persistence, authentication, APIs, moderation | NOT STARTED |
+| 8 | Native platform adapters and device integrations | NOT STARTED |
+| 9 | Security, accessibility, performance, observability | NOT STARTED |
+| 10 | Automated QA, real-device QA, release readiness | NOT STARTED |
+
+## Implemented in the initial foundation
+
+- Standalone React + TypeScript + Vite application entry point.
+- Responsive command-center shell and navigation.
+- Capability reporting for browser gamepad, media capture, and secure context.
+- Browser Gamepad API connection detection and live polling.
+- User-initiated local screen capture and camera/microphone capture with explicit browser permission.
+- Local stage preview and stop controls.
+- Five stage layout selection presets (visual selection only; full editor not yet implemented).
+- Explicit UI messaging that local capture is not a published livestream.
+- No TIKORA dependency and no hard-coded service credentials.
+
+## Required before calling the product complete
+
+- Playable first-party games with input integration and tests.
+- Controller profiles, remapping, calibration, virtual touch controls, disconnect handling, and device compatibility matrix.
+- Authenticated multiplayer backend with server-authoritative membership, role enforcement, game state, invites, presence, and reconnect.
+- Real streaming provider integration with token issuance, publication, subscriptions, moderation, and reconnect.
+- Camera/mic/screen source composition, device selection, audio routing/mixing, mute controls, and lifecycle cleanup.
+- Persistent user settings, room/session recovery, and layout editor.
+- Native Android/iOS adapters where platform capabilities and permissions allow.
+- Database migrations, API contracts, rate limits, audit events, abuse controls, and operational dashboards.
+- Unit, integration, end-to-end, security, accessibility, performance, and physical-device tests.
+- CI green on the exact release commit; production deployment smoke tests and rollback plan.
+
+## Platform truth
+
+Browser Gamepad API support and media capture depend on browser, OS, device, secure context, and explicit user permissions. Browser screen capture does not guarantee system/game audio capture. A local MediaStream preview is not a livestream. Native device capture, external console capture, and arbitrary device-controller control require separately implemented and tested platform adapters.
