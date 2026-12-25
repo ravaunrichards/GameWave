@@ -304,7 +304,7 @@
       if (!ACTIVE || !ACTIVE.running) return;
       ACTIVE.keys[e.key] = true; ACTIVE.keys[e.code] = true;
       if (ACTIVE.inst && ACTIVE.inst.onKey) ACTIVE.inst.onKey(e.key, true);
-      if (e.key === ' ' || e.key === 'p' || e.key === 'P') { if (ACTIVE.kind === 'raf') { GCXPause(); } }
+      if (e.key === 'p' || e.key === 'P') { if (ACTIVE.kind === 'raf') { GCXPause(); } }
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
     });
     document.addEventListener('keyup', function (e) {
