@@ -125,6 +125,7 @@ assert.match(gameState, /signal\?: AbortSignal/);
 assert.match(sessionSync, /useGameWaveSessionSync/);
 assert.match(sessionSync, /setTimeout\(poll, delay\)/);
 assert.match(sessionSync, /lastSequence\.current \+ 1/);
+assert.match(sessionSync, /lastReadSequence\.current/);
 assert.match(sessionSync, /lastReadSequence/);
 assert.match(sessionSync, /publishQueue\.current\.then/);
 assert.match(multiplayer, /Room names must contain 1/);
