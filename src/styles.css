@@ -8,3 +8,5 @@
 .session-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px;padding:10px;border:1px solid #ffffff12;border-radius:8px;background:#0b101c}.session-actions span{flex:1;color:#b89bff;font-size:8px;letter-spacing:1px}.session-actions .small-button{padding:7px 10px}
 
 .mapping-error{color:#ff9caa;font-size:9px;margin:5px 0 8px}
+
+.room-presence{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#83dcb6;font-size:9px;padding:11px 0;border-top:1px solid #ffffff10;margin-top:10px}.room-presence small{border:1px solid #ffffff14;border-radius:20px;padding:4px 7px;color:#b4b9ca;font-size:8px}
