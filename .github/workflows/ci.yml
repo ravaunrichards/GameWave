@@ -24,3 +24,5 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/gamewave-state/index.ts
       - run: deno test supabase/functions/gamewave-state/simulation.test.ts
+      - run: deno check supabase/functions/gamewave-broadcast/index.ts
+      - run: deno test supabase/functions/gamewave-broadcast/validation.test.ts
