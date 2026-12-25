@@ -369,7 +369,7 @@ for (const file of ["game-center.js", "game-center-plus.js", "game-center-expans
   assert.ok(legacyIndex.includes('src="' + file + '"'), "Legacy entry point does not load " + file);
 }
 assert.match(legacyIndex, /Classic Game Library/);
-assert.match(readFileSync("src/App.tsx", "utf8"), /href="\/legacy\//);
+assert.match(readFileSync("src/App.tsx", "utf8"), /tab === "classic"/);
 assert.match(readFileSync("src/App.tsx", "utf8"), /Classic Arcade &amp; Puzzle Library/);
 console.log("PASS: migrated Academy-origin game collection is included in the GameWave library.");
 
