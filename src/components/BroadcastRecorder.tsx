@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+
+type Props = { screen: MediaStream | null; av: MediaStream | null };
+
+export default function BroadcastRecorder({ screen, av }: Props) {
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const downloadUrlRef = useRef<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState("");
+  const [downloadUrl, setDownloadUrl] = useState("");
+  const [mimeType, setMimeType] = useState("");
+
+  useEffect(() => () => {
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
+  }, []);
+
+  function start() {
+    setError("");
+    if (typeof MediaRecorder === "undefined") {
+      setError("Local recording is not supported by this browser.");
+      return;
+    }
+    const videoTracks = screen?.getVideoTracks().filter(track => track.readyState === "live") ?? [];
+    const cameraTracks = av?.getVideoTracks().filter(track => track.readyState === "live") ?? [];
+    const audioTracks = av?.getAudioTracks().filter(track => track.readyState === "live") ?? [];
+    const selectedVideo = videoTracks.length ? videoTracks : cameraTracks;
+    if (!selectedVideo.length) {
+      setError("Start screen capture or camera capture before recording.");
+      return;
+    }
+    const combined = new MediaStream([...selectedVideo, ...audioTracks]);
+    const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const selectedMime = candidates.find(type => MediaRecorder.isTypeSupported(type));
+    let recorder: MediaRecorder;
+    try {
+      recorder = selectedMime ? new MediaRecorder(combined, { mimeType: selectedMime }) : new MediaRecorder(combined);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to initialize local recording.");
+      return;
+    }
+    chunksRef.current = [];
+    if (downloadUrlRef.current) URL.revokeObjectURL(downloadUrlRef.current);
+    downloadUrlRef.current = null;
+    setDownloadUrl("");
+    setMimeType(recorder.mimeType || selectedMime || "video/webm");
+    recorder.ondataavailable = event => {
+      if (event.data.size > 0) chunksRef.current.push(event.data);
+    };
+    recorder.onerror = () => {
+      setError("The browser reported a recording error. Check available storage and source permissions.");
+      setRecording(false);
+    };
+    recorder.onstop = () => {
+      if (chunksRef.current.length) {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        downloadUrlRef.current = url;
+        setDownloadUrl(url);
+      }
+      setRecording(false);
+    };
+    const stopOnEnded = () => {
+      if (recorder.state !== "inactive") recorder.stop();
+    };
+    selectedVideo.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
+    audioTracks.forEach(track => track.addEventListener("ended", stopOnEnded, { once: true }));
+    recorderRef.current = recorder;
+    try {
+      recorder.start(1000);
+      setRecording(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to start local recording.");
+    }
+  }
+
+  function stop() {
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  }
+
+  return <section aria-labelledby="local-recording-title" style={{ marginTop: 24, padding: 20, border: "1px solid var(--border, #334155)", borderRadius: 14 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+      <div>
+        <h3 id="local-recording-title" style={{ margin: 0 }}>Local recording</h3>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Records the selected screen (or camera if no screen is active) plus available microphone audio. This is not a livestream or a composed camera-overlay program.</p>
+      </div>
+      {recording
+        ? <button type="button" onClick={stop} aria-label="Stop local recording">Stop recording</button>
+        : <button type="button" onClick={start} disabled={!screen && !av}>Start local recording</button>}
+    </div>
+    <p role="status" aria-live="polite" style={{ marginBottom: 0 }}>{recording ? "Recording locally…" : downloadUrl ? "Recording ready to save." : "Not recording."}</p>
+    {error && <p role="alert">{error}</p>}
+    {downloadUrl && <p><a href={downloadUrl} download={`gamewave-recording-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`}>Download recording ({mimeType})</a></p>}
+  </section>;
+}
