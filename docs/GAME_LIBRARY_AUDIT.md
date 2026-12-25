@@ -107,4 +107,14 @@ These are findings from reading the implementations, not a substitute for intera
 
 ## What remains unverified for every entry
 
-The source scan did not prove that every control works in a real browser on every viewport, that every save restores correctly in a fresh session, that each game runs without runtime errors, or that each player can complete a match. That requires game-by-game browser sessions, physical controller/touch testing and regression coverage. The status of every game remains SOURCE PRESENT until those checks are completed; source inspection alone does not promote a game to APPROVED or PUBLISHED.
+## Automated launch smoke test (completed 2026-12-25)
+
+The latest GameWave CI run [51788570537](https://github.com/ravaunrichards/GameWave/actions/runs/51788570537) passed the Playwright Chromium launch sweep for all 23 existing entries:
+- All 21 migrated legacy game IDs opened through the real `public/legacy/play.html?game=...` player route.
+- Every legacy route rendered a game title, populated player interface and at least one canvas or interactive input surface, with no uncaught browser page errors.
+- Neon Drift and Orbit Breaker both launched through the normal GameWave library/launcher and created non-zero Canvas 2D drawing surfaces.
+- Nightshift Racing 3D passed a separate desktop/mobile Chromium gameplay test: WebGL context and drawing buffer initialized, keyboard throttle accelerated the car, pause/resume worked, classic 2D fallback and return to 3D worked, and emulated mobile touch throttle accelerated the car.
+
+## What remains unverified for every entry
+
+The browser checks prove launch and rendering smoke only. They do not prove every control combination works, every puzzle or match can be completed, every save restores correctly across a fresh session, long-session stability, actual hardware gamepad behavior, or every viewport/device combination. All 23 entries therefore remain **LAUNCH SMOKE PASSED / FULL GAMEPLAY QA NOT COMPLETE**; source inspection or launch success alone does not promote a game to APPROVED or PUBLISHED.
