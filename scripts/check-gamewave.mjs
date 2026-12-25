@@ -22,6 +22,10 @@ const required = [
   "supabase/tests/gamewave_phase4_integration.sql",
   "supabase/tests/gamewave_broadcast_authorization.sql",
   "supabase/config.toml",
+  "supabase/migration-manifest.json",
+  "scripts/migration-manifest.mjs",
+  "scripts/materialize-supabase-migrations.mjs",
+  "scripts/check-migration-versions.mjs",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
@@ -33,21 +37,21 @@ const required = [
   "deno.json",
   "supabase/functions/gamewave-broadcast/validation.ts",
   "supabase/functions/gamewave-broadcast/validation.test.ts",
-  "supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql",
-  "supabase/migrations/20261225025537_gamewave_standalone_core.sql",
-  "supabase/migrations/20261225025539_gamewave_room_operations.sql",
-  "supabase/migrations/20261225025541_gamewave_session_lifecycle.sql",
-  "supabase/migrations/20261225025543_gamewave_atomic_state_writes.sql",
-  "supabase/migrations/20261225025544_gamewave_room_recovery.sql",
-  "supabase/migrations/20261225025546_gamewave_leave_membership_guard.sql",
-  "supabase/migrations/20261225025547_gamewave_stale_presence_expiry.sql",
-  "supabase/migrations/20261225025549_gamewave_room_scoped_presence_cleanup.sql",
-  "supabase/migrations/20261225025555_gamewave_authenticated_read_grants.sql",
-  "supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql",
-  "supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql",
-  "supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql",
-  "supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql",
-  "supabase/migrations/20261225030150_gamewave_input_rate_limits.sql",
+  "supabase/migrations/015_gamewave_broadcast_sessions.sql",
+  "supabase/migrations/001_gamewave_standalone_core.sql",
+  "supabase/migrations/002_gamewave_room_operations.sql",
+  "supabase/migrations/003_gamewave_session_lifecycle.sql",
+  "supabase/migrations/004_gamewave_atomic_state_writes.sql",
+  "supabase/migrations/005_gamewave_room_recovery.sql",
+  "supabase/migrations/006_gamewave_leave_membership_guard.sql",
+  "supabase/migrations/007_gamewave_stale_presence_expiry.sql",
+  "supabase/migrations/008_gamewave_room_scoped_presence_cleanup.sql",
+  "supabase/migrations/009_gamewave_authenticated_read_grants.sql",
+  "supabase/migrations/010_gamewave_rpc_permissions_and_rls_hardening.sql",
+  "supabase/migrations/011_gamewave_table_grants_hardening.sql",
+  "supabase/migrations/012_gamewave_private_rpc_implementations.sql",
+  "supabase/migrations/013_gamewave_authoritative_simulation.sql",
+  "supabase/migrations/014_gamewave_input_rate_limits.sql",
   "docs/DELIVERY_CHECKLIST.md",
   ".env.example"
 ];
@@ -65,7 +69,7 @@ const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "
 const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8");
 const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
 const broadcastValidation = readFileSync("supabase/functions/gamewave-broadcast/validation.ts", "utf8");
-const broadcastMigration = readFileSync("supabase/migrations/20261225030200_gamewave_broadcast_sessions.sql", "utf8");
+const broadcastMigration = readFileSync("supabase/migrations/015_gamewave_broadcast_sessions.sql", "utf8");
 const supabaseConfig = readFileSync("supabase/config.toml", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
@@ -74,24 +78,24 @@ const sessionSync = readFileSync("src/hooks/useGameWaveSessionSync.ts", "utf8");
 const gameState = readFileSync("src/lib/game-state.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
-const lifecycle = readFileSync("supabase/migrations/20261225025541_gamewave_session_lifecycle.sql", "utf8");
-const atomicWrites = readFileSync("supabase/migrations/20261225025543_gamewave_atomic_state_writes.sql", "utf8");
-const roomRecovery = readFileSync("supabase/migrations/20261225025544_gamewave_room_recovery.sql", "utf8");
-const leaveGuard = readFileSync("supabase/migrations/20261225025546_gamewave_leave_membership_guard.sql", "utf8");
-const stalePresence = readFileSync("supabase/migrations/20261225025547_gamewave_stale_presence_expiry.sql", "utf8");
-const scopedPresence = readFileSync("supabase/migrations/20261225025549_gamewave_room_scoped_presence_cleanup.sql", "utf8");
-const rpcHardening = readFileSync("supabase/migrations/20261225025628_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
-const tableHardening = readFileSync("supabase/migrations/20261225025704_gamewave_table_grants_hardening.sql", "utf8");
-const privateRpcs = readFileSync("supabase/migrations/20261225025808_gamewave_private_rpc_implementations.sql", "utf8");
-const authoritativeSimulation = readFileSync("supabase/migrations/20261225030012_gamewave_authoritative_simulation.sql", "utf8");
-const inputRateLimits = readFileSync("supabase/migrations/20261225030150_gamewave_input_rate_limits.sql", "utf8");
+const lifecycle = readFileSync("supabase/migrations/003_gamewave_session_lifecycle.sql", "utf8");
+const atomicWrites = readFileSync("supabase/migrations/004_gamewave_atomic_state_writes.sql", "utf8");
+const roomRecovery = readFileSync("supabase/migrations/005_gamewave_room_recovery.sql", "utf8");
+const leaveGuard = readFileSync("supabase/migrations/006_gamewave_leave_membership_guard.sql", "utf8");
+const stalePresence = readFileSync("supabase/migrations/007_gamewave_stale_presence_expiry.sql", "utf8");
+const scopedPresence = readFileSync("supabase/migrations/008_gamewave_room_scoped_presence_cleanup.sql", "utf8");
+const rpcHardening = readFileSync("supabase/migrations/010_gamewave_rpc_permissions_and_rls_hardening.sql", "utf8");
+const tableHardening = readFileSync("supabase/migrations/011_gamewave_table_grants_hardening.sql", "utf8");
+const privateRpcs = readFileSync("supabase/migrations/012_gamewave_private_rpc_implementations.sql", "utf8");
+const authoritativeSimulation = readFileSync("supabase/migrations/013_gamewave_authoritative_simulation.sql", "utf8");
+const inputRateLimits = readFileSync("supabase/migrations/014_gamewave_input_rate_limits.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
 const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
 const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
 const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integration.sql", "utf8");
 const broadcastDatabaseTest = readFileSync("supabase/tests/gamewave_broadcast_authorization.sql", "utf8");
-const schema = readFileSync("supabase/migrations/20261225025537_gamewave_standalone_core.sql", "utf8");
-const roomOps = readFileSync("supabase/migrations/20261225025539_gamewave_room_operations.sql", "utf8");
+const schema = readFileSync("supabase/migrations/001_gamewave_standalone_core.sql", "utf8");
+const roomOps = readFileSync("supabase/migrations/002_gamewave_room_operations.sql", "utf8");
 const env = readFileSync(".env.example", "utf8");
 const gitignore = readFileSync(".gitignore", "utf8");
 
