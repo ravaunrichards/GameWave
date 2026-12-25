@@ -11,6 +11,6 @@ This folder contains the original first-party game engines migrated from TIKORA 
 
 The GameWave React library owns all game discovery, card presentation and selection. The old grouped legacy lobby is retired; these files remain as game engines only. The Academy keeps course quizzes and formal learning assessments.
 
-## Progress reset
+## Progress preservation
 
-On first load of the unified GameWave library, the client clears the previous migrated-game best-score keys, saved sessions and old recent/favourite game records once. New games start with a clean score of zero. Per-player settings are preserved.
+The unified GameWave library must preserve existing local player saves, best scores, recent-game history and favourites. Do not clear legacy keys during application startup or migration. If a future save-format migration is necessary, make a versioned, non-destructive copy, validate the migrated record, and retain the original key until rollback is no longer required. The new 3D Nightshift Racing vertical slice stores its best lap under a separate versioned GameWave key and does not overwrite the original legacy racing records.
