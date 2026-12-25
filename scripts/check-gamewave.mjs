@@ -24,6 +24,7 @@ const required = [
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
+  "src/components/BroadcastProgramStage.tsx",
   "supabase/migrations/20261225025537_gamewave_standalone_core.sql",
   "supabase/migrations/20261225025539_gamewave_room_operations.sql",
   "supabase/migrations/20261225025541_gamewave_session_lifecycle.sql",
@@ -50,6 +51,7 @@ const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
+const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
 const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
@@ -193,6 +195,14 @@ assert.match(recorder, /URL\.revokeObjectURL/);
 assert.match(recorder, /selectedVideo/);
 assert.match(recorder, /audioTracks/);
 assert.match(recorder, /not a livestream/);
+assert.match(recorder, /programVideoTracks/);
+assert.match(programStage, /canvas\.captureStream\(30\)/);
+assert.match(programStage, /drawCover\(context, cameraVideo/);
+assert.match(programStage, /track\.clone\(\)/);
+assert.match(programStage, /cancelAnimationFrame/);
+assert.match(programStage, /onProgramStream\(null\)/);
+assert.match(env, /YOUR_PROJECT_REF/);
+assert.match(env, /YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY/);
 assert.match(capture, /stream\.getTracks\(\)\.forEach/);
 assert.doesNotMatch(env, /(service_role|secret|private_key|password)\s*=/i);
 
