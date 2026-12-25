@@ -1,4 +1,4 @@
-function validateStateShape(value: unknown): string | null {
+export function validateStateShape(value: unknown): string | null {
   let visited = 0;
   const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
   const walk = (node: unknown, depth: number): string | null => {
@@ -43,7 +43,7 @@ function numberOr(value: unknown, fallback: number): number {
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
-function initialGameState(gameKey: string): JsonRecord | null {
+export function initialGameState(gameKey: string): JsonRecord | null {
   if (gameKey === "neon-drift") return { gameKey, tick: 0, players: {}, obstacles: [], status: "running" };
   if (gameKey === "orbit-breaker") {
     const bricks = [];
@@ -54,7 +54,7 @@ function initialGameState(gameKey: string): JsonRecord | null {
   }
   return null;
 }
-function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: string, direction: number): JsonRecord | null {
+export function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: string, direction: number): JsonRecord | null {
   const base = isRecord(previous) ? previous : initialGameState(gameKey);
   if (!base || base.gameKey !== gameKey || base.status !== "running") return null;
   const tick = numberOr(base.tick, 0) + 1;
