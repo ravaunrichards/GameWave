@@ -18,6 +18,7 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
   const sync = useGameWaveSessionSync(multiplayerSessionId, Boolean(multiplayerSessionId), multiplayerRole !== "spectator");
   const syncSnapshotRef = useRef(sync.snapshot);
   const submitInputRef = useRef(sync.submitInput);
+  const scoreDisplayRef = useRef(0);
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
@@ -178,7 +179,7 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
       });
       ctx.shadowBlur = 0;
       const topScore = players.reduce((value, player) => Math.max(value, Number(player.score ?? 0)), 0);
-      setScore(topScore);
+      if (topScore !== scoreDisplayRef.current) { scoreDisplayRef.current = topScore; setScore(topScore); }
       if (state?.status === "finished") setGameOver(true);
       raf = window.requestAnimationFrame(draw);
     };
