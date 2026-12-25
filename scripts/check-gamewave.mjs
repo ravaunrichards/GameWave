@@ -38,6 +38,7 @@ const required = [
   "scripts/migration-manifest.mjs",
   "scripts/materialize-supabase-migrations.mjs",
   "scripts/check-migration-versions.mjs",
+  "scripts/check-nightshift-browser.mjs",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
