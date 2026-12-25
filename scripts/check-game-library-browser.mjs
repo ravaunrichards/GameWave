@@ -111,7 +111,34 @@ try {
     const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
     assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
 
-    if (id === "neon-drift") {
+    if (id === "strikers") {
+      const shoot = page.locator('#gcxStage button[data-act="shoot"]');
+      const pass = page.locator('#gcxStage button[data-act="pass"]');
+      const field = page.locator("#gcxCanvas");
+      await shoot.waitFor({ state: "visible" });
+      await pass.waitFor({ state: "visible" });
+      await page.locator("#gcxPause").click();
+      await page.getByText(/Paused/).waitFor({ state: "visible" });
+      assert.match(await page.locator("#gcxPause").textContent(), /Resume/);
+      await page.locator("#gcxPause").click();
+      assert.match(await page.locator("#gcxPause").textContent(), /Pause/);
+
+      await shoot.dispatchEvent("pointerdown", { pointerId: 14, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await shoot.dispatchEvent("pointerup", { pointerId: 14, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots") || 0) > 0);
+      const shots = Number(await field.getAttribute("data-shots"));
+      assert.ok(shots > 0, "World Strikers Shoot action must update actual game state");
+
+      await page.reload({ waitUntil: "load" });
+      const passAfterReload = page.locator('#gcxStage button[data-act="pass"]');
+      await passAfterReload.waitFor({ state: "visible" });
+      await passAfterReload.dispatchEvent("pointerdown", { pointerId: 15, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
+      await passAfterReload.dispatchEvent("pointerup", { pointerId: 15, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-passes") || 0) > 0);
+      const passes = Number(await page.locator("#gcxCanvas").getAttribute("data-passes"));
+      assert.ok(passes > 0, "World Strikers Pass action must update actual game state");
+      console.log(JSON.stringify({ id, launched: true, canvas: result.canvas, pauseResume: true, shootExecuted: shots, passExecuted: passes }));
+    } else if (id === "neon-drift") {
       const neon = app.locator(".neon-drift-premium");
       await neon.waitFor({ state: "visible" });
       const before = Number(await neon.getAttribute("data-player-x"));
