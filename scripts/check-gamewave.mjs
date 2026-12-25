@@ -12,6 +12,7 @@ const required = [
   "src/lib/capabilities.ts",
   "src/lib/capture.ts",
   "src/lib/controller-profile.ts",
+  "src/lib/gamepad-haptics.ts",
   "src/lib/multiplayer.ts",
   "src/lib/game-state.ts",
   "supabase/functions/gamewave-state/index.ts",
@@ -33,6 +34,7 @@ const game = readFileSync("src/games/NeonDrift.tsx", "utf8");
 const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const controller = readFileSync("src/lib/controller-profile.ts", "utf8");
+const haptics = readFileSync("src/lib/gamepad-haptics.ts", "utf8");
 const multiplayer = readFileSync("src/lib/multiplayer.ts", "utf8");
 const multiplayerUi = readFileSync("src/components/MultiplayerHub.tsx", "utf8");
 const auth = readFileSync("src/hooks/useGameWaveAuth.ts", "utf8");
@@ -53,6 +55,11 @@ assert.match(secondGame, /profile\.axisIndex/);
 assert.match(secondGame, /touchDirection/);
 assert.match(controller, /axisDeadzone/);
 assert.match(controller, /normalizeControllerProfile/);
+assert.match(controller, /DEFAULT_CONTROLLER_PROFILE\.leftKey/);
+assert.match(haptics, /playEffect\("dual-rumble"/);
+assert.match(haptics, /if \(!enabled/);
+assert.match(game, /playGamepadRumble\(profile\.vibrationEnabled/);
+assert.match(secondGame, /playGamepadRumble\(profile\.vibrationEnabled/);
 assert.match(controller, /Number\.isFinite\(parsed\.axisDeadzone\)/);
 assert.match(controller, /leftKey\.toLowerCase\(\) === rightKey\.toLowerCase\(\)/);
 assert.match(controller, /localStorage/);
