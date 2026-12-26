@@ -3,11 +3,17 @@
 **Purpose:** collect repeatable evidence before selecting a renderer for standalone or TIKORA-embedded GameWave.  
 **Current state:** an isolated browser harness compares matched procedural rendering and a shared generated GLB lifecycle fixture. It is not the full production-representative release benchmark. No engine is selected or approved.
 
+## Device inventory and capability report
+
+Start at `/benchmarks/device-compatibility.html` on every physical device before engine benchmarking. Enter the exact model and OS version (the browser may deliberately hide these), run the local capability check, and save the JSON report with the test record. The report checks WebGL 1/2, WebGPU exposure, WebRTC, camera/microphone, screen capture, Gamepad, Web Audio, fullscreen, pointer lock, orientation, touch, battery and network APIs. It does not transmit telemetry. API detection is not device certification; permissions, actual device behavior and sustained performance must still be tested.
+
+The target device families are iPhone/iPad, Android phones/tablets across Samsung, Google, OnePlus, Xiaomi/Redmi, Motorola, Oppo, Vivo and Sony, Windows PCs, Apple Silicon/Intel Macs, Steam Deck, ROG Ally, Legion Go, Chromebooks and Linux computers. Do not claim every model is supported based only on a family label: record the exact model, chipset where known, OS and browser combination, then test that combination. Use adaptive quality and capability fallbacks for models that differ within a family.
+
 ## Before each run
 
 Record the exact device model, chipset where known, OS version, browser and version, viewport dimensions, display refresh rate, battery percentage, power mode, battery saver state, network state, date/time and ambient/thermal conditions. Use the same device and conditions for both engines. Close unrelated apps and avoid charging during comparative runs where practical.
 
-Serve the GameWave Vite app over HTTPS or localhost and open `/benchmarks/3d-engine.html`. CDN access to the pinned engine versions is required. Confirm WebGL is available. Do not compare results from different devices or browsers as if they were a controlled A/B test.
+Serve the GameWave Vite app over HTTPS or localhost, run `/benchmarks/device-compatibility.html`, then open `/benchmarks/3d-engine.html`. CDN access to the pinned engine versions is required. Confirm WebGL is available. Do not compare results from different devices or browsers as if they were a controlled A/B test.
 
 ## Procedure
 
