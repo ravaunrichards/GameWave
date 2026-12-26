@@ -1,7 +1,7 @@
 # GameWave 3D engine device benchmark runbook
 
-**Purpose:** collect repeatable evidence before selecting a renderer for standalone or TIKORA-embedded GameWave.
-**Current state:** the browser harness is a matched procedural rendering comparison, not the full release benchmark. No engine is selected or approved by this runbook.
+**Purpose:** collect repeatable evidence before selecting a renderer for standalone or TIKORA-embedded GameWave.  
+**Current state:** an isolated browser harness compares matched procedural rendering and a shared generated GLB lifecycle fixture. It is not the full production-representative release benchmark. No engine is selected or approved.
 
 ## Before each run
 
@@ -15,26 +15,32 @@ For each device and each quality preset (Low, Balanced, High):
 
 1. Reload the page and wait until the browser is idle.
 2. Run Three.js once; allow the built-in warm-up and complete the 20-second sample.
-3. Record average FPS, p95 sampled frame time and startup-to-first-frame.
+3. Record average FPS, p95 sampled frame time, startup-to-first-frame and average GLB load/unload cycle time.
 4. Stop and release the engine; reload the page before the next candidate to reduce cache and thermal-order effects.
 5. Run Babylon.js under the same conditions and record the same values.
 6. Repeat the A/B pair at least three times. Alternate which engine runs first across repetitions.
 7. On the selected device, repeat sustained gameplay observation for 15 minutes at the intended quality preset. Record throttling, battery change, crashes, context loss, visual defects and input responsiveness.
 
-The harness generates one original GLB fixture in code and passes the same bytes to both engines. It contains a vehicle proxy and a two-joint skinned character proxy with a transform animation; it is not a production game asset or a representative production character rig. Each engine performs 20 sequential GLB parse/load and unload/dispose cycles and reports average cycle time. Three.js uses `GLTFLoader`; Babylon.js uses its glTF loader and asset containers. The matched procedural workload uses Three.js `InstancedMesh` and Babylon.js thin instances with fixed camera framing. The test still lacks the target 50k-triangle vehicle, 20k-triangle production character rig, PBR texture sets, environment map, shadow-quality sweep and authoritative GPU memory profiler readings.
+## What the current harness measures
+
+The harness generates one original, self-contained glTF 2.0 binary fixture in code and passes the same bytes to both engines. It contains a vehicle proxy and a two-joint skinned character proxy with a transform animation. It is a small benchmark fixture, not production game art or a representative production character rig.
+
+Each engine performs 20 sequential GLB parse/load and unload/dispose cycles and reports average cycle time. Three.js uses `GLTFLoader`; Babylon.js uses its glTF loader and asset containers. The matched procedural workload uses Three.js `InstancedMesh` and Babylon.js thin instances with fixed camera framing. The frame sample is 20 seconds.
+
+The cycle timing is not a GPU-memory profiler and does not independently prove GPU upload cost, memory stability or absence of leaks. The current fixture and scene still lack the target 50k-triangle vehicle, 20k-triangle production character rig, PBR texture sets, environment map and shadow-quality sweep. The harness does not replace the physical-device thermal test.
 
 ## Results sheet
 
 Copy one row per run. Do not fill in values that were not measured.
 
-| Device / OS / browser | Engine + version | Preset | Run # | Avg FPS | p95 frame ms | Startup ms | 15-min thermal notes | Context loss / crash / input notes |
-|---|---|---|---:|---:|---:|---:|---|---|
-|  | Three.js 0.180.0 | Low |  |  |  |  |  |  |
-|  | Babylon.js 7.54.3 | Low |  |  |  |  |  |  |
-|  | Three.js 0.180.0 | Balanced |  |  |  |  |  |  |
-|  | Babylon.js 7.54.3 | Balanced |  |  |  |  |  |  |
-|  | Three.js 0.180.0 | High |  |  |  |  |  |  |
-|  | Babylon.js 7.54.3 | High |  |  |  |  |  |  |
+| Device / OS / browser | Engine + version | Preset | Run # | Avg FPS | p95 frame ms | Startup ms | Avg GLB cycle ms | 15-min thermal notes | Context loss / crash / input notes |
+|---|---|---|---:|---:|---:|---:|---:|---|---|
+|  | Three.js 0.180.0 | Low |  |  |  |  |  |  |  |
+|  | Babylon.js 7.54.3 | Low |  |  |  |  |  |  |  |
+|  | Three.js 0.180.0 | Balanced |  |  |  |  |  |  |  |
+|  | Babylon.js 7.54.3 | Balanced |  |  |  |  |  |  |  |
+|  | Three.js 0.180.0 | High |  |  |  |  |  |  |  |
+|  | Babylon.js 7.54.3 | High |  |  |  |  |  |  |  |
 
 ## Decision thresholds
 
@@ -48,10 +54,10 @@ Reject a candidate if it causes unrecoverable WebGL context loss, unbounded GPU/
 
 ## Remaining benchmark work before engine approval
 
-- Add a common original GLB scene with a vehicle-like mesh, animated character-like rig and verified PBR materials.
-- Add GLB load/parse/upload timings and at least 20 load/unload cycles with resource-growth checks.
-- Measure bundle contribution, memory observations and context-loss recovery.
-- Run the physical device matrix and publish raw results with device/browser metadata.
+- Build the production-representative common GLB scene with a 50k-triangle vehicle-like mesh, a 20k-triangle animated character rig, verified PBR materials, environment lighting, instanced props and controlled shadows.
+- Add measurable GPU upload and memory observations where supported, plus context-loss recovery and resource-growth checks over repeated cycles.
+- Measure production bundle contribution.
+- Run the physical-device matrix and publish raw results with device/browser metadata, including 15-minute thermal observations.
 - Keep the current custom WebGL Nightshift renderer as fallback until the decision gate is met.
 
 ## Scope and asset rights
