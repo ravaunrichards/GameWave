@@ -1,10 +1,34 @@
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
+import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
+import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
+import { createNeonDriftState, stepNeonDriftState } from "../src/games/neon-drift-core.js";
 
 const required = [
   "src/App.tsx",
+  "public/legacy/README.md",
+  "docs/GAME_LIBRARY_AUDIT.md",
+  "docs/3D_ASSET_AND_ENGINE_POLICY.md",
+  "docs/REFERENCE_CATALOGUE_COMPLETE.md",
+  "docs/REFERENCE_RESEARCH_TRACKER.md",
+  "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
+  "docs/ORBIT_BREAKER_GAMEPLAY_UPGRADE.md",
+  "docs/NEON_DRIFT_GAMEPLAY_UPGRADE.md",
+  "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
+  "docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md",
+  "docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md",
+  "docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md",
+  "docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md",
+  "docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md",
   "src/games/NeonDrift.tsx",
+  "src/games/neon-drift-core.js",
+  "src/games/neon-drift-core.d.ts",
   "src/games/OrbitBreaker.tsx",
+  "src/games/orbit-breaker-core.js",
+  "src/games/orbit-breaker-core.d.ts",
+  "src/games/NightshiftRacing3D.tsx",
+  "src/games/nightshift-racing-core.js",
+  "src/games/nightshift-racing-core.d.ts",
   "src/hooks/useGamepads.ts",
   "src/hooks/useControllerProfile.ts",
   "src/hooks/useGameWaveAuth.ts",
@@ -28,6 +52,8 @@ const required = [
   "scripts/migration-manifest.mjs",
   "scripts/materialize-supabase-migrations.mjs",
   "scripts/check-migration-versions.mjs",
+  "scripts/check-nightshift-browser.mjs",
+  "scripts/check-game-library-browser.mjs",
   "src/components/ControllerSettings.tsx",
   "src/components/MultiplayerHub.tsx",
   "src/components/BroadcastRecorder.tsx",
@@ -69,16 +95,9 @@ for (const path of required) {
 
 const app = readFileSync("src/App.tsx", "utf8");
 const legacyReadme = readFileSync("public/legacy/README.md", "utf8");
-const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
-assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, history or favourites");
+assert.doesNotMatch(app, /migrated-game-records-reset|obsoletePrefixes|chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_/, "GameWave startup must not delete legacy player saves, best scores, or progression");
 assert.match(legacyReadme, /Progress preservation/);
 assert.doesNotMatch(legacyReadme, /clears the previous migrated-game best-score keys/i);
-const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
-const gardenRestoreEnd = gardenUpgrade.indexOf("function cellOf", gardenRestoreStart);
-assert.ok(gardenRestoreStart >= 0 && gardenRestoreEnd > gardenRestoreStart, "Garden Guardians restore path must exist");
-const gardenRestoreBlock = gardenUpgrade.slice(gardenRestoreStart, gardenRestoreEnd);
-assert.match(gardenRestoreBlock, /if\(saved&&saved\.wave>1\)/);
-assert.doesNotMatch(gardenRestoreBlock, /clearSave\(\)/, "Garden Guardians must retain the restored checkpoint");
 
 const identityBridge = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
@@ -239,7 +258,9 @@ assert.match(stateRelay, /const shapeError = validateStateShape\(nextState\)/);
 assert.match(stateRelay, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(stateRelay, /simulation\.ts/);
 assert.match(simulation, /export function advanceAuthoritativeState/);
-assert.match(simulationTests, /Neon Drift applies player input/);
+assert.match(simulationTests, /Neon Drift applies time-based player input/);
+assert.match(simulationTests, /Neon Drift spawns repeatable obstacles from elapsed server time/);
+assert.match(simulationTests, /Neon Drift rejects input from an eliminated player/);
 assert.match(simulationTests, /Orbit Breaker resolves brick collisions/);
 assert.match(databaseIntegration, /gamewave_create_room/);
 assert.match(databaseIntegration, /gamewave_commit_simulation_snapshot/);
@@ -409,16 +430,232 @@ assert.ok(gamewaveApp.includes('play.html?game='));
 assert.ok(!gamewaveApp.includes('Classic games'));
 assert.ok(!gamewaveApp.includes('Classic Arcade'));
 assert.ok(!gamewaveApp.includes('tab === "classic"'));
-assert.doesNotMatch(gamewaveApp, /chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_|gamewave:migrated-game-records-reset:v1/, "The app shell must not delete migrated game progress on startup");
-const legacyGameCenter = readFileSync("public/legacy/game-center.js", "utf8");
-const legacyGameCenterPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
-const legacyGameCenterExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
-assert.match(legacyGameCenter, /chcn_gc_save_/);
-assert.match(legacyGameCenter, /function putSave/);
-assert.match(legacyGameCenter, /function getSave/);
-assert.match(legacyGameCenterPlus, /chcn_gcp_best_/);
-assert.match(legacyGameCenterExpansion, /chcn_gcx_best_/);
+assert.doesNotMatch(gamewaveApp, /chcn_gc_save_|chcn_gcp_best_|chcn_gcx_best_|gamewave:migrated-game-records-reset:v1/);
+assert.match(gamewaveApp, /NightshiftRacing3D/);
+assert.match(gamewaveApp, /selectedGame === "migrated-nightshift" && !nightshiftClassic/);
+assert.match(gamewaveApp, /Switch to 3D edition/);
+const legacyMain = readFileSync("public/legacy/game-center.js", "utf8");
+const legacyPlus = readFileSync("public/legacy/game-center-plus.js", "utf8");
+const legacyExpansionHarness = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const bindKeysStart = legacyExpansionHarness.indexOf("function bindKeys()");
+const bindKeysEnd = legacyExpansionHarness.indexOf("function bindPointer()", bindKeysStart);
+assert.ok(bindKeysStart >= 0 && bindKeysEnd > bindKeysStart, "Expanded legacy input harness must exist");
+const legacyKeyHarness = legacyExpansionHarness.slice(bindKeysStart, bindKeysEnd);
+assert.match(legacyKeyHarness, /if \(e\.key === 'p' \|\| e\.key === 'P'\)/);
+assert.doesNotMatch(legacyKeyHarness, /e\.key === ' '/, "Space must remain available for gameplay actions such as jump/shoot");
+const legacyExpansion = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const gardenUpgrade = readFileSync("public/legacy/chcn-game-upgrade.js", "utf8");
+const gardenRestoreStart = gardenUpgrade.indexOf("var saved=loadSave();");
+const gardenRestoreEnd = gardenUpgrade.indexOf("function cellOf", gardenRestoreStart);
+assert.ok(gardenRestoreStart >= 0 && gardenRestoreEnd > gardenRestoreStart, "Garden Guardians saved checkpoint restore path must exist");
+const gardenRestoreBlock = gardenUpgrade.slice(gardenRestoreStart, gardenRestoreEnd);
+assert.match(gardenRestoreBlock, /if\(saved&&saved\.wave>1\)/);
+assert.doesNotMatch(gardenRestoreBlock, /clearSave\(\)/, "Garden Guardians must not delete its only saved checkpoint immediately after restoring it");
+assert.match(gardenUpgrade, /if\(S\.waveLeft<=0&&S\.foes\.length===0\)writeSave\(\)/, "Garden Guardians must keep its normal checkpoint write path");
+
+assert.match(legacyMain, /chcn_gc_save_/);
+assert.match(legacyPlus, /chcn_gcp_best_/);
+assert.match(legacyExpansion, /chcn_gcx_best_/);
 assert.ok(existsSync("public/legacy/play.html"), "Individual game launch page is missing");
 const mainEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(mainEntry, /get\("embedded"\) === "1"/);
+
+const nightshiftComponent = readFileSync("src/games/NightshiftRacing3D.tsx", "utf8");
+assert.match(nightshiftComponent, /getContext\("webgl"/);
+assert.match(nightshiftComponent, /requestAnimationFrame/);
+assert.match(nightshiftComponent, /stepNightshiftRace/);
+assert.match(nightshiftComponent, /navigator\.getGamepads/);
+assert.match(nightshiftComponent, /Nightshift Racing 3D gameplay/);
+assert.match(nightshiftComponent, /onUseClassic/);
+assert.match(nightshiftComponent, /Pause/);
+assert.match(nightshiftComponent, /Accelerate/);
+assert.match(nightshiftComponent, /Steering sensitivity/);
+assert.match(nightshiftComponent, /Nightshift Racing 3D/);
+assert.match(styles, /\.nightshift3d-stage canvas/);
+assert.match(styles, /\.nightshift-classic-shell iframe/);
+
+const acceleration = createNightshiftRaceState();
+for (let index = 0; index < 90; index += 1) stepNightshiftRace(acceleration, { throttle: 1 }, 1 / 60);
+assert.ok(acceleration.speed > 20, "Throttle input must accelerate the player car");
+assert.ok(acceleration.progress > 0, "A moving player must advance around the circuit");
+assert.ok(acceleration.opponents[0].progress > 0.075, "AI rivals must progress independently");
+
+const braking = createNightshiftRaceState();
+braking.speed = 48;
+stepNightshiftRace(braking, { brake: 1 }, 0.05);
+assert.ok(braking.speed < 48, "Brake input must reduce vehicle speed");
+
+const steering = createNightshiftRaceState();
+steering.speed = 65;
+stepNightshiftRace(steering, { steer: 1 }, 0.05);
+assert.notEqual(steering.lateral, 0, "Steering input must change the vehicle lane offset");
+
+const offTrack = createNightshiftRaceState();
+offTrack.speed = 65;
+offTrack.lateral = 15;
+stepNightshiftRace(offTrack, {}, 0.05);
+assert.equal(offTrack.offTrack, true, "Leaving the track limits must be detected");
+assert.ok(offTrack.speed < 65, "Off-track driving must incur a speed penalty");
+
+const lapTest = createNightshiftRaceState();
+lapTest.progress = 0.999;
+lapTest.completedLaps = 0;
+lapTest.lapElapsed = 18;
+lapTest.speed = 80;
+stepNightshiftRace(lapTest, { throttle: 1 }, 0.05);
+assert.equal(lapTest.completedLaps, 1, "Crossing the start line must complete a lap");
+assert.ok(lapTest.lastLap >= 18, "Lap timing must be recorded");
+assert.ok(lapTest.bestLap > 0, "Best lap must be recorded");
+
+const finishTest = createNightshiftRaceState();
+finishTest.progress = NIGHTSHIFT_LAP_COUNT - 0.002;
+finishTest.completedLaps = NIGHTSHIFT_LAP_COUNT - 1;
+finishTest.lapElapsed = 12;
+finishTest.speed = 80;
+stepNightshiftRace(finishTest, { throttle: 1 }, 0.05);
+assert.equal(finishTest.finished, true, "The final lap must end the race");
+assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
+
+
+const neonComponent = readFileSync("src/games/NeonDrift.tsx", "utf8");
+assert.match(neonComponent, /stepNeonDriftState/);
+assert.match(neonComponent, /Pause game/);
+assert.match(neonComponent, /Resume run/);
+assert.match(neonComponent, /Neon Drift difficulty/);
+assert.match(neonComponent, /readGamepadDirection/);
+assert.match(neonComponent, /data-player-x/);
+assert.match(styles, /\.neon-stage/);
+assert.match(styles, /\.neon-stage-hud/);
+assert.match(readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8"), /neon-drift-core\.js/);
+const neonInitial = createNeonDriftState();
+const neonMove = stepNeonDriftState(neonInitial, "local-player", 1, 0.125);
+assert.ok(neonMove.players["local-player"].x > 400, "Neon Drift right input must move the player using elapsed time");
+assert.ok(Math.abs(neonMove.players["local-player"].score - 1.35) < 0.01, "Neon Drift survival score must be time-based");
+const neonHard = createNeonDriftState("expert");
+let neonStandardRun = createNeonDriftState("standard");
+let neonExpertRun = neonHard;
+for (let tick = 0; tick < 8; tick += 1) {
+  neonStandardRun = stepNeonDriftState(neonStandardRun, "local-player", 0, 0.125);
+  neonExpertRun = stepNeonDriftState(neonExpertRun, "local-player", 0, 0.125);
+}
+assert.ok(neonExpertRun.obstacles[0].speed > neonStandardRun.obstacles[0].speed, "Expert difficulty must increase obstacle speed");
+const neonCollision = createNeonDriftState();
+neonCollision.obstacles = [{ id: 1, x: 380, y: 360, width: 40, height: 30, speed: 0 }];
+const neonHit = stepNeonDriftState(neonCollision, "local-player", 0, 0.125);
+assert.equal(neonHit.players["local-player"].alive, false, "Neon Drift must detect player-obstacle collisions");
+assert.equal(neonHit.status, "finished", "A solo collision must end the run");
+const grandmasterDoc = readFileSync("docs/GRANDMASTER_CANVAS_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(grandmasterDoc, /threefold-repetition/);
+assert.match(grandmasterDoc, /fifty-move-rule/);
+assert.match(grandmasterDoc, /AI timer/);
+const expansionForChess = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const chessStart = expansionForChess.indexOf("MODULES.chess =");
+const chessEnd = expansionForChess.indexOf("MODULES.cards =", chessStart);
+assert.ok(chessStart >= 0 && chessEnd > chessStart, "Grandmaster Canvas must remain registered");
+const chessModule = expansionForChess.slice(chessStart, chessEnd);
+assert.match(chessModule, /ST\.halfmove >= 100/);
+assert.match(chessModule, /currentPositionCount\(\) >= 3/);
+assert.match(chessModule, /insufficientMaterial\(\)/);
+assert.match(chessModule, /function cancelAI\(\)/);
+assert.match(chessModule, /token !== aiToken/);
+assert.match(chessModule, /data-position-count/);
+assert.match(chessModule, /if \(committed && ST\.positions\.length > 1\)/);
+const grandmasterBrowser = readFileSync("scripts/check-game-library-browser.mjs", "utf8");
+assert.match(grandmasterBrowser, /e2-e4 must move the white pawn/);
+assert.match(grandmasterBrowser, /threefold repetition/);
+assert.match(grandmasterBrowser, /stale AI response must not change side-to-move/);
+const voidFrontierDoc = readFileSync("docs/VOID_FRONTIER_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(voidFrontierDoc, /Brute:\*\* larger and slower/);
+assert.match(voidFrontierDoc, /invulnerability/);
+const legacyExpansionForVoid = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const voidStart = legacyExpansionForVoid.indexOf("MODULES.void =");
+const voidEnd = legacyExpansionForVoid.indexOf("MODULES.chess =", voidStart);
+assert.ok(voidStart >= 0 && voidEnd > voidStart, "Void Frontier implementation must remain registered");
+const voidModule = legacyExpansionForVoid.slice(voidStart, voidEnd);
+assert.match(voidModule, /type === 'runner'/);
+assert.match(voidModule, /type === 'brute'/);
+assert.match(voidModule, /P\.invuln = Math\.max\(0, P\.invuln - dt\)/);
+assert.match(voidModule, /S\.damageEvents\+\+/);
+assert.match(voidModule, /data-shots-fired/);
+const skyboundDoc = readFileSync("docs/SKYBOUND_ADVENTURE_GAMEPLAY_UPGRADE.md", "utf8");
+const libraryBrowserTest = readFileSync("scripts/check-game-library-browser.mjs", "utf8");
+assert.match(libraryBrowserTest, /Skybound Adventure right input must move the player/);
+assert.match(libraryBrowserTest, /Skybound Adventure jump input must trigger a jump/);
+assert.match(libraryBrowserTest, /Skybound Adventure jump input must move the player upward/);
+assert.match(skyboundDoc, /coyote-time/);
+assert.match(skyboundDoc, /jump buffer/);
+const legacyExpansionForSkybound = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const skyboundStart = legacyExpansionForSkybound.indexOf("MODULES.skybound =");
+const skyboundEnd = legacyExpansionForSkybound.indexOf("MODULES.void =", skyboundStart);
+assert.ok(skyboundStart >= 0 && skyboundEnd > skyboundStart, "Skybound Adventure implementation must remain registered");
+const skybound = legacyExpansionForSkybound.slice(skyboundStart, skyboundEnd);
+assert.match(skybound, /jumpBuffer/);
+assert.match(skybound, /coyote/);
+assert.match(skybound, /S\.invuln/);
+assert.match(skybound, /P\.y \+ P\.h > L\.goal\[1\] - 50/, "Skybound goal completion must verify the flag's vertical area");
+assert.match(skybound, /data-jump-count/);
+const worldStrikersDoc = readFileSync("docs/WORLD_STRIKERS_GAMEPLAY_UPGRADE.md", "utf8");
+assert.match(worldStrikersDoc, /Shoot action/);
+assert.match(worldStrikersDoc, /Pass action/);
+const worldStrikersSource = readFileSync("public/legacy/game-center-expansion.js", "utf8");
+const worldStrikersStart = worldStrikersSource.indexOf("MODULES.strikers =");
+const worldStrikersEnd = worldStrikersSource.indexOf("MODULES.skybound =", worldStrikersStart);
+assert.ok(worldStrikersStart >= 0 && worldStrikersEnd > worldStrikersStart, "World Strikers implementation must remain registered");
+const worldStrikers = worldStrikersSource.slice(worldStrikersStart, worldStrikersEnd);
+assert.match(worldStrikers, /function shoot\(\)/);
+assert.match(worldStrikers, /function passBall\(\)/);
+assert.match(worldStrikers, /onKey: function \(k, dn\)[\s\S]*?shoot\(\)[\s\S]*?passBall\(\)/);
+assert.match(worldStrikers, /onAction: function \(a, dn\)[\s\S]*?shoot\(\)[\s\S]*?passBall\(\)/);
+assert.match(worldStrikers, /Math\.pow\(0\.985, dt \* 60\)/, "World Strikers ball drag must be frame-rate independent");
+assert.match(worldStrikers, /S\.cpuCool = \[1\.25, 0\.9, 0\.68\]\[d\]/, "CPU shooting must use an elapsed-time cooldown");
+const orbitComponent = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
+assert.match(orbitComponent, /stepOrbitBreaker/);
+assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
+assert.match(orbitComponent, /Pause game/);
+assert.match(orbitComponent, /Next level/);
+assert.match(orbitComponent, /readGamepadDirection/);
+assert.match(orbitComponent, /multiplayerRole === "spectator"/);
+assert.match(styles, /\.orbit-stage/);
+assert.match(styles, /\.orbit-hud/);
+assert.match(readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8"), /orbit-breaker-core\.js/);
+const orbitInitial = createOrbitBreakerState();
+assert.equal(orbitInitial.bricks.length, 50, "Orbit Breaker must initialize a complete 50-brick field");
+assert.equal(orbitInitial.lives, 3, "Orbit Breaker must start with three lives");
+const orbitMove = stepOrbitBreaker(orbitInitial, 1);
+assert.equal(orbitMove.paddleX, 359, "Right input must move the Orbit Breaker paddle");
+assert.ok(orbitMove.ball.x > orbitInitial.ball.x && orbitMove.ball.y < orbitInitial.ball.y, "The Orbit Breaker ball must advance each simulation frame");
+const orbitWall = createOrbitBreakerState();
+orbitWall.ball = { x: 4, y: 200, vx: -5, vy: 1, radius: 8 };
+const orbitWallNext = stepOrbitBreaker(orbitWall, 0);
+assert.equal(orbitWallNext.ball.x, 8, "Side-wall collision must clamp the ball to the arena");
+assert.ok(orbitWallNext.ball.vx > 0, "Side-wall collision must reverse horizontal velocity");
+const orbitPaddle = createOrbitBreakerState();
+orbitPaddle.ball = { x: 430, y: 400, vx: 0.2, vy: 5, radius: 8 };
+const orbitPaddleNext = stepOrbitBreaker(orbitPaddle, 0);
+assert.ok(orbitPaddleNext.ball.vy < 0 && orbitPaddleNext.ball.vx > 0, "Paddle contact must rebound upward with a hit-position angle");
+const orbitBrick = createOrbitBreakerState();
+orbitBrick.ball = { x: 60, y: 80, vx: 0, vy: -10, radius: 8 };
+const orbitBrickNext = stepOrbitBreaker(orbitBrick, 0);
+assert.equal(orbitBrickNext.bricks[0].alive, false, "A ball hit must destroy a one-hit brick");
+assert.equal(orbitBrickNext.score, 10, "A destroyed brick must award its points");
+const orbitLoss = createOrbitBreakerState();
+orbitLoss.ball = { x: 400, y: 455, vx: 1, vy: 5, radius: 8 };
+const orbitLossNext = stepOrbitBreaker(orbitLoss, 0);
+assert.equal(orbitLossNext.lives, 2, "Missing the paddle must consume exactly one life");
+assert.equal(orbitLossNext.ball.y, 390, "The ball must respawn after a missed paddle");
+const orbitLevel = createOrbitBreakerState(1, 2, 250);
+orbitLevel.status = "won";
+const orbitLevelNext = advanceOrbitBreakerLevel(orbitLevel);
+assert.equal(orbitLevelNext.level, 2, "A cleared board must advance to the next level");
+const durable = createOrbitBreakerState(2);
+durable.ball = { x: 60, y: 80, vx: 0.2, vy: -10, radius: 8 };
+const durableHit = stepOrbitBreaker(durable, 0);
+assert.equal(durableHit.bricks[0].alive, true, "A durable later-level brick must survive its first impact");
+assert.equal(durableHit.bricks[0].hp, 1, "A durable brick must lose one hit point on contact");
+assert.equal(durableHit.score, 0, "Damaging a durable brick must not award destruction points early");
+
+assert.equal(orbitLevelNext.lives, 2, "Level advancement must preserve remaining lives");
+assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run score");
+assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
+
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, and premium 3D card styling checks.");

@@ -29,3 +29,8 @@
 ## Remaining limitations
 
 This is an upgraded 2D arcade game, not a 3D remake. It does not yet include split/multi-ball, collectible powerups, moving obstacles, music/audio mix controls or a full competitive dedicated server tick. The shared server-authoritative input mechanism remains subject to the existing session update cadence and is not claimed to be low-latency competitive multiplayer.
+
+
+## Latest verified browser run
+
+The exact branch head passed GitHub Actions [run 51800885593](https://github.com/ravaunrichards/GameWave/actions/runs/51800885593) on 2026-12-25. The GameWave Chromium launch test verified actual keyboard paddle movement, pause/resume and touchscreen paddle movement, in addition to the deterministic local and Deno authoritative simulation tests. Physical gamepad hardware and physical mobile devices remain untested.

@@ -1,19 +1,183 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, Gauge, Pause, Play, RotateCcw, Trophy } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
+import {
+  createNeonDriftState,
+  stepNeonDriftState,
+  NEON_DRIFT_HEIGHT,
+  NEON_DRIFT_PLAYER_Y,
+  NEON_DRIFT_WIDTH,
+  type NeonDriftDifficulty,
+  type NeonDriftObstacle,
+  type NeonDriftPlayer,
+  type NeonDriftState
+} from "./neon-drift-core.js";
 
-type Obstacle = { x: number; y: number; width: number; height: number; speed: number };
+const BEST_SCORE_KEY = "gamewave.neondrift.best";
+const DIFFICULTY_KEY = "gamewave.neondrift.difficulty";
+const PLAYER_ID = "local-player";
+const DIFFICULTIES: NeonDriftDifficulty[] = ["rookie", "standard", "expert"];
 
-export default function NeonDrift({ onExit, profile, multiplayerSessionId = null, multiplayerRole = "member" }: { onExit: () => void; profile: ControllerProfile; multiplayerSessionId?: string | null; multiplayerRole?: string }) {
+function loadDifficulty(): NeonDriftDifficulty {
+  try {
+    const value = window.localStorage.getItem(DIFFICULTY_KEY);
+    return DIFFICULTIES.includes(value as NeonDriftDifficulty) ? value as NeonDriftDifficulty : "standard";
+  } catch {
+    return "standard";
+  }
+}
+
+function drawNeonDriftScene(
+  ctx: CanvasRenderingContext2D,
+  players: Record<string, NeonDriftPlayer>,
+  obstacles: NeonDriftObstacle[],
+  elapsedSeconds: number,
+  frame: number
+) {
+  const width = NEON_DRIFT_WIDTH, height = NEON_DRIFT_HEIGHT;
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, "#050917");
+  sky.addColorStop(0.46, "#10132e");
+  sky.addColorStop(1, "#080e1e");
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height);
+
+  const horizon = 142;
+  const buildings = [
+    [0, 70, 45, 72], [54, 42, 48, 100], [113, 83, 39, 59], [165, 28, 57, 114],
+    [235, 65, 50, 77], [300, 44, 44, 98], [358, 76, 51, 66], [422, 36, 49, 106],
+    [483, 62, 56, 80], [553, 20, 49, 122], [614, 59, 56, 83], [683, 37, 46, 105], [743, 71, 57, 71]
+  ];
+  buildings.forEach(([x, , w, h], index) => {
+    ctx.fillStyle = index % 3 === 0 ? "#19264a" : "#111c39";
+    ctx.fillRect(x, horizon - h, w, h);
+    ctx.fillStyle = "#5c83d333";
+    ctx.fillRect(x + 5, horizon - h + 8, Math.max(2, w - 10), 2);
+    for (let row = 0; row < Math.floor(h / 15); row += 1) {
+      for (let col = 0; col < Math.floor(w / 12); col += 1) {
+        ctx.fillStyle = (row + col + index) % 4 === 0 ? "#9bdcff99" : "#8d83ff3b";
+        ctx.fillRect(x + 6 + col * 12, horizon - h + 14 + row * 15, 4, 5);
+      }
+    }
+  });
+
+  ctx.save();
+  ctx.strokeStyle = "#5c7bff24";
+  ctx.lineWidth = 1;
+  for (let x = -10; x <= width + 10; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(width / 2 + (x - width / 2) * 0.08, horizon);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  const scroll = (elapsedSeconds * 115 + frame * 0.35) % 36;
+  for (let y = horizon + 12 + scroll; y < height; y += 36) {
+    const depth = (y - horizon) / (height - horizon);
+    ctx.strokeStyle = `rgba(110,132,255,${0.09 + depth * 0.11})`;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#69dfff5a";
+  ctx.lineWidth = 2;
+  for (const side of [0.27, 0.73]) {
+    const xTop = width / 2 + (width * side - width / 2) * 0.08;
+    ctx.beginPath();
+    ctx.moveTo(xTop, horizon);
+    ctx.lineTo(width * side, height);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  obstacles.forEach(item => {
+    const x = Number(item.x), y = Number(item.y), w = Number(item.width), h = Number(item.height);
+    ctx.save();
+    ctx.shadowColor = "#ff4f87";
+    ctx.shadowBlur = 18;
+    const gradient = ctx.createLinearGradient(x, y, x, y + h);
+    gradient.addColorStop(0, "#ff9bb9");
+    gradient.addColorStop(0.35, "#ff5e9e");
+    gradient.addColorStop(1, "#8f2d78");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#ffe2efb8";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#fff0f766";
+    ctx.fillRect(x + 7, y + 4, Math.max(5, w - 14), 2);
+    ctx.restore();
+  });
+
+  Object.entries(players).forEach(([id, player], index) => {
+    if (!player || player.alive === false) return;
+    const x = Math.max(28, Math.min(width - 28, Number(player.x ?? width / 2)));
+    const y = NEON_DRIFT_PLAYER_Y;
+    const color = id === PLAYER_ID || index === 0 ? "#bba0ff" : "#65eaff";
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 24;
+    ctx.strokeStyle = "#d7fbffb0";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 26);
+    ctx.lineTo(x - 23, y + 19);
+    ctx.lineTo(x, y + 11);
+    ctx.lineTo(x + 23, y + 19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 2, y - 12, 4, 13);
+    ctx.fillStyle = "#ff83d4";
+    ctx.fillRect(x - 5, y + 18, 3, 9 + (frame % 4));
+    ctx.fillRect(x + 2, y + 18, 3, 9 + (frame % 4));
+    ctx.restore();
+  });
+
+  ctx.save();
+  ctx.fillStyle = "#d4e3ff";
+  ctx.font = "600 8px system-ui, sans-serif";
+  ctx.letterSpacing = "2px";
+  ctx.fillText("NEON CIRCUIT", 16, 20);
+  ctx.fillStyle = "#91a6d9";
+  ctx.font = "8px system-ui, sans-serif";
+  ctx.fillText(`SURVIVAL ${Math.floor(elapsedSeconds)}s`, 16, 34);
+  ctx.restore();
+}
+
+export default function NeonDrift({
+  onExit,
+  profile,
+  multiplayerSessionId = null,
+  multiplayerRole = "member"
+}: {
+  onExit: () => void;
+  profile: ControllerProfile;
+  multiplayerSessionId?: string | null;
+  multiplayerRole?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const touchDirection = useRef(0);
+  const localStateRef = useRef<NeonDriftState>(createNeonDriftState());
+  const pausedRef = useRef(false);
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => {
-    try { return Number(window.localStorage.getItem("gamewave.neondrift.best") || 0); } catch { return 0; }
+    try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
+  const bestRef = useRef(best);
+  const [difficulty, setDifficulty] = useState<NeonDriftDifficulty>(loadDifficulty);
+  const [playerX, setPlayerX] = useState(NEON_DRIFT_WIDTH / 2);
   const [gameOver, setGameOver] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const sync = useGameWaveSessionSync(multiplayerSessionId, Boolean(multiplayerSessionId), multiplayerRole !== "spectator");
   const syncSnapshotRef = useRef(sync.snapshot);
@@ -22,196 +186,207 @@ export default function NeonDrift({ onExit, profile, multiplayerSessionId = null
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
+
   useEffect(() => {
     if (multiplayerSessionId) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const width = 800;
-    const height = 450;
-    canvas.width = width;
-    canvas.height = height;
-    let playerX = width / 2;
-    const playerY = height - 74;
-    let obstacles: Obstacle[] = [];
-    let frame = 0;
-    let currentScore = 0;
-    let animationFrame = 0;
+    canvas.width = NEON_DRIFT_WIDTH;
+    canvas.height = NEON_DRIFT_HEIGHT;
+
+    let state = createNeonDriftState(difficulty);
+    localStateRef.current = state;
     let active = true;
+    let lastTime = 0;
+    let frame = 0;
+    let raf = 0;
     const keys = new Set<string>();
 
-    const down = (event: KeyboardEvent) => {
-      if ([profile.leftKey, profile.rightKey].includes(event.key)) event.preventDefault();
-      keys.add(event.key.toLowerCase());
+    const saveBest = (value: number) => {
+      const next = Math.max(bestRef.current, value);
+      if (next <= bestRef.current) return;
+      bestRef.current = next;
+      setBest(next);
+      try { window.localStorage.setItem(BEST_SCORE_KEY, String(next)); } catch { /* storage may be unavailable */ }
     };
-    const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
 
-    const draw = () => {
-      if (!active) return;
-      frame++;
-      const padInput = readGamepadDirection(profile);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
-      if (left) playerX -= 5.5;
-      if (right) playerX += 5.5;
-      playerX = Math.max(28, Math.min(width - 28, playerX));
-
-      if (frame % Math.max(20, 54 - Math.floor(currentScore / 100)) === 0) {
-        const obstacleWidth = 30 + Math.random() * 38;
-        obstacles.push({
-          x: 20 + Math.random() * (width - obstacleWidth - 40),
-          y: -40,
-          width: obstacleWidth,
-          height: 20 + Math.random() * 25,
-          speed: 3 + Math.min(5, currentScore / 450)
-        });
-      }
-      obstacles = obstacles.filter(item => item.y < height + 60);
-      obstacles.forEach(item => item.y += item.speed);
-
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#090d1b";
-      ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "#7c5cff20";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < width; x += 40) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-      }
-      for (let y = (frame * 3) % 40; y < height; y += 40) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-      }
-      ctx.fillStyle = "#b78cff";
-      ctx.shadowColor = "#a855f7";
-      ctx.shadowBlur = 22;
-      ctx.beginPath();
-      ctx.moveTo(playerX, playerY - 25);
-      ctx.lineTo(playerX - 22, playerY + 20);
-      ctx.lineTo(playerX + 22, playerY + 20);
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowBlur = 0;
-
-      let hit = false;
-      obstacles.forEach(item => {
-        ctx.fillStyle = "#ff6b9d";
-        ctx.shadowColor = "#ff4f87";
-        ctx.shadowBlur = 14;
-        ctx.fillRect(item.x, item.y, item.width, item.height);
-        ctx.shadowBlur = 0;
-        const closestX = Math.max(item.x, Math.min(playerX, item.x + item.width));
-        const closestY = Math.max(item.y, Math.min(playerY, item.y + item.height));
-        if (Math.hypot(playerX - closestX, playerY - closestY) < 22) hit = true;
-      });
-
-      if (hit) {
-        playGamepadRumble(profile.vibrationEnabled, 180, 0.7, profile.selectedGamepadIndex);
-        active = false;
-        const finalScore = Math.floor(currentScore);
-        setScore(finalScore);
-        setGameOver(true);
-        setBest(previous => {
-          const next = Math.max(previous, finalScore);
-          try { window.localStorage.setItem("gamewave.neondrift.best", String(next)); } catch { /* storage may be disabled */ }
-          return next;
-        });
+    const down = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (key === profile.leftKey.toLowerCase() || key === profile.rightKey.toLowerCase() || key === "p") event.preventDefault();
+      if (key === "p" && !event.repeat) {
+        pausedRef.current = !pausedRef.current;
+        setPaused(pausedRef.current);
         return;
       }
-      currentScore += 0.18;
-      if (frame % 8 === 0) setScore(Math.floor(currentScore));
-      animationFrame = window.requestAnimationFrame(draw);
+      keys.add(key);
+    };
+    const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
+    const onBlur = () => {
+      keys.clear();
+      pausedRef.current = true;
+      setPaused(true);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", onBlur);
+
+    const draw = (now: number) => {
+      if (!active) return;
+      const dt = lastTime ? Math.max(0, Math.min(0.05, (now - lastTime) / 1000)) : 1 / 60;
+      lastTime = now;
+      frame += 1;
+
+      if (!pausedRef.current && state.status === "running") {
+        const pad = readGamepadDirection(profile);
+        const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || pad.left;
+        const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || pad.right;
+        const direction = left === right ? 0 : left ? -1 : 1;
+        state = stepNeonDriftState(state, PLAYER_ID, direction, dt);
+        localStateRef.current = state;
+        const player = state.players[PLAYER_ID];
+        const currentScore = Math.floor(player?.score ?? 0);
+        if (currentScore !== scoreDisplayRef.current) {
+          scoreDisplayRef.current = currentScore;
+          setScore(currentScore);
+        }
+        saveBest(currentScore);
+        if (player?.alive === false || state.status === "finished") {
+          playGamepadRumble(profile.vibrationEnabled, 180, 0.65, profile.selectedGamepadIndex);
+          setGameOver(true);
+        }
+      }
+
+      const player = state.players[PLAYER_ID];
+      if (frame % 5 === 0 && player) setPlayerX(player.x);
+      drawNeonDriftScene(ctx, state.players, state.obstacles, state.elapsedSeconds, frame);
+      if (!gameOver && state.status === "running") raf = window.requestAnimationFrame(draw);
     };
 
-    animationFrame = window.requestAnimationFrame(draw);
+    raf = window.requestAnimationFrame(draw);
     return () => {
       active = false;
-      window.cancelAnimationFrame(animationFrame);
+      window.cancelAnimationFrame(raf);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", onBlur);
     };
-  }, [profile, runKey, multiplayerSessionId]);
-
+  }, [profile, runKey, multiplayerSessionId, difficulty]);
 
   useEffect(() => {
     if (!multiplayerSessionId) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const width = 800, height = 450;
-    canvas.width = width; canvas.height = height;
+    canvas.width = NEON_DRIFT_WIDTH;
+    canvas.height = NEON_DRIFT_HEIGHT;
+    let frame = 0, raf = 0, pending = false, active = true, previousTick = -1;
     const keys = new Set<string>();
-    let frame = 0, raf = 0, pending = false, active = true;
     const down = (event: KeyboardEvent) => {
-      if ([profile.leftKey, profile.rightKey].includes(event.key)) event.preventDefault();
-      keys.add(event.key.toLowerCase());
+      const key = event.key.toLowerCase();
+      if (key === profile.leftKey.toLowerCase() || key === profile.rightKey.toLowerCase()) event.preventDefault();
+      keys.add(key);
     };
     const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     const draw = () => {
       if (!active) return;
-      frame++;
+      frame += 1;
       const state = syncSnapshotRef.current?.state as {
-        players?: Record<string, { x?: number; score?: number; alive?: boolean }>;
-        obstacles?: { x?: number; y?: number; width?: number; height?: number }[];
+        players?: Record<string, NeonDriftPlayer>;
+        obstacles?: NeonDriftObstacle[];
+        elapsedSeconds?: number;
+        tick?: number;
         status?: string;
       } | undefined;
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#090d1b"; ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "#7c5cff20"; ctx.lineWidth = 1;
-      for (let x = 0; x < width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
-      for (let y = (frame * 2) % 40; y < height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
-      (state?.obstacles ?? []).forEach(item => {
-        ctx.fillStyle = "#ff6b9d"; ctx.shadowColor = "#ff4f87"; ctx.shadowBlur = 12;
-        ctx.fillRect(Number(item.x ?? 0), Number(item.y ?? 0), Number(item.width ?? 30), Number(item.height ?? 24));
-      });
-      ctx.shadowBlur = 0;
-      const players = Object.values(state?.players ?? {});
-      players.forEach((player, index) => {
-        if (player.alive === false) return;
-        const x = Math.max(28, Math.min(772, Number(player.x ?? 400)));
-        ctx.fillStyle = index % 2 ? "#65e6ff" : "#b78cff";
-        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 20;
-        ctx.beginPath(); ctx.moveTo(x, 351); ctx.lineTo(x - 22, 396); ctx.lineTo(x + 22, 396); ctx.closePath(); ctx.fill();
-      });
-      ctx.shadowBlur = 0;
-      const topScore = players.reduce((value, player) => Math.max(value, Number(player.score ?? 0)), 0);
-      if (topScore !== scoreDisplayRef.current) { scoreDisplayRef.current = topScore; setScore(topScore); }
-      if (state?.status === "finished") setGameOver(true);
+      if (state && Number(state.tick ?? -1) !== previousTick) {
+        previousTick = Number(state.tick ?? -1);
+        const topScore = Object.values(state.players ?? {}).reduce((value, player) => Math.max(value, Number(player?.score ?? 0)), 0);
+        if (Math.floor(topScore) !== scoreDisplayRef.current) {
+          scoreDisplayRef.current = Math.floor(topScore);
+          setScore(scoreDisplayRef.current);
+        }
+        const own = Object.values(state.players ?? {}).find(player => player?.alive !== false);
+        if (own) setPlayerX(own.x);
+        if (state.status === "finished") setGameOver(true);
+      }
+      drawNeonDriftScene(ctx, state?.players ?? {}, state?.obstacles ?? [], Number(state?.elapsedSeconds ?? 0), frame);
       raf = window.requestAnimationFrame(draw);
     };
     const inputTimer = window.setInterval(() => {
       if (!active || multiplayerRole === "spectator" || pending) return;
-      const padInput = readGamepadDirection(profile);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
-      const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
+      const pad = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || pad.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || pad.right;
+      const direction = left === right ? 0 : left ? -1 : 1;
       pending = true;
       void submitInputRef.current(direction).catch(() => undefined).finally(() => { pending = false; });
     }, 125);
     raf = window.requestAnimationFrame(draw);
     return () => {
-      active = false; window.clearInterval(inputTimer); window.cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
+      active = false;
+      window.clearInterval(inputTimer);
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
     };
   }, [multiplayerSessionId, multiplayerRole, profile]);
 
-  return <div className="neon-game">
+  const restart = () => {
+    scoreDisplayRef.current = 0;
+    setScore(0);
+    setGameOver(false);
+    pausedRef.current = false;
+    setPaused(false);
+    setRunKey(value => value + 1);
+  };
+  const changeDifficulty = (value: NeonDriftDifficulty) => {
+    setDifficulty(value);
+    try { window.localStorage.setItem(DIFFICULTY_KEY, value); } catch { /* storage may be unavailable */ }
+    restart();
+  };
+  const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
+  const finished = gameOver || Boolean(finishSession);
+
+  return <div className="neon-game neon-drift-premium" data-neon-status={finished ? "finished" : "running"} data-neon-paused={paused ? "true" : "false"} data-player-x={playerX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
-      <div><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL"}</span><h2>NEON DRIFT</h2></div>
-      <div className="game-score"><span>SCORE</span><b>{score.toString().padStart(4, "0")}</b></div>
+      <div className="neon-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>NEON DRIFT</h2><small>NEON CIRCUIT · SURVIVAL RUN</small></div>
+      <div className="game-score"><span>SCORE</span><b>{score.toString().padStart(5, "0")}</b></div>
     </div>
-    <canvas ref={canvasRef} className="neon-canvas" aria-label="Neon Drift. Use configured keyboard keys, touch buttons, or a connected gamepad."/>
-    {(gameOver || (multiplayerSessionId && sync.sessionStatus === "finished")) && <div className="game-over"><Trophy size={30}/><h3>Run complete</h3><p>Final score: {score}</p>{!multiplayerSessionId && <button className="primary-button" onClick={() => { setScore(0); setGameOver(false); setRunKey(value => value + 1); }}><RotateCcw size={15}/> Play again</button>}</div>}
-    <div className="neon-controls">
-      <span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span>
-      <div className="touch-controls">
-        <button aria-label="Move left" onPointerDown={() => touchDirection.current = -1} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>◀</button>
-        <button aria-label="Move right" onPointerDown={() => touchDirection.current = 1} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>▶</button>
+    <div className="neon-stage">
+      <canvas ref={canvasRef} className="neon-canvas neon-drift-canvas" aria-label="Neon Drift. Dodge incoming traffic using configured keyboard controls, touchscreen buttons or a connected gamepad."/>
+      <div className="neon-stage-hud">
+        <span><small>BEST</small><b>{best.toString().padStart(5, "0")}</b></span>
+        <span><small>DIFFICULTY</small><b>{multiplayerSessionId ? "SERVER" : difficulty.toUpperCase()}</b></span>
+        <span><small>MODE</small><b>{multiplayerSessionId ? "ONLINE" : "SOLO"}</b></span>
       </div>
-      <span><Trophy size={13}/> BEST {best}</span>
+      {!multiplayerSessionId && paused && !finished && <div className="game-over neon-overlay">
+        <Pause size={30}/><h3>PAUSED</h3><p>Your run is safely frozen.</p>
+        <button className="primary-button" onClick={() => { pausedRef.current = false; setPaused(false); }}><Play size={15}/> Resume run</button>
+      </div>}
+      {finished && <div className="game-over neon-overlay">
+        <Trophy size={30}/><h3>RUN COMPLETE</h3><p>Score {score.toLocaleString()} · Best {best.toLocaleString()}</p>
+        {!multiplayerSessionId && <button className="primary-button" onClick={restart}><RotateCcw size={15}/> Run again</button>}
+        {multiplayerSessionId && <span className="neon-online-note">Session complete · server-authoritative result</span>}
+      </div>}
     </div>
+    <div className="neon-controls neon-control-row">
+      <div className="neon-control-meta"><span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span><span><Trophy size={12}/> BEST {best}</span></div>
+      <div className="neon-control-actions">
+        <div className="touch-controls">
+          <button aria-label="Move left" onPointerDown={() => touchDirection.current = -1} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>◀</button>
+          <button aria-label="Move right" onPointerDown={() => touchDirection.current = 1} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>▶</button>
+        </div>
+        {!multiplayerSessionId && <div className="neon-actions">
+          <label className="neon-difficulty"><Gauge size={13}/><select aria-label="Neon Drift difficulty" value={difficulty} onChange={event => changeDifficulty(event.target.value as NeonDriftDifficulty)}>{DIFFICULTIES.map(value => <option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}</select></label>
+          {!finished && <button className="secondary-button" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }} aria-label={paused ? "Resume game" : "Pause game"}>{paused ? <Play size={14}/> : <Pause size={14}/>} {paused ? "Resume" : "Pause"}</button>}
+          {finished && <button className="secondary-button" onClick={restart}><RotateCcw size={14}/> Restart</button>}
+        </div>}
+      </div>
+    </div>
+    <p className="neon-help">{multiplayerSessionId ? "Shared server session · player input is validated by GameWave" : "Dodge the neon traffic · Arrow keys or configured bindings · Gamepad · Touch controls · P pauses the run"}</p>
   </div>;
 }

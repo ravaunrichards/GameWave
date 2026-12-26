@@ -1,3 +1,5 @@
+import { stepOrbitBreaker, createOrbitBreakerState } from "../../../src/games/orbit-breaker-core.js";
+import { stepNeonDriftState, createNeonDriftState } from "../../../src/games/neon-drift-core.js";
 export function validateStateShape(value: unknown): string | null {
   let visited = 0;
   const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
@@ -44,72 +46,31 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 export function initialGameState(gameKey: string): JsonRecord | null {
-  if (gameKey === "neon-drift") return { gameKey, tick: 0, players: {}, obstacles: [], status: "running" };
+  if (gameKey === "neon-drift") return { ...createNeonDriftState(), lastUpdatedAtMs: 0 } as unknown as JsonRecord;
   if (gameKey === "orbit-breaker") {
-    const bricks = [];
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 10; col++) bricks.push({ id: row * 10 + col, x: 45 + col * 72, y: 55 + row * 28, alive: true });
-    }
-    return { gameKey, tick: 0, paddleX: 345, ball: { x: 400, y: 390, vx: 3.3, vy: -4 }, bricks, score: 0, lives: 3, status: "running" };
+    return { ...createOrbitBreakerState() } as unknown as JsonRecord;
   }
   return null;
 }
-export function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: string, direction: number): JsonRecord | null {
+export function advanceAuthoritativeState(gameKey: string, previous: unknown, userId: string, direction: number, nowMs = Date.now()): JsonRecord | null {
   const base = isRecord(previous) ? previous : initialGameState(gameKey);
   if (!base || base.gameKey !== gameKey || base.status !== "running") return null;
   const tick = numberOr(base.tick, 0) + 1;
   if (gameKey === "neon-drift") {
-    const players = isRecord(base.players) ? { ...base.players } : {};
-    const oldPlayer = isRecord(players[userId]) ? players[userId] as JsonRecord : {};
-    if (oldPlayer.alive === false) return null;
-    const x = clamp(numberOr(oldPlayer.x, 400) + direction * 8, 28, 772);
-    const score = numberOr(oldPlayer.score, 0) + 1;
-    const obstacles: JsonRecord[] = Array.isArray(base.obstacles)
-      ? base.obstacles.filter(isRecord).map(item => ({ ...item, y: numberOr(item.y, 0) + numberOr(item.speed, 3) }))
-      : [];
-    if (tick % 24 === 0) {
-      const seed = (tick * 9301 + 49297) % 233280;
-      const obstacleWidth = 34 + (seed % 36);
-      obstacles.push({ x: 20 + ((seed * 17) % Math.max(1, 760 - obstacleWidth)), y: -30, width: obstacleWidth, height: 26, speed: 3 + Math.min(5, score / 120) });
-    }
-    const hit = obstacles.some(item => {
-      const ox = numberOr(item.x, 0), oy = numberOr(item.y, -100);
-      const ow = numberOr(item.width, 30), oh = numberOr(item.height, 24);
-      return x + 22 > ox && x - 22 < ox + ow && 376 + 22 > oy && 376 - 22 < oy + oh;
-    });
-    players[userId] = { x, score, alive: !hit };
-    const hasActivePlayer = Object.values(players).some(player => isRecord(player) && player.alive !== false);
-    const next = { gameKey, tick, players, obstacles: obstacles.filter(item => numberOr(item.y, 0) < 500), status: hasActivePlayer ? "running" : "finished" };
-    return next;
+    const existingPlayers = isRecord(base.players) ? base.players : {};
+    const existingPlayer = existingPlayers[userId];
+    if (isRecord(existingPlayer) && existingPlayer.alive === false) return null;
+    const currentTime = numberOr(nowMs, Date.now());
+    const lastUpdatedAtMs = numberOr(base.lastUpdatedAtMs, 0);
+    const deltaSeconds = lastUpdatedAtMs > 0
+      ? clamp((currentTime - lastUpdatedAtMs) / 1000, 0, 0.25)
+      : 0.125;
+    const next = stepNeonDriftState(base, userId, direction, deltaSeconds);
+    return next ? { ...next, tick, lastUpdatedAtMs: currentTime } as unknown as JsonRecord : null;
   }
   if (gameKey === "orbit-breaker") {
-    const oldBall = isRecord(base.ball) ? base.ball : { x: 400, y: 390, vx: 3.3, vy: -4 };
-    let x = numberOr(oldBall.x, 400), y = numberOr(oldBall.y, 390);
-    let vx = numberOr(oldBall.vx, 3.3), vy = numberOr(oldBall.vy, -4);
-    const paddleX = clamp(numberOr(base.paddleX, 345) + direction * 14, 0, 690);
-    const bricks = Array.isArray(base.bricks) ? base.bricks.filter(isRecord).map(item => ({ ...item })) : [];
-    let score = numberOr(base.score, 0), lives = numberOr(base.lives, 3);
-    x += vx; y += vy;
-    if (x < 9 || x > 791) vx *= -1;
-    if (y < 9) vy *= -1;
-    if (y + 8 >= 412 && x >= paddleX && x <= paddleX + 110 && vy > 0) {
-      vy = -Math.abs(vy);
-      vx = ((x - (paddleX + 55)) / 55) * 5;
-    }
-    const hitIndex = bricks.findIndex(brick => brick.alive !== false &&
-      x > numberOr(brick.x, -100) && x < numberOr(brick.x, -100) + 62 &&
-      y > numberOr(brick.y, -100) && y < numberOr(brick.y, -100) + 16);
-    if (hitIndex >= 0) {
-      bricks[hitIndex] = { ...bricks[hitIndex], alive: false };
-      vy *= -1;
-      score += 10;
-    }
-    if (y > 462) {
-      lives -= 1;
-      x = 400; y = 390; vx = 3.3; vy = -4;
-    }
-    const status = lives <= 0 ? "lost" : bricks.every(brick => brick.alive === false) ? "won" : "running";
-    return { gameKey, tick, paddleX, ball: { x, y, vx, vy }, bricks, score, lives, status };
+    const state = stepOrbitBreaker(base, direction);
+    return state ? { ...state, tick } as unknown as JsonRecord : null;
   }
   return null;
 }

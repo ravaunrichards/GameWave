@@ -1,20 +1,153 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, Pause, Play, RotateCcw, Trophy, Zap } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
+import {
+  advanceOrbitBreakerLevel,
+  createOrbitBreakerState,
+  stepOrbitBreaker,
+  ORBIT_BREAKER_HEIGHT,
+  ORBIT_BREAKER_WIDTH,
+  type OrbitBreakerState
+} from "./orbit-breaker-core.js";
 
-type Brick = { x: number; y: number; alive: boolean };
+const BEST_SCORE_KEY = "gamewave.orbitbreaker.best";
+const ROW_COLORS = ["#ffbd69", "#ff8a9b", "#b18cff", "#63c8ff", "#59e1be"];
+type MultiplayerState = Partial<OrbitBreakerState> & {
+  ball?: { x?: number; y?: number; vx?: number; vy?: number; radius?: number };
+  bricks?: Array<{ id?: number; x?: number; y?: number; alive?: boolean; hp?: number; maxHp?: number }>;
+};
 
-export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = null, multiplayerRole = "member" }: { onExit: () => void; profile: ControllerProfile; multiplayerSessionId?: string | null; multiplayerRole?: string }) {
+function drawOrbitBreaker(
+  ctx: CanvasRenderingContext2D,
+  state: MultiplayerState,
+  trail: Array<{ x: number; y: number }>,
+  pulse: number
+) {
+  const width = ORBIT_BREAKER_WIDTH, height = ORBIT_BREAKER_HEIGHT;
+  const background = ctx.createLinearGradient(0, 0, width, height);
+  background.addColorStop(0, "#071426");
+  background.addColorStop(0.55, "#0b1021");
+  background.addColorStop(1, "#130c25");
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+
+  for (let i = 0; i < 52; i += 1) {
+    const x = ((i * 149 + 37) % width);
+    const y = ((i * 83 + 19) % height);
+    ctx.fillStyle = i % 5 === 0 ? "#8c9dff55" : "#a9c4e51f";
+    ctx.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+  }
+
+  ctx.save();
+  ctx.strokeStyle = "#7b8cff12";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+  }
+  ctx.strokeStyle = "#8d7cff16";
+  for (let y = 0; y < height; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+  }
+  ctx.restore();
+
+  const bricks = Array.isArray(state.bricks) ? state.bricks : [];
+  bricks.forEach((brick, index) => {
+    if (brick.alive === false) return;
+    const x = Number(brick.x ?? 0), y = Number(brick.y ?? 0);
+    const hp = Math.max(1, Number(brick.hp ?? 1));
+    const base = ROW_COLORS[Math.floor(index / 10) % ROW_COLORS.length];
+    ctx.save();
+    ctx.shadowColor = base;
+    ctx.shadowBlur = hp > 1 ? 13 : 8;
+    const gradient = ctx.createLinearGradient(x, y, x, y + 18);
+    gradient.addColorStop(0, base);
+    gradient.addColorStop(1, hp > 1 ? "#4f4e8f" : "#26344f");
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(x, y, 62, 16, 4);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#ffffff70";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (hp > 1) {
+      ctx.fillStyle = "#ffffffd8";
+      ctx.fillRect(x + 8, y + 4, 4, 3);
+      ctx.fillRect(x + 15, y + 4, 4, 3);
+    }
+    ctx.restore();
+  });
+
+  const paddleX = Math.max(0, Math.min(width - 70, Number(state.paddleX ?? 345)));
+  const paddleWidth = Math.max(70, Math.min(190, Number(state.paddleWidth ?? 110)));
+  const paddleY = 412;
+  ctx.save();
+  ctx.shadowColor = "#63dfff";
+  ctx.shadowBlur = 22;
+  const paddleGradient = ctx.createLinearGradient(paddleX, paddleY, paddleX + paddleWidth, paddleY + 10);
+  paddleGradient.addColorStop(0, "#8b7cff");
+  paddleGradient.addColorStop(0.5, "#73edff");
+  paddleGradient.addColorStop(1, "#b88cff");
+  ctx.fillStyle = paddleGradient;
+  ctx.beginPath();
+  ctx.roundRect(paddleX, paddleY, paddleWidth, 11, 6);
+  ctx.fill();
+  ctx.restore();
+
+  const ball = state.ball ?? { x: 400, y: 390, radius: 8 };
+  trail.forEach((point, index) => {
+    const alpha = (index + 1) / Math.max(1, trail.length);
+    ctx.fillStyle = `rgba(125, 224, 255, ${alpha * 0.2})`;
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 2 + alpha * 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.save();
+  ctx.shadowColor = pulse > 0 ? "#ffdc84" : "#65e6ff";
+  ctx.shadowBlur = pulse > 0 ? 28 : 22;
+  const ballGradient = ctx.createRadialGradient(
+    Number(ball.x ?? 400) - 3, Number(ball.y ?? 390) - 3, 1,
+    Number(ball.x ?? 400), Number(ball.y ?? 390), 9
+  );
+  ballGradient.addColorStop(0, "#ffffff");
+  ballGradient.addColorStop(0.45, pulse > 0 ? "#ffe7a4" : "#a4f4ff");
+  ballGradient.addColorStop(1, "#42aaff");
+  ctx.fillStyle = ballGradient;
+  ctx.beginPath();
+  ctx.arc(Number(ball.x ?? 400), Number(ball.y ?? 390), Number(ball.radius ?? 8), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export default function OrbitBreaker({
+  onExit,
+  profile,
+  multiplayerSessionId = null,
+  multiplayerRole = "member"
+}: {
+  onExit: () => void;
+  profile: ControllerProfile;
+  multiplayerSessionId?: string | null;
+  multiplayerRole?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const touchDirection = useRef(0);
+  const localStateRef = useRef<OrbitBreakerState>(createOrbitBreakerState());
+  const pausedRef = useRef(false);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [level, setLevel] = useState(1);
+  const [combo, setCombo] = useState(0);
+  const [paddleX, setPaddleX] = useState(345);
   const [best, setBest] = useState(() => {
-    try { return Number(window.localStorage.getItem("gamewave.orbitbreaker.best") || 0); } catch { return 0; }
+    try { return Number(window.localStorage.getItem(BEST_SCORE_KEY) || 0); } catch { return 0; }
   });
+  const bestRef = useRef(best);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
+  const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const sync = useGameWaveSessionSync(multiplayerSessionId, Boolean(multiplayerSessionId), multiplayerRole !== "spectator");
   const syncSnapshotRef = useRef(sync.snapshot);
@@ -24,167 +157,244 @@ export default function OrbitBreaker({ onExit, profile, multiplayerSessionId = n
   syncSnapshotRef.current = sync.snapshot;
   submitInputRef.current = sync.submitInput;
 
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
+
   useEffect(() => {
     if (multiplayerSessionId) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const width = 800, height = 450;
-    canvas.width = width; canvas.height = height;
-    const paddle = { x: width / 2 - 55, y: height - 38, width: 110, height: 12 };
-    const ball = { x: width / 2, y: height - 60, vx: 3.3, vy: -4 };
-    const bricks: Brick[] = [];
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 10; col++) bricks.push({ x: 45 + col * 72, y: 55 + row * 28, alive: true });
-    }
-    let frameId = 0, active = true, frame = 0, currentScore = 0, currentLives = 3;
+    canvas.width = ORBIT_BREAKER_WIDTH;
+    canvas.height = ORBIT_BREAKER_HEIGHT;
+
+    let state = createOrbitBreakerState();
+    localStateRef.current = state;
+    let active = true;
+    let frameId = 0;
+    let lastTime = 0;
+    let uiFrame = 0;
+    let pulseFrames = 0;
+    let shownCombo = state.combo;
+    let shownLevel = state.level;
     const keys = new Set<string>();
-    const keyDown = (event: KeyboardEvent) => { keys.add(event.key.toLowerCase()); };
-    const keyUp = (event: KeyboardEvent) => { keys.delete(event.key.toLowerCase()); };
-    window.addEventListener("keydown", keyDown);
-    window.addEventListener("keyup", keyUp);
+    const trail: Array<{ x: number; y: number }> = [];
 
-    const draw = () => {
-      if (!active) return;
-      frame++;
-      const padInput = readGamepadDirection(profile);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
-      if (left) paddle.x -= 6;
-      if (right) paddle.x += 6;
-      paddle.x = Math.max(0, Math.min(width - paddle.width, paddle.x));
-
-      ball.x += ball.vx; ball.y += ball.vy;
-      if (ball.x < 9 || ball.x > width - 9) ball.vx *= -1;
-      if (ball.y < 9) ball.vy *= -1;
-      if (ball.y + 8 >= paddle.y && ball.x >= paddle.x && ball.x <= paddle.x + paddle.width && ball.vy > 0) {
-        ball.vy = -Math.abs(ball.vy);
-        ball.vx = ((ball.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2)) * 5;
-      }
-      if (ball.y > height + 12) {
-        currentLives--;
-        setLives(currentLives);
-        if (currentLives <= 0) {
-          playGamepadRumble(profile.vibrationEnabled, 220, 0.8, profile.selectedGamepadIndex);
-          active = false; setStatus("lost");
-          setBest(old => {
-            const next = Math.max(old, currentScore);
-            try { window.localStorage.setItem("gamewave.orbitbreaker.best", String(next)); } catch { /* storage may be disabled */ }
-            return next;
-          });
-          return;
-        }
-        ball.x = width / 2; ball.y = height - 60; ball.vx = 3.3; ball.vy = -4;
-        paddle.x = width / 2 - paddle.width / 2;
-      }
-
-      bricks.forEach(brick => {
-        if (!brick.alive) return;
-        if (ball.x > brick.x && ball.x < brick.x + 62 && ball.y > brick.y && ball.y < brick.y + 16) {
-          brick.alive = false; ball.vy *= -1; currentScore += 10;
-          playGamepadRumble(profile.vibrationEnabled, 65, 0.22, profile.selectedGamepadIndex);
-          setScore(currentScore);
-        }
-      });
-      if (bricks.every(brick => !brick.alive)) {
-        active = false; setStatus("won");
-        setBest(old => {
-          const next = Math.max(old, currentScore);
-          try { window.localStorage.setItem("gamewave.orbitbreaker.best", String(next)); } catch { /* storage may be disabled */ }
-          return next;
-        });
+    const saveBest = (value: number) => {
+      const next = Math.max(bestRef.current, value);
+      bestRef.current = next;
+      setBest(next);
+      try { window.localStorage.setItem(BEST_SCORE_KEY, String(next)); } catch { /* storage may be unavailable */ }
+    };
+    const keyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (["arrowleft", "arrowright", "a", "d", " "].includes(key)) event.preventDefault();
+      if (key === "p" && !event.repeat) {
+        pausedRef.current = !pausedRef.current;
+        setPaused(pausedRef.current);
         return;
       }
+      keys.add(key);
+    };
+    const keyUp = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
+    const onBlur = () => {
+      keys.clear();
+      pausedRef.current = true;
+      setPaused(true);
+    };
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("keyup", keyUp);
+    window.addEventListener("blur", onBlur);
 
-      ctx.clearRect(0,0,width,height);
-      ctx.fillStyle = "#08111e"; ctx.fillRect(0,0,width,height);
-      ctx.strokeStyle = "#40c9ff18";
-      for (let x=0;x<width;x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,height); ctx.stroke(); }
-      bricks.forEach((brick,index) => {
-        if (!brick.alive) return;
-        ctx.fillStyle = ["#62d5ff","#7f9bff","#b28cff","#ff9cc8","#ffbf75"][Math.floor(index/10)];
-        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-        ctx.fillRect(brick.x,brick.y,62,16); ctx.shadowBlur = 0;
-      });
-      ctx.fillStyle = "#9be8ff"; ctx.shadowColor = "#4bcfff"; ctx.shadowBlur = 18;
-      ctx.fillRect(paddle.x,paddle.y,paddle.width,paddle.height);
-      ctx.beginPath(); ctx.arc(ball.x,ball.y,8,0,Math.PI*2); ctx.fill();
-      ctx.shadowBlur = 0;
-      if (frame % 10 === 0) setLives(currentLives);
+    const draw = (now: number) => {
+      if (!active) return;
+      const frameDelta = lastTime ? Math.min(2.5, Math.max(0.4, (now - lastTime) / (1000 / 60))) : 1;
+      lastTime = now;
+      if (localStateRef.current !== state) {
+        state = localStateRef.current;
+        shownCombo = state.combo;
+        shownLevel = state.level;
+        setScore(state.score);
+        setLives(state.lives);
+        setLevel(state.level);
+        setCombo(state.combo);
+        setStatus("playing");
+        setPaddleX(state.paddleX);
+        trail.length = 0;
+      }
+      if (!pausedRef.current && state.status === "running") {
+        const pad = readGamepadDirection(profile);
+        const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || pad.left;
+        const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || pad.right;
+        const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
+        const previousScore = state.score;
+        const previousLives = state.lives;
+        state = stepOrbitBreaker(state, direction, frameDelta);
+        localStateRef.current = state;
+        if (state.lastBrickHit) {
+          pulseFrames = 7;
+          playGamepadRumble(profile.vibrationEnabled, 58, 0.18, profile.selectedGamepadIndex);
+        }
+        if (state.lives !== previousLives) {
+          playGamepadRumble(profile.vibrationEnabled, 180, 0.5, profile.selectedGamepadIndex);
+          setLives(state.lives);
+        }
+        if (state.score !== previousScore) {
+          setScore(state.score);
+          saveBest(state.score);
+        }
+        if (state.combo !== shownCombo) { shownCombo = state.combo; setCombo(state.combo); }
+        if (state.level !== shownLevel) { shownLevel = state.level; setLevel(state.level); }
+        if (state.status !== "running") {
+          setStatus(state.status);
+          saveBest(state.score);
+        }
+      }
+
+      const ball = state.ball;
+      trail.push({ x: ball.x, y: ball.y });
+      if (trail.length > 9) trail.shift();
+      drawOrbitBreaker(ctx, state, trail, pulseFrames);
+      if (pulseFrames > 0) pulseFrames -= 1;
+
+      uiFrame += 1;
+      if (uiFrame % 6 === 0) setPaddleX(state.paddleX);
+      if (uiFrame % 30 === 0) {
+        setScore(state.score);
+        setLives(state.lives);
+      }
       frameId = window.requestAnimationFrame(draw);
     };
+
     frameId = window.requestAnimationFrame(draw);
     return () => {
-      active = false; window.cancelAnimationFrame(frameId);
-      window.removeEventListener("keydown",keyDown);
-      window.removeEventListener("keyup",keyUp);
+      active = false;
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("blur", onBlur);
     };
-  }, [profile,runKey,multiplayerSessionId]);
-
+  }, [profile, runKey, multiplayerSessionId]);
 
   useEffect(() => {
     if (!multiplayerSessionId) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const width = 800, height = 450;
-    canvas.width = width; canvas.height = height;
+    canvas.width = ORBIT_BREAKER_WIDTH;
+    canvas.height = ORBIT_BREAKER_HEIGHT;
+    const trail: Array<{ x: number; y: number }> = [];
+    let raf = 0;
+    let pending = false;
+    let active = true;
+    let previousTick = -1;
+    let shownLevel = -1;
+    let shownCombo = -1;
     const keys = new Set<string>();
-    let raf = 0, pending = false, active = true;
     const down = (event: KeyboardEvent) => keys.add(event.key.toLowerCase());
     const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+
     const draw = () => {
       if (!active) return;
-      const state = syncSnapshotRef.current?.state as {
-        paddleX?: number; ball?: { x?: number; y?: number }; bricks?: { x?: number; y?: number; alive?: boolean }[];
-        score?: number; lives?: number; status?: "running" | "won" | "lost";
-      } | undefined;
-      ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#08111e"; ctx.fillRect(0, 0, width, height);
-      ctx.strokeStyle = "#40c9ff18";
-      for (let x = 0; x < width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
-      (state?.bricks ?? []).forEach((brick, index) => {
-        if (brick.alive === false) return;
-        ctx.fillStyle = ["#62d5ff","#7f9bff","#b28cff","#ff9cc8","#ffbf75"][Math.floor(index / 10)];
-        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-        ctx.fillRect(Number(brick.x ?? 0), Number(brick.y ?? 0), 62, 16);
-      });
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#9be8ff"; ctx.shadowColor = "#4bcfff"; ctx.shadowBlur = 18;
-      ctx.fillRect(Number(state?.paddleX ?? 345), 412, 110, 12);
-      ctx.beginPath(); ctx.arc(Number(state?.ball?.x ?? 400), Number(state?.ball?.y ?? 390), 8, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
-      const nextScore = Number(state?.score ?? 0), nextLives = Number(state?.lives ?? 3);
-      if (nextScore !== scoreDisplayRef.current) { scoreDisplayRef.current = nextScore; setScore(nextScore); }
-      if (nextLives !== livesDisplayRef.current) { livesDisplayRef.current = nextLives; setLives(nextLives); }
-      if (state?.status === "won" || state?.status === "lost") setStatus(state.status);
+      const state = syncSnapshotRef.current?.state as MultiplayerState | undefined;
+      if (state && Number(state.tick ?? -1) !== previousTick) {
+        previousTick = Number(state.tick ?? -1);
+        const nextScore = Number(state.score ?? 0);
+        const nextLives = Number(state.lives ?? 3);
+        if (nextScore !== scoreDisplayRef.current) { scoreDisplayRef.current = nextScore; setScore(nextScore); }
+        if (nextLives !== livesDisplayRef.current) { livesDisplayRef.current = nextLives; setLives(nextLives); }
+        if (Number(state.level ?? 1) !== shownLevel) { shownLevel = Number(state.level ?? 1); setLevel(shownLevel); }
+        if (Number(state.combo ?? 0) !== shownCombo) { shownCombo = Number(state.combo ?? 0); setCombo(shownCombo); }
+        if (Number.isFinite(Number(state.paddleX))) setPaddleX(Number(state.paddleX));
+        if (state.status === "won" || state.status === "lost") setStatus(state.status);
+        const point = state.ball;
+        if (point && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.y))) {
+          trail.push({ x: Number(point.x), y: Number(point.y) });
+          if (trail.length > 9) trail.shift();
+        }
+      }
+      drawOrbitBreaker(ctx, state ?? createOrbitBreakerState(), trail, 0);
       raf = window.requestAnimationFrame(draw);
     };
     const inputTimer = window.setInterval(() => {
       if (!active || multiplayerRole === "spectator" || pending) return;
-      const padInput = readGamepadDirection(profile);
-      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || padInput.left;
-      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || padInput.right;
+      const pad = readGamepadDirection(profile);
+      const left = keys.has(profile.leftKey.toLowerCase()) || touchDirection.current < 0 || pad.left;
+      const right = keys.has(profile.rightKey.toLowerCase()) || touchDirection.current > 0 || pad.right;
       const direction: -1 | 0 | 1 = left === right ? 0 : left ? -1 : 1;
       pending = true;
       void submitInputRef.current(direction).catch(() => undefined).finally(() => { pending = false; });
     }, 125);
     raf = window.requestAnimationFrame(draw);
     return () => {
-      active = false; window.clearInterval(inputTimer); window.cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
+      active = false;
+      window.clearInterval(inputTimer);
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
     };
   }, [multiplayerSessionId, multiplayerRole, profile]);
 
-  return <div className="neon-game orbit-game">
+  const restart = () => {
+    setScore(0);
+    setLives(3);
+    setLevel(1);
+    setCombo(0);
+    setStatus("playing");
+    pausedRef.current = false;
+    setPaused(false);
+    setRunKey(value => value + 1);
+  };
+  const nextLevel = () => {
+    const next = advanceOrbitBreakerLevel(localStateRef.current);
+    localStateRef.current = next;
+    setScore(next.score);
+    setLives(next.lives);
+    setLevel(next.level);
+    setCombo(0);
+    setStatus("playing");
+  };
+  const setTouch = (direction: -1 | 1) => { touchDirection.current = direction; };
+  const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
+  const finished = multiplayerSessionId ? finishSession : status !== "playing";
+
+  return <div className="neon-game orbit-game orbit-breaker-premium" data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
-      <div><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL"}</span><h2>ORBIT BREAKER</h2></div>
-      <div className="game-score"><span>SCORE · LIVES {lives}</span><b>{score.toString().padStart(4,"0")}</b></div>
+      <div className="orbit-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>ORBIT BREAKER</h2><small>LEVEL {level} · NEON BRICK STORM</small></div>
+      <div className="game-score"><span>SCORE · LIVES {lives}</span><b>{score.toString().padStart(5,"0")}</b></div>
     </div>
-    <canvas ref={canvasRef} className="neon-canvas" aria-label="Orbit Breaker. Move the paddle with configured keys, touch controls, or a connected gamepad."/>
-    {(status !== "playing" || (multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted"))) && <div className="game-over"><Trophy size={30}/><h3>{status === "won" ? "Field cleared!" : "Out of lives"}</h3><p>Final score: {score}</p>{!multiplayerSessionId && <button className="primary-button" onClick={() => { setScore(0); setLives(3); setStatus("playing"); setRunKey(value => value+1); }}><RotateCcw size={15}/> Play again</button>}</div>}
-    <div className="neon-controls"><span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span><div className="touch-controls"><button aria-label="Move left" onPointerDown={() => touchDirection.current=-1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>◀</button><button aria-label="Move right" onPointerDown={() => touchDirection.current=1} onPointerUp={() => touchDirection.current=0} onPointerCancel={() => touchDirection.current=0} onPointerLeave={() => touchDirection.current=0}>▶</button></div><span><Trophy size={13}/> BEST {best}</span></div>
+    <div className="orbit-stage">
+      <canvas ref={canvasRef} className="neon-canvas orbit-canvas" aria-label="Orbit Breaker. Move the paddle with configured keyboard keys, touch controls, or a connected gamepad."/>
+      <div className="orbit-hud">
+        <span><small>LEVEL</small><b>{level}</b></span>
+        <span><small>COMBO</small><b>{combo > 1 ? `×${combo}` : "—"}</b></span>
+        <span><small>BEST</small><b>{best.toString().padStart(5,"0")}</b></span>
+      </div>
+      {!multiplayerSessionId && paused && <div className="game-over orbit-overlay"><Pause size={30}/><h3>PAUSED</h3><p>The ball and bricks are frozen.</p><button className="primary-button" onClick={() => { pausedRef.current = false; setPaused(false); }}><Play size={15}/> Resume</button></div>}
+      {finished && <div className="game-over orbit-overlay">
+        <Trophy size={30}/>
+        <h3>{status === "won" ? `LEVEL ${level} CLEARED` : "OUT OF LIVES"}</h3>
+        <p>Score {score.toLocaleString()} · Best {best.toLocaleString()}</p>
+        {!multiplayerSessionId && status === "won" && <button className="primary-button" onClick={nextLevel}><Zap size={15}/> Next level</button>}
+        {!multiplayerSessionId && <button className="secondary-button" onClick={restart}><RotateCcw size={15}/> Restart run</button>}
+        {multiplayerSessionId && <span className="orbit-multiplayer-note">Match complete · results are server-authoritative</span>}
+      </div>}
+    </div>
+    <div className="orbit-control-row">
+      <div className="orbit-control-status"><span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span><span>BEST {best.toLocaleString()}</span></div>
+      <div className="neon-controls orbit-controls">
+        <div className="touch-controls">
+          <button aria-label="Move left" onPointerDown={() => setTouch(-1)} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>◀</button>
+          <button aria-label="Move right" onPointerDown={() => setTouch(1)} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>▶</button>
+        </div>
+        {!multiplayerSessionId && status === "playing" && <div className="orbit-actions">
+          <button className="secondary-button" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }} aria-label={paused ? "Resume game" : "Pause game"}>{paused ? <Play size={14}/> : <Pause size={14}/>} {paused ? "Resume" : "Pause"}</button>
+          <button className="secondary-button" onClick={restart}><RotateCcw size={14}/> Restart</button>
+        </div>}
+      </div>
+    </div>
+    <p className="orbit-help">{multiplayerSessionId ? "Server-authoritative shared session" : "Paddle: configured left/right keys · Gamepad: mapped d-pad/axis · Mobile: touch arrows · P: pause / resume"}</p>
   </div>;
 }
