@@ -13,6 +13,7 @@ const required = [
   "public/assets/3d/README.md",
   "public/assets/3d/asset-manifest.json",
   "scripts/check-3d-asset-manifest.mjs",
+  "public/benchmarks/3d-engine.html",
   "docs/REFERENCE_CATALOGUE_COMPLETE.md",
   "docs/REFERENCE_RESEARCH_TRACKER.md",
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
@@ -662,4 +663,11 @@ assert.equal(orbitLevelNext.lives, 2, "Level advancement must preserve remaining
 assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run score");
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
-console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, and premium 3D card styling checks.");
+const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
+assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
+assert.ok(engineLab.includes("@babylonjs/core@7.54.3"), "Babylon.js benchmark version must be pinned");
+assert.ok(engineLab.includes("Run Three.js") && engineLab.includes("Run Babylon.js"));
+assert.ok(engineLab.includes("20-second sample complete"));
+assert.ok(engineLab.includes("dispose()"), "Benchmark must explicitly release engine resources");
+
+console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
