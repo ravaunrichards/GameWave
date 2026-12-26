@@ -71,8 +71,7 @@ try {
       const chessRoot = page.locator("#gcxDom");
       await chessRoot.waitFor({ state: "visible", timeout: 15000 });
       const status = chessRoot.locator("#chMsg");
-      const board = chessRoot.locator("#chBoard");
-      const cell = (square) => board.locator('[data-i="' + square + '"]');
+      const cell = (square) => page.locator('#gcxDom [data-i="' + square + '"]');
       await status.waitFor({ state: "visible", timeout: 15000 });
 
       // Each move waits for the source square to become visibly selected and
@@ -95,6 +94,7 @@ try {
 
       await chessRoot.locator("#chMode").click();
       assert.match(await chessRoot.locator("#chMode").textContent(), /2 Players/);
+      await chessRoot.locator("#chBoard [data-i=\"52\"]').waitFor({ state: "visible", timeout: 5000 });
 
       await move(52, 36, "b");
       assert.equal(await cell(36).textContent(), "♙", "e2-e4 must move the white pawn to e4");
