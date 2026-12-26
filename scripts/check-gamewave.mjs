@@ -666,6 +666,12 @@ assert.equal(orbitLevelNext.lives, 2, "Level advancement must preserve remaining
 assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run score");
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
+const pbrAssets = readFileSync("public/benchmarks/procedural-pbr-assets.js", "utf8");
+assert.match(pbrAssets, /PBR_TEXTURE_SIZE = 2048/);
+assert.match(pbrAssets, /ENVIRONMENT_WIDTH = 2048/);
+assert.match(pbrAssets, /createProceduralPbrSets/);
+assert.match(pbrAssets, /createProceduralEnvironmentMap/);
+assert.match(pbrAssets, /baseColor, normal, orm/);
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
 assert.doesNotMatch(engineLab, /\\n/, "Benchmark HTML must not contain literal escaped newline sequences that break markup or module syntax");
 const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
@@ -680,6 +686,10 @@ assert.equal(productionJson.materials.length,2);
 assert.equal(productionJson.skins[0].joints.length,2);
 assert.ok(productionJson.animations.length===1);
 assert.ok(engineLab.includes("production-glb-fixture.js"),"Both engines must load the high-density fixture");
+assert.ok(engineLab.includes("procedural-pbr-assets.js"), "Benchmark must load deterministic procedural PBR and environment assets");
+assert.ok(engineLab.includes("CanvasTexture") && engineLab.includes("EquirectangularReflectionMapping"), "Three.js must use generated PBR maps and equirectangular environment lighting");
+assert.ok(engineLab.includes("DynamicTexture") && engineLab.includes("EQUIRECTANGULAR_MODE"), "Babylon.js must use generated PBR maps and equirectangular environment lighting");
+assert.ok(engineLab.includes("shadow.mapSize.set(1024,1024)"), "Three.js benchmark must enable controlled 1024 shadow maps");
 const fixtureBytes = createBenchmarkGlb();
 const fixtureView = new DataView(fixtureBytes);
 assert.equal(fixtureView.getUint32(0, true), 0x46546c67, "Fixture must have the GLB magic header");
