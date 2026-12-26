@@ -1,7 +1,8 @@
-project_id = "uqvdyzsyajcctdbnlrny"
+project_id = "tikora"
 
-# Keep the committed source manifest authoritative, like TIKORA.
-# CLI migration commands must use scripts/materialize-supabase-migrations.mjs.
+# GameWave is part of TIKORA's single Supabase project.
+# Do not link or push this repository to a separate GameWave project.
+# The TIKORA global migration manifest is authoritative.
 [db.migrations]
 enabled = false
 
