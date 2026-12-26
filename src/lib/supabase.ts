@@ -1,19 +1,55 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+export type TikoraAuthBridge = {
+  supabaseUrl: string;
+  publishableKey: string;
+  accessToken: string | null;
+  userId: string | null;
+};
+
+let tikoraAuth: TikoraAuthBridge | null = null;
+let clientUrl = "";
+let clientKey = "";
+export let gameWaveSupabase: SupabaseClient | null = null;
+const listeners = new Set<() => void>();
 
 /**
- * GameWave is a TIKORA feature, not a separately authenticated product.
- * The parent TIKORA application must pass its existing Supabase singleton
- * before mounting GameWave. No GameWave client, project URL, key, or auth
- * session is created here.
+ * GameWave receives a short-lived TIKORA access token from its verified parent
+ * iframe. The token is held in memory only; no refresh token or second auth
+ * session is stored in GameWave.
  */
-export type GameWaveMode = "tikora";
-export const gameWaveMode: GameWaveMode = "tikora";
+export function setTikoraAuthBridge(next: TikoraAuthBridge): void {
+  tikoraAuth = {
+    supabaseUrl: next.supabaseUrl.trim(),
+    publishableKey: next.publishableKey.trim(),
+    accessToken: next.accessToken,
+    userId: next.userId,
+  };
 
-let gameWaveSupabase: SupabaseClient | null = null;
+  if (tikoraAuth.supabaseUrl && tikoraAuth.publishableKey &&
+      (clientUrl !== tikoraAuth.supabaseUrl || clientKey !== tikoraAuth.publishableKey)) {
+    clientUrl = tikoraAuth.supabaseUrl;
+    clientKey = tikoraAuth.publishableKey;
+    gameWaveSupabase = createClient(clientUrl, clientKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+      accessToken: async () => tikoraAuth?.accessToken ?? null,
+    });
+  }
 
-/** Bind GameWave to TIKORA's already-authenticated Supabase singleton. */
-export function bindTikoraSupabaseClient(client: SupabaseClient): void {
-  gameWaveSupabase = client;
+  for (const listener of listeners) listener();
+}
+
+export function getTikoraAuthBridge(): TikoraAuthBridge | null {
+  return tikoraAuth;
+}
+
+export function subscribeTikoraAuthBridge(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function getGameWaveSupabase(): SupabaseClient | null {
