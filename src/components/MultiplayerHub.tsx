@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Ban, Copy, DoorOpen, Flag, LogOut, Mail, RefreshCw, ShieldCheck, UserX, Users } from "lucide-react";
+import { Ban, Copy, DoorOpen, Flag, Mail, RefreshCw, ShieldCheck, UserX, Users } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 import { gameWaveSupabase } from "../lib/supabase";
@@ -53,7 +53,6 @@ function isRoomMembershipRevoked(error: unknown): boolean {
 
 export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange }: { onSessionChange?: (sessionId: string | null, role: string, gameKey: string) => void; onBroadcastRoomChange?: (roomId: string | null, isHost: boolean) => void }) {
   const { session, loading, configured } = useGameWaveAuth();
-  const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [roomName, setRoomName] = useState("GameWave room");
   const [roomGameKey, setRoomGameKey] = useState("neon-drift");
@@ -211,19 +210,6 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
       void gameWaveSupabase?.removeChannel(channel);
     };
   }, [createdRoomId, roomRole, session, clearLocalRoomState]);
-
-  async function signIn(event: FormEvent) {
-    event.preventDefault();
-    if (!gameWaveSupabase) return;
-    setBusy(true);
-    setMessage("");
-    const { error } = await gameWaveSupabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin }
-    });
-    setMessage(error ? error.message : "Check your email for the secure GameWave sign-in link.");
-    setBusy(false);
-  }
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -506,18 +492,6 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
     }
   }
 
-  async function signOut() {
-    if (!gameWaveSupabase) return;
-    await gameWaveSupabase.auth.signOut();
-    setCreatedRoomId("");
-    setIsRoomHost(false);
-    setRoomRole("member");
-    setActiveSessionId("");
-    setSessionStatusState("");
-    setInviteToken("");
-    setMessage("Signed out of GameWave.");
-  }
-
   async function copyInvite() {
     if (!inviteToken) return;
     try {
@@ -530,19 +504,19 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
 
   if (!configured) return <section className="page">
     <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3></div></div>
-    <div className="backend-setup"><ShieldCheck size={30}/><h3>Connect the standalone GameWave backend</h3><p>Multiplayer is ready to connect, but this deployment has no GameWave Supabase URL or public anon key. Configure the dedicated GameWave project using the variables in .env.example, apply the migrations, then rebuild the app. Do not use TIKORA's service-role key or share private credentials in the browser.</p><code>VITE_GAMEWAVE_SUPABASE_URL</code><code>VITE_GAMEWAVE_SUPABASE_ANON_KEY</code></div>
+    <div className="backend-setup"><ShieldCheck size={30}/><h3>Waiting for TIKORA connection</h3><p>GameWave uses the authenticated TIKORA account and the shared TIKORA Supabase project. Open GameWave from inside TIKORA to connect securely.</p></div>
   </section>;
 
-  if (loading) return <div className="multiplayer-panel">Checking GameWave sign-in…</div>;
+  if (loading) return <div className="multiplayer-panel">Verifying your TIKORA session…</div>;
 
   if (!session) return <section className="page">
-    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Sign in to create rooms, invite players, and join public sessions.</p></div></div>
-    <form className="auth-panel" onSubmit={signIn}><div className="panel-icon"><Mail size={28}/></div><h3>Sign in to GameWave</h3><p>A secure one-time sign-in link will be sent to your email.</p><input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com"/><button className="primary-button" disabled={busy}><Mail size={15}/> Send sign-in link</button></form>
+    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Sign in to TIKORA to create rooms, invite players, and join public sessions.</p></div></div>
+    <div className="backend-setup"><ShieldCheck size={30}/><h3>TIKORA sign-in required</h3><p>GameWave does not have a separate sign-in. Return to TIKORA, sign in to your account, and open GameWave again.</p></div>
     {message && <div className="notice" role="status">{message}</div>}
   </section>;
 
   return <section className="page">
-    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Signed in as {session.user.email ?? "GameWave player"}</p></div><button className="secondary-button" onClick={signOut}><LogOut size={14}/> Sign out</button></div>
+    <div className="section-heading"><div><span className="eyebrow">PLAY TOGETHER</span><h3>Multiplayer hub</h3><p className="muted">Authenticated through your TIKORA account · {session.user.email ?? "TIKORA player"}</p></div><span className="secure-pill"><ShieldCheck size={14}/> TIKORA session</span></div>
     {message && <div className="notice" role="status">{message}<button onClick={() => setMessage("")}>Dismiss</button></div>}
     <div className="multiplayer-workspace">
       <form className="room-create-panel" onSubmit={create}>
