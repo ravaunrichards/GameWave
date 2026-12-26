@@ -57,7 +57,7 @@ const migratedGames: GameCatalogEntry[] = [
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const tikoraProfile = useTikoraProfileBridge(embedded);
-  const { session: standaloneSession, loading: standaloneAuthLoading } = useGameWaveAuth(!embedded);
+  const { session: standaloneSession, loading: standaloneAuthLoading, configured: standaloneAuthConfigured, signInWithPassword, signOut } = useGameWaveAuth(!embedded);
   const standaloneMetadata = standaloneSession?.user.user_metadata ?? {};
   const standaloneProfile = standaloneSession ? {
     userId: standaloneSession.user.id,
@@ -66,22 +66,10 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     avatarUrl: typeof standaloneMetadata.avatar_url === "string" ? standaloneMetadata.avatar_url : typeof standaloneMetadata.picture === "string" ? standaloneMetadata.picture : null,
     coverUrl: null,
   } : null;
-  // The live TIKORA iframe profile is authoritative while embedded. In the standalone
-  // app, a signed-in GameWave account wins over a cached TIKORA snapshot unless the
-  // user IDs match; matching IDs may safely reuse the fresher canonical display fields.
-  const activeProfile = embedded
-    ? tikoraProfile
-    : standaloneProfile
-      ? tikoraProfile?.userId === standaloneProfile.userId
-        ? {
-            ...standaloneProfile,
-            displayName: tikoraProfile.displayName || standaloneProfile.displayName,
-            username: tikoraProfile.username || standaloneProfile.username,
-            avatarUrl: tikoraProfile.avatarUrl || standaloneProfile.avatarUrl,
-            coverUrl: tikoraProfile.coverUrl,
-          }
-        : standaloneProfile
-      : tikoraProfile;
+  // Both standalone and embedded GameWave use the canonical TIKORA identity.
+  // Standalone obtains a session from the same TIKORA Supabase project; embedded
+  // mode uses the authenticated parent profile/session bridge.
+  const activeProfile = embedded ? tikoraProfile : standaloneProfile;
   const profileName = activeProfile?.displayName || (embedded ? "TIKORA player" : standaloneAuthLoading ? "Loading profile…" : "Guest player");
   const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
   const profileInitials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
@@ -110,6 +98,9 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [av, setAv] = useState<CaptureSession | null>(null);
   const [programStream, setProgramStream] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const previewRef = useRef<HTMLVideoElement>(null);
   const gamepads = useGamepads();
   const controller = useControllerProfile();
@@ -150,7 +141,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
       <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div>{activeProfile?.coverUrl && <div className="profile-cover"><img src={activeProfile.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }}/></div>}<div className="profile">
         <div className="avatar profile-avatar-frame"><span>{profileInitials}</span>{activeProfile?.avatarUrl && <img className="profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
-        <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : tikoraProfile ? "TIKORA profile · synced on this browser" : activeProfile ? "GameWave account" : standaloneAuthLoading ? "Loading account…" : "Not signed in"}</small></div>
+        <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : standaloneProfile ? "TIKORA account · connected" : standaloneAuthLoading ? "Loading account…" : "Sign in with TIKORA"}</small></div>
         <Settings2 size={17}/>
       </div></div>
     </aside>
@@ -158,6 +149,25 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       <header className="topbar"><div><span className="eyebrow">INDEPENDENT GAMING PLATFORM</span><h1>{nav.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><span className="secure-pill"><ShieldCheck size={15}/> Permission-first</span><button className="icon-button" onClick={() => setTab("settings")} aria-label="Settings"><Settings2 size={19}/></button></div></header>
       {notice && <div className="notice" role="alert">{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
       {tab === "overview" && <section className="page">
+        {!embedded && !standaloneSession && !standaloneAuthLoading && <div className="settings-panel gamewave-auth-panel">
+          <span className="eyebrow">TIKORA ACCOUNT</span>
+          <h3>Sign in with your TIKORA account</h3>
+          <p>Standalone GameWave uses the same TIKORA Supabase project and account. Your GameWave activity does not create a separate GameWave identity or database.</p>
+          {standaloneAuthConfigured ? <form onSubmit={async event => {
+            event.preventDefault();
+            setAuthBusy(true);
+            const error = await signInWithPassword(authEmail, authPassword);
+            setAuthBusy(false);
+            setNotice(error ?? "Signed in with your TIKORA account.");
+            if (!error) setAuthPassword("");
+          }}>
+            <label htmlFor="gamewave-tikora-email">Email address</label>
+            <input id="gamewave-tikora-email" type="email" autoComplete="username" required value={authEmail} onChange={event => setAuthEmail(event.target.value)} placeholder="Your TIKORA email" />
+            <label htmlFor="gamewave-tikora-password">Password</label>
+            <input id="gamewave-tikora-password" type="password" autoComplete="current-password" required value={authPassword} onChange={event => setAuthPassword(event.target.value)} placeholder="Your TIKORA password" />
+            <button className="primary-button" type="submit" disabled={authBusy}>{authBusy ? "Signing in…" : "Sign in to GameWave with TIKORA"}</button>
+          </form> : <p role="alert">The shared TIKORA Supabase URL and publishable key are not configured on this deployment. Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY with the existing TIKORA project values.</p>}
+        </div>}
         <div className="hero"><div className="hero-copy"><span className="hero-tag"><span className="pulse-dot"/> YOUR GAME. YOUR STAGE.</span><h2>Every session<br/><em>starts here.</em></h2><p>Launch a game, connect your controller, invite your crew, and prepare gameplay for broadcast — all from one independent workspace.</p><div className="hero-actions"><button className="primary-button" onClick={() => setTab("library")}><Play size={17} fill="currentColor"/> Explore games</button><button className="secondary-button" onClick={() => setTab("broadcast")}><Radio size={17}/> Open broadcast studio</button></div></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-console"><Gamepad2 size={112} strokeWidth={1.1}/><span className="console-glow"/></div><div className="floating-chip chip-top"><Wifi size={14}/> STAGE READY</div><div className="floating-chip chip-bottom"><Gamepad2 size={14}/> {gamepads.length} CONTROLLER{gamepads.length === 1 ? "" : "S"}</div></div></div>
         <div className="section-heading"><div><span className="eyebrow">YOUR SETUP</span><h3>Session readiness</h3></div><span className="muted">Browser and device capabilities</span></div>
         <div className="stats-grid"><StatusCard icon={<Gamepad2/>} title="Controllers" value={String(gamepads.length).padStart(2,"0")} detail={gamepads.length ? "Connected and detected" : "Connect a gamepad"} good={gamepads.length > 0}/><StatusCard icon={<MonitorUp/>} title="Screen capture" value={capabilities.screenCapture === "permission-required" ? "Ready" : "N/A"} detail="Permission requested when started" good={capabilities.screenCapture !== "unsupported"}/><StatusCard icon={<Video/>} title="Camera & mic" value={capabilities.camera === "permission-required" ? "Ready" : "N/A"} detail="Local preview only; not streaming" good={capabilities.camera !== "unsupported"}/><StatusCard icon={<ShieldCheck/>} title="Secure context" value={capabilities.secureContext ? "Secure" : "Required"} detail="HTTPS needed for media devices" good={capabilities.secureContext}/></div>
@@ -187,7 +197,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       {tab === "multiplayer" && <MultiplayerHub onSessionChange={handleMultiplayerSession} onBroadcastRoomChange={handleBroadcastRoomChange}/>}
       {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Local device capture controls. Starting capture does not publish a stream or transmit media.</p></div><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginAV}><span className="source-icon"><Video/></span><span><b>Camera & microphone</b><small>{av ? "Local devices active" : "Request device permission"}</small></span>{av ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Capture stays local in this foundation. No broadcast starts until a streaming provider and server-side authorization are configured.</span></div>{av && <button className="secondary-button full-width" onClick={() => { av.stop(); setAv(null); }}><Square size={15}/> Stop camera & mic</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream}/><BroadcastProgramStage screen={screen?.stream ?? null} av={av?.stream ?? null} onProgramStream={setProgramStream}/><BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={av?.stream ?? null}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => setLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
       {tab === "layouts" && <LayoutStudio/>}
-      {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/><div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
+      {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
       <footer className="footer"><span>GAMEWAVE <span className="muted">· Standalone foundation</span></span><span>Capabilities are permission-gated and platform-dependent.</span></footer>
     </main>
   </div>;
