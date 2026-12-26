@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { setTikoraAuthBridge } from "../lib/supabase";
 
 export type TikoraGameWaveProfile = {
   userId: string;
@@ -132,7 +133,20 @@ export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile 
     }
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent || !TRUSTED_TIKORA_ORIGINS.has(event.origin)) return;
-      const message = parseSyncMessage(event.data);
+      const raw = event.data as Record<string, unknown> | null;
+      if (!raw || raw.type !== "TIKORA_PROFILE_SYNC_V1" || raw.version !== 1) return;
+      const auth = raw.auth && typeof raw.auth === "object" ? raw.auth as Record<string, unknown> : null;
+      if (auth) {
+        const supabaseUrl = safeText(auth.supabaseUrl, 300);
+        const publishableKey = safeText(auth.publishableKey, 300);
+        const accessToken = safeText(auth.accessToken, 5000) || null;
+        const candidate = raw.profile && typeof raw.profile === "object" ? raw.profile as Record<string, unknown> : null;
+        const userId = candidate ? safeText(candidate.userId, 128) || null : null;
+        if (supabaseUrl.startsWith("https://") && publishableKey) {
+          setTikoraAuthBridge({ supabaseUrl, publishableKey, accessToken, userId });
+        }
+      }
+      const message = parseSyncMessage(raw);
       if (!message) return;
       setProfile(message.profile);
       void cacheProfile(message.profile);
