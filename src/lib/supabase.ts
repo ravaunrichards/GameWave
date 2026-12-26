@@ -49,7 +49,7 @@ export function getTikoraAuthBridge(): TikoraAuthBridge | null {
 
 export function subscribeTikoraAuthBridge(listener: () => void): () => void {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => { listeners.delete(listener); };
 }
 
 export function getGameWaveSupabase(): SupabaseClient | null {
