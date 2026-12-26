@@ -17,6 +17,7 @@ try {
   assert.equal(await page.locator("#quality").inputValue(), "high");
   assert.equal(await page.locator("#stop").isDisabled(), true, "Stop must remain disabled before a benchmark starts");
   assert.match(await page.locator("#status").innerText(), /Choose an engine to begin/);
+  assert.equal(await page.locator("#memoryEstimate").innerText(), "200.0 MiB", "PBR canvas memory estimate must be visible");
   assert.deepEqual(pageErrors, [], "Benchmark page must not produce JavaScript module or runtime errors");
 
   await page.setViewportSize({ width: 390, height: 844 });

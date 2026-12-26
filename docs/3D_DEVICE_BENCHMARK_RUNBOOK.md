@@ -27,7 +27,7 @@ The harness generates one original, self-contained glTF 2.0 binary fixture in co
 
 Each engine performs 20 sequential GLB parse/load and unload/dispose cycles and reports average cycle time. Three.js uses `GLTFLoader`; Babylon.js uses its glTF loader and asset containers. The matched procedural workload uses Three.js `InstancedMesh` and Babylon.js thin instances with fixed camera framing. The frame sample is 20 seconds.
 
-The cycle timing is not a GPU-memory profiler and does not independently prove GPU upload cost, memory stability or absence of leaks. The current fixture and scene still lack the target 50k-triangle vehicle, 20k-triangle production character rig, PBR texture sets, environment map and shadow-quality sweep. The harness does not replace the physical-device thermal test.
+The cycle timing is not a GPU-memory profiler and does not independently prove GPU upload cost, memory stability or absence of leaks. The page also displays a deterministic RGBA8 canvas-backing estimate for the current synthetic PBR maps: 192 MiB for twelve 2048² material maps plus 8 MiB for the 2048×1024 environment map (200 MiB total). This is a planning estimate, not measured GPU allocation; it excludes mipmaps, depth/shadow buffers, geometry, driver overhead and duplicate CPU/GPU copies. WebGL context loss is detected and reported; the harness asks the operator to stop and reload/recreate the candidate rather than claiming automatic renderer recovery. The current fixture and scene still lack the target 50k-triangle vehicle, 20k-triangle production character rig, PBR texture sets, environment map and shadow-quality sweep. The harness does not replace the physical-device thermal test.
 
 ## Results sheet
 
@@ -55,7 +55,7 @@ Reject a candidate if it causes unrecoverable WebGL context loss, unbounded GPU/
 ## Remaining benchmark work before engine approval
 
 - Build the production-representative common GLB scene with a 50k-triangle vehicle-like mesh, a 20k-triangle animated character rig, verified PBR materials, environment lighting, instanced props and controlled shadows.
-- Add measurable GPU upload and memory observations where supported, plus context-loss recovery and resource-growth checks over repeated cycles.
+- Capture browser/GPU memory observations where the platform exposes them, and profile upload and resource growth over repeated cycles. The current UI reports only an RGBA8 canvas footprint estimate and detects context loss; it does not yet measure GPU allocations or automatically recover a renderer.
 - Measure production bundle contribution.
 - Run the physical-device matrix and publish raw results with device/browser metadata, including 15-minute thermal observations.
 - Keep the current custom WebGL Nightshift renderer as fallback until the decision gate is met.
