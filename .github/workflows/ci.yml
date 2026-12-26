@@ -48,6 +48,8 @@ jobs:
         run: node scripts/check-nightshift-browser.mjs
       - name: Launch-test every existing GameWave game in Chromium
         run: node scripts/check-game-library-browser.mjs
+      - name: Smoke-test the 3D engine benchmark page
+        run: node scripts/check-3d-benchmark-browser.mjs
       - name: Stop production preview server
         if: always()
         run: |
