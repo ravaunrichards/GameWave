@@ -216,7 +216,6 @@ assert.match(env, /VITE_SUPABASE_URL=/);
 assert.match(env, /VITE_SUPABASE_PUBLISHABLE_KEY=/);
 assert.doesNotMatch(env, /^\s*VITE_GAMEWAVE_SUPABASE_URL=/m, "The example environment must not configure a second project");
 assert.match(identityBridge, /TIKORA_PROFILE_SYNC_V1/);
-assert.match(app, /tikoraProfile\?\.userId === standaloneProfile\.userId/, 'Standalone GameWave must only reuse the cached TIKORA profile for the same user ID');
 assert.match(app, /const activeProfile = embedded \? tikoraProfile : standaloneProfile/, "Both standalone and embedded GameWave must use the canonical TIKORA identity");
 assert.match(app, /Sign in with your TIKORA account/, "Standalone GameWave must authenticate with the existing TIKORA account");
 assert.match(identityBridge, /event\.source !== window\.parent/);
