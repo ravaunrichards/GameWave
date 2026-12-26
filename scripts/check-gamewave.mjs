@@ -201,7 +201,7 @@ assert.match(scopedPresence, /where room_id = v_room_id/);
 assert.match(scopedPresence, /v_room_id is null/);
 assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_active_room/);
 assert.match(multiplayerUi, /channel\.track/);
-assert.match(auth, /getUser\(bridge\.accessToken\)/);
+assert.match(auth, /auth\/v1\/user/);
 assert.match(auth, /subscribeTikoraAuthBridge/);
 assert.match(identityBridge, /TIKORA_PROFILE_SYNC_V1/);
 assert.match(app, /tikoraProfile\?\.userId === standaloneProfile\.userId/, 'Standalone GameWave must only reuse the cached TIKORA profile for the same user ID');
