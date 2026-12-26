@@ -23,7 +23,7 @@ For each device and each quality preset (Low, Balanced, High):
 
 ## What the current harness measures
 
-The harness generates one original, self-contained glTF 2.0 binary fixture in code and passes the same bytes to both engines. It contains a vehicle proxy and a two-joint skinned character proxy with a transform animation. It is a small benchmark fixture, not production game art or a representative production character rig.
+The harness generates one original, self-contained glTF 2.0 binary fixture in code and passes the same bytes to both engines. It contains 50,240 vehicle-like triangles and 20,000 character-like triangles with normals, UVs, two PBR material definitions, a two-joint skin and transform animation. It is a high-density geometry/load stress fixture, not finished game art or a production-quality rig.
 
 Each engine performs 20 sequential GLB parse/load and unload/dispose cycles and reports average cycle time. Three.js uses `GLTFLoader`; Babylon.js uses its glTF loader and asset containers. The matched procedural workload uses Three.js `InstancedMesh` and Babylon.js thin instances with fixed camera framing. The frame sample is 20 seconds.
 
