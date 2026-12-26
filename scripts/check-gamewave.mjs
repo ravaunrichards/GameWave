@@ -390,7 +390,7 @@ assert.match(supabaseAdapter, /persistSession: false/);
 assert.match(supabaseAdapter, /getTikoraAuthBridge/);
 assert.match(supabaseAdapter, /subscribeTikoraAuthBridge/);
 assert.doesNotMatch(supabaseAdapter, /VITE_GAMEWAVE_SUPABASE/);
-assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getGameWaveSupabase/);
+assert.match(readFileSync("src/lib/game-state.ts", "utf8"), /getTikoraAuthBridge/);
 
 assert.match(controller, /leftButtonIndex/);
 assert.match(controller, /rightButtonIndex/);
