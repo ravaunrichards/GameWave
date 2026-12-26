@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 import {
-  gameWaveSupabase,
   getTikoraAuthBridge,
   subscribeTikoraAuthBridge,
 } from "../lib/supabase";
@@ -16,9 +15,8 @@ export function useGameWaveAuth(enabled = true) {
 
   useEffect(() => {
     const bridge = getTikoraAuthBridge();
-    const client = gameWaveSupabase;
-    setConfigured(Boolean(client));
-    if (!enabled || !client || !bridge?.accessToken || !bridge.userId) {
+    setConfigured(Boolean(bridge?.supabaseUrl && bridge.publishableKey));
+    if (!enabled || !bridge?.accessToken || !bridge.userId || !bridge.supabaseUrl || !bridge.publishableKey) {
       setSession(null);
       setLoading(false);
       return;
@@ -26,9 +24,18 @@ export function useGameWaveAuth(enabled = true) {
 
     let active = true;
     setLoading(true);
-    void client.auth.getUser(bridge.accessToken).then(({ data, error }) => {
+    void fetch(bridge.supabaseUrl + "/auth/v1/user", {
+      headers: {
+        apikey: bridge.publishableKey,
+        Authorization: "Bearer " + bridge.accessToken,
+      },
+      cache: "no-store",
+    }).then(async response => {
+      if (!response.ok) throw new Error("TIKORA session could not be verified.");
+      return await response.json() as User;
+    }).then(user => {
       if (!active) return;
-      if (!error && data.user?.id === bridge.userId) {
+      if (user.id === bridge.userId) {
         const now = Math.floor(Date.now() / 1000);
         setSession({
           access_token: bridge.accessToken!,
@@ -36,7 +43,7 @@ export function useGameWaveAuth(enabled = true) {
           expires_in: 3600,
           expires_at: now + 3600,
           refresh_token: "",
-          user: data.user,
+          user,
         } as Session);
       } else {
         setSession(null);
