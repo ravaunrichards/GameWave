@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18"><title>GameWave Device Compatibility Lab</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#080d18;color:#e9f0ff}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#20345b 0,transparent 55%),#080d18;min-height:100vh}
+main{max-width:1120px;margin:auto;padding:26px 18px 56px}.eyebrow{color:#82aaff;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+h1{font-size:clamp(2rem,5vw,3.4rem);margin:.4rem 0}.sub{color:#9eacc7;max-width:820px;line-height:1.65}
+.panel,.device{border:1px solid #263753;background:#0d1628;border-radius:15px;padding:17px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+label{display:block;color:#aab9d2;font-size:.85rem;margin-bottom:6px}input,button{font:inherit;border:1px solid #334665;background:#14213a;color:#f3f6ff;border-radius:9px;padding:11px 12px}input{width:100%}
+button{cursor:pointer}button.primary{background:#2857a6;border-color:#477bd0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+h2{font-size:1.15rem;margin:0 0 12px}.devices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.device p{color:#aab9d2;line-height:1.5;margin:.45rem 0 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{text-align:left;padding:10px;border-bottom:1px solid #263753;vertical-align:top}th{color:#aab9d2;font-weight:600}.state{font-weight:700}.ok{color:#69d7a0}.warn{color:#f3c66d}.no{color:#f08c8c}
+.status{color:#aab9d2;min-height:1.4em}.note{padding:15px;border-left:3px solid #477bd0;background:#101c31;color:#b8c6dd;line-height:1.6;margin:16px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.devices{grid-template-columns:1fr}}@media(max-width:440px){main{padding:20px 12px}.grid{grid-template-columns:1fr}td,th{padding:8px 5px;font-size:.82rem}}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">GameWave · Device engineering</div><h1>Device Compatibility Lab</h1>
+<p class="sub">A privacy-first, on-device capability check for phones, tablets, computers and handheld gaming devices. It detects browser capabilities—not a guaranteed model identity or certification. Results stay on this device until you choose to copy or download them.</p>
+<section class="panel">
+<div class="grid">
+<div><label for="model">Exact device model (confirm or enter)</label><input id="model" placeholder="e.g. Galaxy A15 5G / iPhone 15 Pro"></div>
+<div><label for="os">OS / version (optional)</label><input id="os" placeholder="e.g. Android 15 / iOS 18"></div>
+<div><label for="browser">Browser / version (optional)</label><input id="browser" placeholder="e.g. Chrome 131 / Safari"></div>
+</div>
+<div class="actions"><button class="primary" id="refresh">Run capability check</button><button id="copy">Copy report</button><button id="download">Download JSON</button></div>
+<p class="status" id="status" role="status" aria-live="polite">Checking this browser…</p>
+<div id="summary"></div>
+</section>
+<h2 style="margin:24px 0 12px">Supported device families</h2>
+<div class="devices">
+<article class="device"><h2>Apple iPhone</h2><p>iPhone generations supported by current iOS/Safari WebGL capabilities. Test each supported OS/browser combination; older devices may need Low quality.</p></article>
+<article class="device"><h2>Android phones</h2><p>Samsung Galaxy S/A/Z, Google Pixel, OnePlus, Xiaomi/Redmi, Motorola, Oppo, Vivo, Sony and other Android models. GPU and memory vary by model.</p></article>
+<article class="device"><h2>Tablets</h2><p>iPad, iPad Air/mini/Pro, Galaxy Tab, Lenovo, Xiaomi and other Android tablets.</p></article>
+<article class="device"><h2>Windows PCs</h2><p>Desktop and laptop systems using Intel, AMD or NVIDIA graphics, including touchscreen devices and gaming laptops.</p></article>
+<article class="device"><h2>Apple Mac</h2><p>MacBook Air/Pro, iMac, Mac mini, Mac Studio and Mac Pro with supported macOS/browser versions.</p></article>
+<article class="device"><h2>Handheld gaming PCs</h2><p>Steam Deck, ASUS ROG Ally, Lenovo Legion Go and compatible Windows/Linux handhelds.</p></article>
+<article class="device"><h2>Chromebooks</h2><p>ChromeOS devices with supported Chrome/WebGL capabilities; performance varies widely by chipset.</p></article>
+<article class="device"><h2>Linux computers</h2><p>Ubuntu and other desktop Linux distributions using compatible Chromium, Firefox or other supported browsers and graphics drivers.</p></article>
+</div>
+<div class="note"><strong>Important:</strong> “Detected” means the current browser exposes that capability. It does not certify every feature, GPU driver, device model or performance level. The model field is user-confirmed because browsers often hide exact hardware identity. Screen capture, camera, microphone, gamepad, WebGPU and WebGL support can depend on browser, OS permissions, secure context and hardware. No telemetry is sent.</div>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);let latest=null;
+const yes=v=>v?"Available":"Not exposed";
+function detect(){
+ const ua=navigator.userAgent||"",platform=navigator.userAgentData?.platform||navigator.platform||"Unknown platform";
+ let gl2=false,gl1=false,renderer="Not exposed";try{const c=document.createElement("canvas"),g=c.getContext("webgl2")||c.getContext("webgl");gl2=!!c.getContext("webgl2");gl1=!!g;if(g){const ext=g.getExtension("WEBGL_debug_renderer_info");if(ext)renderer=g.getParameter(ext.UNMASKED_RENDERER_WEBGL)||renderer;g.getExtension("WEBGL_lose_context")?.loseContext()}}catch{}
+ const secure=window.isSecureContext===true;
+ const checks=[
+ ["WebGL 2",yes(gl2),gl2?"Higher-level 3D rendering path available.":"Use WebGL 1 fallback if available."],
+ ["WebGL 1",yes(gl1),gl1?"Baseline browser 3D rendering available.":"3D games cannot use the current WebGL renderer."],
+ ["WebGPU",yes(!!navigator.gpu),navigator.gpu?"Optional modern graphics API exposed; adapter/device still needs runtime testing.":"Use WebGL path."],
+ ["WebRTC",yes(!!window.RTCPeerConnection),"Required for realtime media and multiplayer transport."],
+ ["Camera / microphone API",yes(!!navigator.mediaDevices?.getUserMedia),secure?"Permission and hardware test still required.":"Usually requires HTTPS or localhost."],
+ ["Screen capture API",yes(!!navigator.mediaDevices?.getDisplayMedia),secure?"Browser/OS may restrict capture source or mobile support.":"Usually requires HTTPS and a supported desktop browser."],
+ ["Gamepad API",yes(!!navigator.getGamepads),"Connect a controller and verify buttons, axes, mapping and vibration separately."],
+ ["Web Audio",yes(!!(window.AudioContext||window.webkitAudioContext)),"Audio mixing and latency still require device testing."],
+ ["Fullscreen",yes(!!document.documentElement.requestFullscreen),"May be restricted on iOS or embedded browser surfaces."],
+ ["Pointer lock",yes(!!document.pointerLockElement||"onpointerlockchange" in document),"Mostly desktop-oriented; not required on touch devices."],
+ ["Device orientation",yes("DeviceOrientationEvent" in window),"Permission may be required on mobile."],
+ ["Touch input",yes(navigator.maxTouchPoints>0),"Touch count: "+(navigator.maxTouchPoints||0)],
+ ["Battery status API",yes(!!navigator.getBattery),"Not exposed by many browsers; battery impact must be observed manually."],
+ ["Network information",yes(!!navigator.connection),"Network quality can change during a session."]
+ ];
+ let gpuMemory=navigator.deviceMemory||null,cpu=navigator.hardwareConcurrency||null;
+ const report={generatedAt:new Date().toISOString(),privacy:"Generated locally; not transmitted by this page.",device:{userEnteredModel:$("model").value.trim()||"Not provided",userEnteredOS:$("os").value.trim()||"Not provided",userEnteredBrowser:$("browser").value.trim()||"Not provided",platform,userAgent:ua,screen:{width:screen.width,height:screen.height,availableWidth:screen.availWidth,availableHeight:screen.availHeight,pixelRatio:devicePixelRatio||1,orientation:screen.orientation?.type||"unknown"},viewport:{width:innerWidth,height:innerHeight},touchPoints:navigator.maxTouchPoints||0,hardwareConcurrency:cpu,deviceMemoryGiB:gpuMemory,webglRenderer:renderer},secureContext:secure,checks:checks.map(([name,result,note])=>({name,result,note})),limitations:["Browser user-agent and hardware details may be reduced or spoofed.","API availability does not prove real device functionality or sustained performance.","GPU memory and thermal data are not generally exposed to web pages.","Exact model must be confirmed by the tester."]};
+ latest=report;
+ $("summary").innerHTML="<h2>Detected environment</h2><table><tbody>"+[
+ ["Platform",platform],["Browser user agent",ua||"Not exposed"],["WebGL renderer",renderer],["Logical CPU threads",cpu??"Not exposed"],["Approx. device memory",gpuMemory?gpuMemory+" GiB":"Not exposed"],["Screen / pixel ratio",screen.width+" × "+screen.height+" / "+(devicePixelRatio||1)+"×"],["Secure context",secure?"Yes":"No"]
+ ].map(([k,v])=>"<tr><th>"+String(k).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</th><td>"+String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</td></tr>").join("")+"</tbody></table><h2 style='margin-top:18px'>Browser capabilities</h2><table><thead><tr><th>Capability</th><th>Detection</th><th>Meaning / next test</th></tr></thead><tbody>"+checks.map(([name,result,note])=>"<tr><td>"+name+"</td><td class='state "+(result==="Available"?"ok":"warn")+"'>"+result+"</td><td>"+note+"</td></tr>").join("")+"</tbody></table>";
+ $("status").textContent="Capability check complete. Add the exact model and OS version before saving a test record.";
+}
+$("refresh").addEventListener("click",detect);
+$("copy").addEventListener("click",async()=>{if(!latest)detect();try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$("status").textContent="Report copied. Share it with the GameWave engineering team."; }catch{$("status").textContent="Clipboard unavailable. Use Download JSON instead."}});
+$("download").addEventListener("click",()=>{if(!latest)detect();latest.device.userEnteredModel=$("model").value.trim()||"Not provided";latest.device.userEnteredOS=$("os").value.trim()||"Not provided";latest.device.userEnteredBrowser=$("browser").value.trim()||"Not provided";const blob=new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="gamewave-device-compatibility.json";a.click();URL.revokeObjectURL(url);$("status").textContent="JSON report prepared locally."});
+detect();
+</script></body></html>
