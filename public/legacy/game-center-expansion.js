@@ -223,6 +223,10 @@
       panel.innerHTML = head + '<div class="gcx-stage" id="gcxStage" style="background:transparent;display:block;"><div id="gcxDom"></div></div>' + ctrls + '</div>';
     }
     var cv = document.getElementById('gcxCanvas');
+    if (cv) {
+      cv.tabIndex = 0;
+      cv.setAttribute('aria-label', catName(key) + ' gameplay area');
+    }
     ACTIVE = {
       key: key, kind: mod.kind || 'raf', mod: mod, raf: 0, running: true, paused: false, over: false,
       score: 0, last: 0, keys: {}, btn: {}, cv: cv, ctx: cv ? cv.getContext('2d') : null,
@@ -232,6 +236,7 @@
     showFab(true);
     if (isRaf) {
       ACTIVE.inst = mod.make(ACTIVE);
+      try { if (ACTIVE.cv) ACTIVE.cv.focus({ preventScroll: true }); } catch (e) {}
       bindPointer();
       ACTIVE.raf = requestAnimationFrame(frame);
     } else {
@@ -300,17 +305,19 @@
   // ---- keyboard ----
   function bindKeys() {
     if (global.__gcxKeys) return; global.__gcxKeys = true;
-    document.addEventListener('keydown', function (e) {
+    // Capture at the window boundary so gameplay input still works when a
+    // control, overlay, or other descendant currently owns DOM focus.
+    global.addEventListener('keydown', function (e) {
       if (!ACTIVE || !ACTIVE.running) return;
       ACTIVE.keys[e.key] = true; ACTIVE.keys[e.code] = true;
       if (ACTIVE.inst && ACTIVE.inst.onKey) ACTIVE.inst.onKey(e.key, true);
       if (e.key === 'p' || e.key === 'P') { if (ACTIVE.kind === 'raf') { GCXPause(); } }
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) >= 0) e.preventDefault();
-    });
-    document.addEventListener('keyup', function (e) {
+    }, true);
+    global.addEventListener('keyup', function (e) {
       if (!ACTIVE) return; ACTIVE.keys[e.key] = false; ACTIVE.keys[e.code] = false;
       if (ACTIVE.inst && ACTIVE.inst.onKey) ACTIVE.inst.onKey(e.key, false);
-    });
+    }, true);
   }
   // ---- pointer on canvas (tap / drag) + optional on-screen pad ----
   function bindPointer() {
