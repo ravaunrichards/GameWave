@@ -680,6 +680,8 @@ assert.ok(fixtureJson.nodes.some(node => node.name === "OriginalVehicleProxy"));
 assert.ok(fixtureJson.nodes.some(node => node.name === "AnimatedCharacterProxy"));
 assert.ok(fixtureJson.animations.some(animation => animation.name === "CharacterProxyTurn"));
 assert.equal(fixtureView.getUint32(20 + fixtureJsonLength + 4, true), 0x004e4942, "GLB must include its binary chunk");
+assert.equal(fixtureView.getUint32(20 + fixtureJsonLength, true), fixtureBytes.byteLength - (28 + fixtureJsonLength), "GLB binary chunk length must match the remaining bytes");
+assert.ok(!fixtureJson.buffers[0].uri, "Fixture must be self-contained with no external asset URLs");
 assert.ok(glbFixture.includes("OriginalVehicleProxy") && glbFixture.includes("AnimatedCharacterProxy"), "GLB fixture must contain vehicle and animated character proxies");
 assert.ok(glbFixture.includes("animations:") && glbFixture.includes("CharacterProxyTurn"), "GLB fixture must include a transform animation");
 assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
@@ -688,6 +690,8 @@ assert.ok(engineLab.includes("Run Three.js") && engineLab.includes("Run Babylon.
 assert.ok(engineLab.includes("20-second sample complete"));
 assert.ok(engineLab.includes("dispose()"), "Benchmark must explicitly release engine resources");
 assert.ok(engineLab.includes("GLTFLoader") && engineLab.includes("LoadAssetContainerAsync"), "Both engines must load the shared GLB fixture");
+assert.ok(engineLab.includes("type=\"importmap\"") && engineLab.includes("\"three\":\"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js\""), "GLTFLoader must resolve the same pinned Three.js module instance");
+assert.ok(engineLab.includes("@babylonjs/loaders@7.54.3/glTF/index.js/+esm"), "Babylon glTF loader must use the pinned ESM package");
 assert.ok(engineLab.includes("for(let i=0;i<20;i++)"), "Both engines must perform 20 GLB load/unload cycles");
 assert.ok(engineLab.includes("glbCycles"), "Benchmark must report average GLB cycle time");
 assert.ok(engineLab.includes("thinInstanceSetBuffer"), "Babylon benchmark must use thin instances for a fair comparison");
