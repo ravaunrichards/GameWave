@@ -71,48 +71,65 @@ try {
       const chessRoot = page.locator("#gcxDom");
       await chessRoot.waitFor({ state: "visible", timeout: 15000 });
       const status = chessRoot.locator("#chMsg");
-      const cell = (square) => chessRoot.locator('[data-i="' + square + '"]');
+      const board = chessRoot.locator("#chBoard");
+      const cell = (square) => board.locator('[data-i="' + square + '"]');
       await status.waitFor({ state: "visible", timeout: 15000 });
-      await page.locator("#chMode").click();
-      assert.match(await page.locator("#chMode").textContent(), /2 Players/);
 
-      await cell(52).click();
-      await cell(36).click();
-      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.getAttribute("data-turn") === "b");
+      // Each move waits for the source square to become visibly selected and
+      // then for the board's authoritative turn marker to change. This avoids
+      // racing the DOM re-render between the two real user clicks.
+      const selectSquare = async (square) => {
+        await cell(square).click();
+        await page.waitForFunction((index) => {
+          const selected = document.querySelector('#gcxDom #chBoard [data-i="' + index + '"]');
+          return selected?.style.backgroundColor === "rgb(246, 224, 94)";
+        }, square, { timeout: 5000 });
+      };
+      const move = async (from, to, expectedTurn) => {
+        await selectSquare(from);
+        await cell(to).click();
+        await page.waitForFunction((turn) => {
+          return document.querySelector("#gcxDom #chBoard")?.getAttribute("data-turn") === turn;
+        }, expectedTurn, { timeout: 8000 });
+      };
+
+      await chessRoot.locator("#chMode").click();
+      assert.match(await chessRoot.locator("#chMode").textContent(), /2 Players/);
+
+      await move(52, 36, "b");
       assert.equal(await cell(36).textContent(), "♙", "e2-e4 must move the white pawn to e4");
       assert.equal(await status.getAttribute("data-halfmove"), "0", "a pawn move must reset the halfmove clock");
       assert.equal(await status.getAttribute("data-position-count"), "1", "the opening position must not be counted as a duplicate");
 
-      await cell(12).click();
-      await cell(28).click();
-      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.getAttribute("data-turn") === "w");
+      await move(12, 28, "w");
       const moveCountBeforeIllegal = await status.getAttribute("data-move-count");
-      await cell(63).click();
+      await selectSquare(63);
       await cell(47).click();
       assert.equal(await status.getAttribute("data-move-count"), moveCountBeforeIllegal, "blocked rook move must not be committed");
       assert.equal(await cell(63).textContent(), "♖", "rook must remain on its original square");
 
-      await page.locator("#chUndo").click();
+      await chessRoot.locator("#chUndo").click();
       assert.equal(await status.getAttribute("data-move-count"), "1", "two-player Undo should revert the last local move");
       assert.equal(await status.getAttribute("data-turn"), "b");
-      await page.locator("#chNew").click();
+      await chessRoot.locator("#chNew").click();
       assert.equal(await status.getAttribute("data-move-count"), "0");
       assert.equal(await status.getAttribute("data-position-count"), "1");
       assert.equal(await status.getAttribute("data-halfmove"), "0");
 
       const repetitionMoves = [[62,45],[6,21],[45,62],[21,6],[62,45],[6,21],[45,62],[21,6]];
-      for (const [from,to] of repetitionMoves) {
-        await cell(from).click();
-        await cell(to).click();
+      let nextTurn = "b";
+      for (const [from, to] of repetitionMoves) {
+        await move(from, to, nextTurn);
+        nextTurn = nextTurn === "b" ? "w" : "b";
       }
-      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.textContent?.toLowerCase().includes("threefold repetition"));
+      await page.waitForFunction(() => document.querySelector("#gcxDom #chMsg")?.textContent?.toLowerCase().includes("threefold repetition"), null, { timeout: 8000 });
       assert.equal(await status.getAttribute("data-position-count"), "3", "returning to the initial position three times must trigger threefold repetition");
 
-      await page.locator("#chNew").click();
-      await page.locator("#chMode").click();
-      await cell(52).click();
+      await chessRoot.locator("#chNew").click();
+      await chessRoot.locator("#chMode").click();
+      await selectSquare(52);
       await cell(36).click();
-      await page.locator("#chNew").click();
+      await chessRoot.locator("#chNew").click();
       await page.waitForTimeout(280);
       assert.equal(await status.getAttribute("data-turn"), "w", "stale AI response must not change side-to-move after New Game");
       assert.equal(await status.getAttribute("data-move-count"), "0", "stale AI response must not add moves to a new board");
