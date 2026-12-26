@@ -152,10 +152,20 @@ try {
     } else if (id === "skybound") {
       const field = page.locator("#gcxCanvas");
       await field.waitFor({ state: "visible" });
+      await page.bringToFront();
+      await page.waitForFunction(() => document.querySelector("#gcxCanvas")?.hasAttribute("data-player-x"), null, { timeout: 5000 });
       const beforeRun = Number(await field.getAttribute("data-player-x"));
+      await field.evaluate((canvas) => canvas.focus({ preventScroll: true }));
+      assert.equal(await field.evaluate((canvas) => document.activeElement === canvas), true, "Skybound gameplay canvas must receive keyboard focus");
       await page.keyboard.down("ArrowRight");
-      await page.waitForTimeout(350);
-      await page.keyboard.up("ArrowRight");
+      try {
+        await page.waitForFunction((baseline) => {
+          const canvas = document.querySelector("#gcxCanvas");
+          return Number(canvas?.getAttribute("data-player-x")) > baseline + 20;
+        }, beforeRun, { timeout: 5000 });
+      } finally {
+        await page.keyboard.up("ArrowRight");
+      }
       const afterRun = Number(await field.getAttribute("data-player-x"));
       assert.ok(afterRun > beforeRun + 20, "Skybound Adventure right input must move the player");
 
