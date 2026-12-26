@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
+import { createBenchmarkGlb } from "../public/benchmarks/glb-fixture.js";
 import assert from "node:assert/strict";
 import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
 import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
@@ -667,6 +668,18 @@ assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels mus
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
 const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
 assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("version: \"2.0\""), "Original glTF 2.0 fixture generator must be present");
+const fixtureBytes = createBenchmarkGlb();
+const fixtureView = new DataView(fixtureBytes);
+assert.equal(fixtureView.getUint32(0, true), 0x46546c67, "Fixture must have the GLB magic header");
+assert.equal(fixtureView.getUint32(4, true), 2, "Fixture must use GLB version 2");
+assert.equal(fixtureView.getUint32(8, true), fixtureBytes.byteLength, "GLB header length must match the byte buffer");
+const fixtureJsonLength = fixtureView.getUint32(12, true);
+assert.equal(fixtureView.getUint32(16, true), 0x4e4f534a, "GLB must begin with a JSON chunk");
+const fixtureJson = JSON.parse(new TextDecoder().decode(new Uint8Array(fixtureBytes, 20, fixtureJsonLength)).trim());
+assert.ok(fixtureJson.nodes.some(node => node.name === "OriginalVehicleProxy"));
+assert.ok(fixtureJson.nodes.some(node => node.name === "AnimatedCharacterProxy"));
+assert.ok(fixtureJson.animations.some(animation => animation.name === "CharacterProxyTurn"));
+assert.equal(fixtureView.getUint32(20 + fixtureJsonLength + 4, true), 0x004e4942, "GLB must include its binary chunk");
 assert.ok(glbFixture.includes("OriginalVehicleProxy") && glbFixture.includes("AnimatedCharacterProxy"), "GLB fixture must contain vehicle and animated character proxies");
 assert.ok(glbFixture.includes("animations:") && glbFixture.includes("CharacterProxyTurn"), "GLB fixture must include a transform animation");
 assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
