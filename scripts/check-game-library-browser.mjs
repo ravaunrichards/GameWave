@@ -94,7 +94,7 @@ try {
 
       await chessRoot.locator("#chMode").click();
       assert.match(await chessRoot.locator("#chMode").textContent(), /2 Players/);
-      await page.locator('#gcxDom #chBoard [data-i="52"]').waitFor({ state: "visible", timeout: 5000 });
+      await cell(52).waitFor({ state: "visible", timeout: 5000 });
 
       await move(52, 36, "b");
       assert.equal(await cell(36).textContent(), "♙", "e2-e4 must move the white pawn to e4");
