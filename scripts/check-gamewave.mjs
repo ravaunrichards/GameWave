@@ -10,6 +10,7 @@ const required = [
   "docs/GAME_LIBRARY_AUDIT.md",
   "docs/3D_ASSET_AND_ENGINE_POLICY.md",
   "docs/3D_ENGINE_BENCHMARK_PLAN.md",
+  "docs/3D_DEVICE_BENCHMARK_RUNBOOK.md",
   "public/assets/3d/README.md",
   "public/assets/3d/asset-manifest.json",
   "scripts/check-3d-asset-manifest.mjs",
