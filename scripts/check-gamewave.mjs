@@ -670,5 +670,10 @@ assert.ok(engineLab.includes("@babylonjs/core@7.54.3"), "Babylon.js benchmark ve
 assert.ok(engineLab.includes("Run Three.js") && engineLab.includes("Run Babylon.js"));
 assert.ok(engineLab.includes("20-second sample complete"));
 assert.ok(engineLab.includes("dispose()"), "Benchmark must explicitly release engine resources");
+assert.ok(engineLab.includes("thinInstanceSetBuffer"), "Babylon benchmark must use thin instances for a fair comparison");
+assert.ok(engineLab.includes("new B.FreeCamera"), "Both engines must use fixed benchmark camera framing");
+assert.ok(engineLab.includes("InstancedMesh"), "Three.js benchmark must use instanced rendering");
+assert.ok(engineLab.includes("ResizeObserver"), "Benchmark must handle viewport resizing and release observers");
+assert.ok(readFileSync("docs/3D_DEVICE_BENCHMARK_RUNBOOK.md", "utf8").includes("at least three times"), "Device benchmark runbook must require repeated measurements");
 
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
