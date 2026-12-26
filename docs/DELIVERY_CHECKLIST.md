@@ -1,6 +1,6 @@
 # TIKORA GameWave — delivery and phase tracker
 
-**Do not restart this project.** Continue from the existing standalone implementation, standalone Supabase project, TIKORA integration PR and Android workstream. This document distinguishes implemented code from independently verified behavior. A green build is not proof of multi-client gameplay, physical-device capture or production readiness.
+**Do not restart this project.** Continue from the existing GameWave source repository and TIKORA integration workstream. TIKORA is the single Supabase project for integrated GameWave; there must be no separate GameWave Supabase project, Auth tenant or LiveKit project. This document distinguishes implemented code from independently verified behavior. A green build is not proof of multi-client gameplay, physical-device capture or production readiness.
 
 ## Product scope to preserve
 
@@ -24,7 +24,7 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 
 | Phase | Scope | Current status | Evidence / remaining completion gates |
 |---|---|---|---|
-| 0 | Repository foundation, safe configuration and database architecture | **IMPLEMENTED; integration verification pending** | Standalone repo, lockfile, CI, migration manifest/materializer and server-only credential design exist. The standalone Supabase database has 18 migrations, verified live in project `uqvdyzsyajcctdbnlrny`. All 18 source migration records are present. TIKORA has Academy global migrations 187–189; GameWave maps to global migrations 190–207 (18 modules), and TIKORA Admin controls map to 208. Do not recreate the repo, rewrite standalone applied versions or apply TIKORA migrations until current-head disposable CI passes. |
+| 0 | Repository foundation, safe configuration and database architecture | **SOURCE IMPLEMENTED; shared-project audit ongoing** | GameWave repo, lockfile, CI, 18-module SQL source set, migration manifest/materializer and server-only credential design exist. Integrated runtime must use TIKORA's existing Supabase project and Auth singleton; `.env.example` intentionally contains no GameWave-specific Supabase URL/key. Treat GameWave SQL as source modules only: reconcile each migration against TIKORA's current global manifest and live migration history before any production apply. Never provision, connect to, or deploy into a separate GameWave Supabase project. |
 | 1 | Workspace, navigation and responsive UI | **IMPLEMENTED; accessibility/device QA pending** | Standalone GameWave workspace and embedded TIKORA route exist. TIKORA navigation uses the premium 3D GameWave icon. Latest TIKORA browser smoke passed on the preceding head after duplicate icon keys were removed; rerun on the newest exact PR head remains required. |
 | 2 | Integrated game library and playable runtimes | **PARTIAL** | Neon Drift and Orbit Breaker are playable prototypes. Broader library/catalogue, game lifecycle QA, balancing and external game capture across device types remain incomplete. |
 | 3 | Universal controller system | **IMPLEMENTED IN WEB SOURCE; physical-device QA pending** | Gamepad discovery, controller profiles, keyboard/button remapping, axis/deadzone/inversion, touch controls and best-effort vibration exist. Per-guest controller assignment/locking and a real Bluetooth/USB/console/mobile device matrix are not yet verified. |
@@ -38,23 +38,19 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 
 ## Current repository and backend evidence
 
-### Standalone GameWave
+### GameWave source repository
 - Repository: https://github.com/ravaunrichards/GameWave
-- Standalone PR #1: https://github.com/ravaunrichards/GameWave/pull/1 (merged 2026-12-25).
-- Standalone Supabase project: `uqvdyzsyajcctdbnlrny`.
-- The live standalone project records all 18 module migrations, including Realtime room events.
-- `gamewave-state` is ACTIVE v6 with JWT verification enabled.
-- `gamewave-broadcast` is ACTIVE v2 with JWT verification enabled.
-- The merged standalone main head is `1e81cbe2d1a68e231165e8a55e0b4aba44c2564e`; GameWave CI run `51735822428` passed. This proves the automated code pipeline, not physical-device or production functionality.
+- Current `main` head: `4750c415bbd9b92da5fd996b5299f459e8546051`.
+- GameWave CI run `51974982877` and TIKORA Integration Contract run `51974982865` both passed on that exact head.
+- The 18 SQL files and migration manifest remain versioned source material in this repository; they are not a separate production database or migration ledger.
 
-### TIKORA integration
-- TIKORA PR #534: https://github.com/ravaunrichards/Tikora/pull/534 (open, draft, unmerged).
-- Integrated mode uses TIKORA's existing Supabase Auth singleton and existing LiveKit room/project; no second production LiveKit project is intended.
-- TIKORA's live database currently records 189 migrations, with Academy at global sequences 187–189 (latest native version `20261225053356`). GameWave migrations 190–208 and its Edge Functions are not yet applied/deployed to TIKORA production.
-- Correct integrated mapping: GameWave standalone module sources 001–018 → TIKORA global migrations **190–207**; TIKORA GameWave Admin Centre controls → migration **208**.
-- TIKORA PR #534 remains open, draft and mergeable. The previous CI run exposed a manifest hash mismatch in the renamed Admin migration; the native version comment and manifest hash have been corrected. A fresh CI cycle is running on the current head. Do not mark integration migration validation complete until that current-head CI passes.
-- The corrected Academy-first migration sequence is 001–208, with all 208 manifest entries sequential. The current-head disposable migration test must confirm the complete sequence before release. TIKORA production remains at Academy migration 189; no GameWave migrations or GameWave Edge Functions are deployed there.
-- TIKORA PR #533: https://github.com/ravaunrichards/Tikora/pull/533 (separate open draft Android/native workstream). Its documented Android capture remains video-only.
+### TIKORA shared-project integration
+- The only connected Supabase project returned by the current project audit is **Tikora** (`wqakxkumflxptmhwktoz`, ACTIVE_HEALTHY).
+- `gamewave-state` and `gamewave-broadcast` are ACTIVE in that TIKORA project (both currently reported as version 1); `livekit-token` is ACTIVE at version 113 after the merged TIKORA PR #591 capability-policy update was deployed.
+- TIKORA PR #591: https://github.com/ravaunrichards/Tikora/pull/591 is merged. It centralizes server-side GameWave role capabilities and aligns LIVE token publishing with the shared policy.
+- The exact TIKORA global migration sequence and live migration history still require reconciliation before applying any further GameWave schema. Do not reuse stale migration numbers from earlier drafts and do not deploy the GameWave source migration folder as a standalone project.
+- TIKORA's existing LiveKit project and protected server-side credentials remain canonical. Never create a second LiveKit project or expose credentials in Vite/browser variables.
+- Standalone repository CI proves automated source checks only; it does not prove physical-device capture, multi-account gameplay or production readiness.
 
 ## Release and rollback runbook
 
