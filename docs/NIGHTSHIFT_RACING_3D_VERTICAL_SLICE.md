@@ -15,6 +15,7 @@ Add a genuinely 3D, browser-playable racing implementation to the existing `migr
 - Race: three laps with lap timer, best time, position, contact count and off-track indication.
 - Input: WASD/arrow keys, on-screen touch steering/pedals/nitro, Gamepad API left stick and triggers plus nitro action.
 - Settings: graphics Low/High and steering sensitivity. Best lap and preferences are versioned local-device records.
+- Garage: original GameWave player-car customisation with six paint finishes, three wheel finishes and three rear-spoiler choices. Selected parts are rendered on the player's procedural 3D vehicle and saved with a versioned local-device preference key; AI rival vehicles remain unchanged.
 - Safety/preservation: no network authority, online leaderboard write, purchase, currency, or account progression is claimed. The original 2D route remains one click away.
 
 ## Explicit limitations

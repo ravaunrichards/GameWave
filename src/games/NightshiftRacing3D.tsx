@@ -38,6 +38,45 @@ type Scene = {
 };
 type HeldInput = { left: boolean; right: boolean; throttle: boolean; brake: boolean; nitro: boolean };
 type HudState = { speedKph: number; lap: number; position: number; lapTime: string; bestLap: string; offTrack: boolean; paused: boolean; finished: boolean; collisions: number };
+type PaintId = "crimson" | "electric-blue" | "graphite" | "pearl" | "racing-green" | "sunset-gold";
+type WheelFinishId = "satin-black" | "brushed-silver" | "bronze";
+type SpoilerId = "none" | "street" | "track";
+type VehicleStyle = { paint: PaintId; wheelFinish: WheelFinishId; spoiler: SpoilerId };
+type VehicleCustomization = { wheelColor: [number, number, number]; spoiler: SpoilerId };
+const VEHICLE_STYLE_KEY = "gamewave:nightshift-vehicle-style:v1";
+const VEHICLE_PAINTS: { id: PaintId; label: string; color: [number, number, number] }[] = [
+  { id: "crimson", label: "Crimson", color: [0.79, 0.13, 0.12] },
+  { id: "electric-blue", label: "Electric Blue", color: [0.08, 0.35, 0.91] },
+  { id: "graphite", label: "Graphite", color: [0.19, 0.22, 0.27] },
+  { id: "pearl", label: "Pearl", color: [0.82, 0.85, 0.88] },
+  { id: "racing-green", label: "Racing Green", color: [0.06, 0.36, 0.22] },
+  { id: "sunset-gold", label: "Sunset Gold", color: [0.88, 0.52, 0.12] }
+];
+const WHEEL_FINISHES: { id: WheelFinishId; label: string; color: [number, number, number] }[] = [
+  { id: "satin-black", label: "Satin black", color: [0.035, 0.043, 0.052] },
+  { id: "brushed-silver", label: "Brushed silver", color: [0.63, 0.68, 0.73] },
+  { id: "bronze", label: "Bronze", color: [0.48, 0.28, 0.13] }
+];
+const SPOILER_OPTIONS: { id: SpoilerId; label: string }[] = [
+  { id: "none", label: "No spoiler" },
+  { id: "street", label: "Street ducktail" },
+  { id: "track", label: "Track wing" }
+];
+function readVehicleStyle(): VehicleStyle {
+  const fallback: VehicleStyle = { paint: "crimson", wheelFinish: "satin-black", spoiler: "none" };
+  try {
+    const saved = JSON.parse(localStorage.getItem(VEHICLE_STYLE_KEY) ?? "null") as Partial<VehicleStyle> | null;
+    return {
+      paint: VEHICLE_PAINTS.find(item => item.id === saved?.paint)?.id ?? fallback.paint,
+      wheelFinish: WHEEL_FINISHES.find(item => item.id === saved?.wheelFinish)?.id ?? fallback.wheelFinish,
+      spoiler: SPOILER_OPTIONS.find(item => item.id === saved?.spoiler)?.id ?? fallback.spoiler
+    };
+  } catch {
+    return fallback;
+  }
+}
+function paintFor(id: PaintId) { return VEHICLE_PAINTS.find(item => item.id === id) ?? VEHICLE_PAINTS[0]; }
+function wheelFinishFor(id: WheelFinishId) { return WHEEL_FINISHES.find(item => item.id === id) ?? WHEEL_FINISHES[0]; }
 
 const TAU = Math.PI * 2;
 const START_ANGLE = -Math.PI / 2;
@@ -272,7 +311,7 @@ function drawBox(scene:Scene,x:number,y:number,z:number,yaw:number,sx:number,sy:
 function localPoint(x:number,z:number,yaw:number):[number,number] {
   return [Math.cos(yaw)*x+Math.sin(yaw)*z,-Math.sin(yaw)*x+Math.cos(yaw)*z];
 }
-function drawCar(scene:Scene,x:number,z:number,angle:number,lateral:number,color:[number,number,number],speed=0,isPlayer=false) {
+function drawCar(scene:Scene,x:number,z:number,angle:number,lateral:number,color:[number,number,number],speed=0,isPlayer=false,customization?:VehicleCustomization) {
   const radius=NIGHTSHIFT_TRACK_RADIUS+lateral;
   const carX=x+Math.cos(angle)*radius, carZ=z+Math.sin(angle)*radius;
   const yaw=Math.PI-angle;
@@ -291,16 +330,24 @@ function drawCar(scene:Scene,x:number,z:number,angle:number,lateral:number,color
     for(const front of [-1,1]){
       const [wx,wz]=localPoint(side*.99,front*1.34,yaw);
       const wheelModel=multiply(translation(carX+wx,.46,carZ+wz),multiply(rotationY(yaw),multiply(rotationZ(Math.PI/2),scaling(.46,.29,.46))));
-      drawMesh(scene,scene.cylinder,wheelModel,[.035,.043,.05]);
+      drawMesh(scene,scene.cylinder,wheelModel,customization?.wheelColor ?? [.035,.043,.05]);
       part(side*.99,.64,front*1.34,.08,.21,.58,[.63,.68,.72]);
     }
+  }
+  if(customization?.spoiler==="street"){
+    part(0,1.08,1.68,1.95,.13,.42,[color[0]*.46,color[1]*.46,color[2]*.46]);
+  }else if(customization?.spoiler==="track"){
+    const wing=[.075,.085,.10] as [number,number,number];
+    part(-.64,1.17,1.62,.12,.46,.14,wing);
+    part(.64,1.17,1.62,.12,.46,.14,wing);
+    part(0,1.43,1.72,2.28,.14,.42,wing);
   }
   if(isPlayer && speed>48){
     part(-.63,.52,-2.22,.24,.08,.12,[1,.33,.06]);
     part(.63,.52,-2.22,.24,.08,.12,[1,.33,.06]);
   }
 }
-function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElement,quality:"low"|"high") {
+function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElement,quality:"low"|"high",vehicleStyle:VehicleStyle) {
   const gl=scene.gl;
   const playerAngle=state.angle;
   const radius=NIGHTSHIFT_TRACK_RADIUS+state.lateral;
@@ -348,7 +395,9 @@ function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElem
     const angle=START_ANGLE+opponent.progress*TAU;
     drawCar(scene,0,0,angle,opponent.lateral,rivalColors[i],opponent.speed,false);
   }
-  drawCar(scene,0,0,playerAngle,state.lateral,[.79,.13,.12],state.speed,true);
+  const selectedPaint=paintFor(vehicleStyle.paint);
+  const selectedWheels=wheelFinishFor(vehicleStyle.wheelFinish);
+  drawCar(scene,0,0,playerAngle,state.lateral,selectedPaint.color,state.speed,true,{wheelColor:selectedWheels.color,spoiler:vehicleStyle.spoiler});
   if(quality==="high"){
     for(let i=0;i<12;i+=1){
       const a=i/12*TAU+0.18;
@@ -387,8 +436,15 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
   const [sensitivity,setSensitivity]=useState(1);
   const [renderError,setRenderError]=useState("");
   const [showSettings,setShowSettings]=useState(false);
+  const [showGarage,setShowGarage]=useState(false);
+  const [vehicleStyle,setVehicleStyle]=useState<VehicleStyle>(()=>readVehicleStyle());
+  const vehicleStyleRef=useRef(vehicleStyle);
 
   useEffect(()=>{ sensitivityRef.current=sensitivity; try{localStorage.setItem("gamewave:nightshift-steering-sensitivity:v1",String(sensitivity));}catch{} },[sensitivity]);
+  useEffect(()=>{
+    vehicleStyleRef.current=vehicleStyle;
+    try{localStorage.setItem(VEHICLE_STYLE_KEY,JSON.stringify(vehicleStyle));}catch{}
+  },[vehicleStyle]);
   useEffect(()=>{
     try{
       const saved=Number(localStorage.getItem("gamewave:nightshift-steering-sensitivity:v1"));
@@ -468,7 +524,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
           savedBest=state.bestLap;bestRef.current=savedBest;
           try{localStorage.setItem(NIGHTSHIFT_BEST_LAP_KEY,String(savedBest));}catch{}
         }
-        renderScene(scene,state,canvas,quality);
+        renderScene(scene,state,canvas,quality,vehicleStyleRef.current);
         hudAccumulator+=dt;
         if(hudAccumulator>.09){hudAccumulator=0;setHud(toHud(state));}
         animation=requestAnimationFrame(frame);
@@ -504,11 +560,15 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
     setQuality(value);
     try{localStorage.setItem("gamewave:nightshift-graphics-quality:v1",value);}catch{}
   }
+  function updateVehicleStyle<K extends keyof VehicleStyle>(key:K,value:VehicleStyle[K]){
+    setVehicleStyle(previous=>({...previous,[key]:value}));
+  }
 
   return <section className="nightshift3d" aria-label="Nightshift Racing 3D gameplay">
     <div className="nightshift3d-topline">
       <div><span className="nightshift3d-kicker">GAMEWAVE ORIGINAL · 3D RACING VERTICAL SLICE</span><strong>NIGHTSHIFT RACING</strong><small>Night circuit · 3-lap sprint · AI rivals</small></div>
       <div className="nightshift3d-actions">
+        <button type="button" onClick={()=>setShowGarage(value=>!value)} aria-expanded={showGarage}>Garage</button>
         <button type="button" onClick={()=>setShowSettings(value=>!value)} aria-expanded={showSettings}>Settings</button>
         <button type="button" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;setHud(toHud(stateRef.current));}}>{hud.paused?"Resume":"Pause"}</button>
         <button type="button" onClick={restart}>Restart</button>
@@ -516,7 +576,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       </div>
     </div>
     <div className="nightshift3d-stage">
-      <canvas ref={canvasRef} aria-label="Interactive 3D night racing circuit" />
+      <canvas ref={canvasRef} data-car-paint={vehicleStyle.paint} data-wheel-finish={vehicleStyle.wheelFinish} data-spoiler={vehicleStyle.spoiler} aria-label="Interactive 3D night racing circuit" />
       <div className="nightshift3d-hud" aria-live="polite">
         <div className="nightshift3d-speed"><strong>{hud.speedKph}</strong><span>KM/H</span></div>
         <div className="nightshift3d-stats"><span>POSITION <b>{hud.position}/4</b></span><span>LAP <b>{hud.lap}/{NIGHTSHIFT_LAP_COUNT}</b></span><span>TIME <b>{hud.lapTime}</b></span><span>BEST <b>{hud.bestLap}</b></span></div>
@@ -527,6 +587,24 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       {hud.finished&&<div className="nightshift3d-overlay"><strong>RACE COMPLETE</strong><span>Finish position: {hud.position}/4</span><span>Best lap: {hud.bestLap}</span><button type="button" onClick={restart}>Race again</button></div>}
       {renderError&&<div className="nightshift3d-overlay nightshift3d-error"><strong>3D renderer unavailable</strong><span>{renderError}</span><button type="button" onClick={onUseClassic}>Launch classic 2D game</button></div>}
     </div>
+    {showGarage&&<div className="nightshift3d-garage" aria-label="Vehicle garage">
+      <div className="nightshift3d-garage-paints">
+        <strong>BODY PAINT</strong>
+        <div className="nightshift3d-paint-options">
+          {VEHICLE_PAINTS.map(paint=><button key={paint.id} type="button" className={vehicleStyle.paint===paint.id?"is-active":""} aria-label={`Paint ${paint.label}`} aria-pressed={vehicleStyle.paint===paint.id} onClick={()=>updateVehicleStyle("paint",paint.id)}>
+            <span aria-hidden="true" style={{backgroundColor:`rgb(${paint.color.map(channel=>Math.round(channel*255)).join(",")})`}}/>
+            <small>{paint.label}</small>
+          </button>)}
+        </div>
+      </div>
+      <label><span>Wheel finish</span><select aria-label="Wheel finish" value={vehicleStyle.wheelFinish} onChange={event=>updateVehicleStyle("wheelFinish",event.target.value as WheelFinishId)}>
+        {WHEEL_FINISHES.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      <label><span>Rear spoiler</span><select aria-label="Rear spoiler" value={vehicleStyle.spoiler} onChange={event=>updateVehicleStyle("spoiler",event.target.value as SpoilerId)}>
+        {SPOILER_OPTIONS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      <p>Original GameWave vehicle setup · your choices save on this device.</p>
+    </div>}
     {showSettings&&<div className="nightshift3d-settings">
       <label>Graphics quality<select value={quality} onChange={event=>changeQuality(event.target.value as "low"|"high")}><option value="low">Low · mobile performance</option><option value="high">High · enhanced scenery</option></select></label>
       <label>Steering sensitivity <b>{sensitivity.toFixed(2)}×</b><input type="range" min=".5" max="1.8" step=".05" value={sensitivity} onChange={event=>setSensitivity(Number(event.target.value))}/></label>

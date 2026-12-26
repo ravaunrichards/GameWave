@@ -30,6 +30,23 @@ try {
   await launchNightshift(page);
 
   const canvas = page.locator(".nightshift3d-stage canvas");
+  await page.getByRole("button", { name: "Garage" }).click();
+  const electricBluePaint = page.getByRole("button", { name: "Paint Electric Blue" });
+  await electricBluePaint.click();
+  await page.waitForFunction(() => document.querySelector(".nightshift3d-stage canvas")?.getAttribute("data-car-paint") === "electric-blue");
+  assert.equal(await canvas.getAttribute("data-car-paint"), "electric-blue", "Garage paint selection must update the 3D player vehicle");
+  await page.getByLabel("Wheel finish").selectOption("brushed-silver");
+  await page.getByLabel("Rear spoiler").selectOption("track");
+  assert.equal(await canvas.getAttribute("data-wheel-finish"), "brushed-silver", "Wheel finish selection must be applied to the 3D player vehicle");
+  assert.equal(await canvas.getAttribute("data-spoiler"), "track", "Spoiler selection must be applied to the 3D player vehicle");
+
+  await page.reload({ waitUntil: "networkidle" });
+  await launchNightshift(page);
+  const restoredCanvas = page.locator(".nightshift3d-stage canvas");
+  assert.equal(await restoredCanvas.getAttribute("data-car-paint"), "electric-blue", "Vehicle paint must persist after reload");
+  assert.equal(await restoredCanvas.getAttribute("data-wheel-finish"), "brushed-silver", "Wheel finish must persist after reload");
+  assert.equal(await restoredCanvas.getAttribute("data-spoiler"), "track", "Spoiler choice must persist after reload");
+
   const renderer = await canvas.evaluate(element => {
     const gl = element.getContext("webgl");
     if (!gl) return { available: false, width: element.width, height: element.height };
