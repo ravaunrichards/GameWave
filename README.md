@@ -36,9 +36,14 @@ Supabase project or separate authentication system.
 
 ## Development
 
-Install dependencies with `npm install`, then run `npm run dev`. The host
-TIKORA application must supply its existing authenticated Supabase singleton.
-There are no GameWave-specific Supabase environment variables. The TIKORA parent passes its short-lived access token, project URL, and publishable key to the iframe over a source- and origin-verified postMessage channel. The access token stays in memory and no refresh token is passed or stored.
+Install dependencies with `npm install`, then run `npm run dev`. Standalone GameWave authenticates directly against the existing TIKORA Supabase
+project and Auth tenant using `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` (with the legacy anon-key fallback only where
+needed). Embedded GameWave receives the active TIKORA access token, project URL
+and publishable key through the source- and origin-verified parent bridge; it
+does not persist a second auth session or receive a refresh token. These are two
+runtime modes against the same TIKORA project—not separate GameWave backends,
+projects or identities. No GameWave-specific Supabase URL/key variables are used.
 
 The LiveKit server URL, API key, and API secret must be the same TIKORA values
 and remain server-side. Never put them in Vite variables, browser code, or
