@@ -10,6 +10,9 @@ Use the broad design qualities of major genres as references: open-world action 
 
 Create original GameWave franchises, characters, vehicles, stories, maps, dialogue, UI, music and artwork. Do not copy proprietary characters, logos, maps, missions, source code, soundtracks, vehicle liveries or recognisable copyrighted assets from those references. Every game needs its own title, design bible, art direction, gameplay loop, controls, accessibility profile, progression system and acceptance tests.
 
+### Live-streaming feature separation
+Match Power-Ups (including Lightning, Cloud, Stun Hammer, timed boosts and similar stream-match effects) belong exclusively to TIKORA Live Streaming. They are not GameWave features and must be excluded from GameWave navigation, game screens, gameplay systems and asset libraries. Game-native power-ups may exist only as mechanics designed for an individual GameWave title and must remain distinct from Live Streaming Match Power-Ups.
+
 ## Product foundations
 
 ### 1. One identity model
