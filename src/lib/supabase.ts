@@ -1,33 +1,18 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type GameWaveMode = "standalone" | "tikora";
+/**
+ * GameWave is a TIKORA feature, not a separately authenticated product.
+ * The parent TIKORA application must pass its existing Supabase singleton
+ * before mounting GameWave. No GameWave client, project URL, key, or auth
+ * session is created here.
+ */
+export type GameWaveMode = "tikora";
+export const gameWaveMode: GameWaveMode = "tikora";
 
-const requestedMode = import.meta.env.VITE_GAMEWAVE_MODE?.trim().toLowerCase();
-export let gameWaveMode: GameWaveMode = requestedMode === "tikora" ? "tikora" : "standalone";
-
-// Standalone mode resolves GameWave's own development project.
-// Integrated mode is runtime-bound to the host TIKORA singleton before rendering.
-export let gameWaveSupabaseUrl = gameWaveMode === "tikora"
-  ? import.meta.env.VITE_SUPABASE_URL?.trim()
-  : import.meta.env.VITE_GAMEWAVE_SUPABASE_URL?.trim();
-
-export let gameWaveAnonKey = gameWaveMode === "tikora"
-  ? (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim()
-  : import.meta.env.VITE_GAMEWAVE_SUPABASE_ANON_KEY?.trim();
-
-// Never create a second auth client in integrated mode. Standalone mode may
-// create its dedicated client from its own public, non-secret placeholders.
-export let gameWaveSupabase: SupabaseClient | null = gameWaveMode === "standalone" && gameWaveSupabaseUrl && gameWaveAnonKey
-  ? createClient(gameWaveSupabaseUrl, gameWaveAnonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    })
-  : null;
+let gameWaveSupabase: SupabaseClient | null = null;
 
 /** Bind GameWave to TIKORA's already-authenticated Supabase singleton. */
 export function bindTikoraSupabaseClient(client: SupabaseClient): void {
-  gameWaveMode = "tikora";
-  gameWaveSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-  gameWaveAnonKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY)?.trim();
   gameWaveSupabase = client;
 }
 
@@ -36,5 +21,5 @@ export function getGameWaveSupabase(): SupabaseClient | null {
 }
 
 export function isGameWaveBackendConfigured(): boolean {
-  return Boolean(gameWaveSupabase);
+  return gameWaveSupabase !== null;
 }
