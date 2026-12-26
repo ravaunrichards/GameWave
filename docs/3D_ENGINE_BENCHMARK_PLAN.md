@@ -24,11 +24,11 @@
 
 ## Required production-representative benchmark scene
 
-The current harness is an initial comparison tool, not this final scene. The release benchmark must use the same original, non-branded test scene in each viable candidate:
+The harness now generates an original high-density geometry fixture for the two principal mesh loads. It is a geometry/load stress fixture, not finished game art. Remaining release-scene gates are:
 
 - one 100 m x 100 m environment tile with original geometry;
-- one 50k-triangle vehicle-like test mesh and one 20k-triangle animated character-like rig;
-- four 2K PBR material sets, one 2K environment map and instanced props;
+- one 50,240-triangle vehicle-like test mesh and one 20,000-triangle skinned character-like mesh;
+- four verified 2K PBR texture sets and one 2K environment map, plus instanced props;
 - one directional light, one environment light and controlled shadow quality;
 - a third-person camera, moving object, skeletal animation and repeatable GLB load/unload cycles;
 - identical render resolution, camera, quality settings and device/browser conditions.
@@ -94,6 +94,6 @@ The harness:
 - reports startup-to-first-frame, average sampled FPS and p95 sampled frame time for a 20-second sample;
 - explicitly disposes the selected engine and its benchmark resources.
 
-The generated fixture is a structural/lifecycle test asset, not production game art or a representative production character rig. The cycle metric measures the harness's parse/load/dispose cycle; it is not a GPU-memory profiler and does not establish GPU upload cost, leak freedom or long-session stability. The current scene does not yet include the target production geometry, PBR texture sets, environment map or shadow-quality sweep.
+The generated fixture now contains 50,240 vehicle-like triangles, 20,000 skinned-character-like triangles, normals, UVs, two PBR material definitions, a two-joint skin and transform animation. It is not finished game art or a production-quality character rig. The cycle metric measures the harness's parse/load/dispose cycle; it is not a GPU-memory profiler and does not establish GPU upload cost, leak freedom or long-session stability. The current scene now includes the target vehicle/character triangle counts and two PBR material definitions. Four 2K texture sets, a 2K environment map, GLB environment props, controlled shadow-quality sweeps and production art remain outstanding.
 
 Use `docs/3D_DEVICE_BENCHMARK_RUNBOOK.md` for repeatable physical-device measurements. Run both candidates separately at each quality preset on the same device, browser, viewport and power mode. Save the results with device model, OS/browser version, quality, date, and any thermal or battery observations. Do not use the harness output alone to approve an engine. The physical-device matrix and production-representative scene remain mandatory.
