@@ -3,7 +3,7 @@ import { loadVerifiedMigrationSet } from "./migration-manifest.mjs";
 
 const { manifest, entries } = await loadVerifiedMigrationSet();
 assert.equal(manifest.formatVersion, 1, "Unsupported migration manifest format");
-assert.equal(manifest.project, "GameWave");
+assert.equal(manifest.project, "Tikora");
 assert.ok(entries.length > 0, "No GameWave migrations were found");
 assert.equal(new Set(entries.map((entry) => entry.version)).size, entries.length, "Supabase migration versions must be unique");
 assert.equal(new Set(entries.map((entry) => entry.file)).size, entries.length, "Migration filenames must be unique");
