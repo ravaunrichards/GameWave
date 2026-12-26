@@ -77,3 +77,9 @@ Use original GameWave designs or assets with verified commercial-use rights. Eve
 - Physics: evaluate Rapier 3D only after rendering benchmark; no physics dependency approved.
 - GLB: approved interchange target for original/licensed runtime assets.
 - Blender: recommended authoring/export tool; preserve editable source and export settings separately from runtime files.
+
+## Isolated comparison harness
+
+A non-production browser harness is available at `/benchmarks/3d-engine.html` when the Vite app is served. It loads pinned Three.js 0.180.0 or Babylon.js 7.54.3 modules from jsDelivr on demand; neither engine is added to the production application bundle. The harness runs a shared procedural instance workload, reports startup time, average sampled FPS and p95 sample-frame time, and explicitly disposes the selected engine before the next run.
+
+Run both candidates separately at each quality preset on the same device, browser, viewport and power mode. Save the results with device model, OS/browser version, quality, date, and any thermal or battery observations. The harness is an initial comparative instrument only: its procedural scene is not yet the full benchmark scene above, its 20-second sample is not the 15-minute thermal test, and browser-reported frame timing is not a GPU profiler. Do not use its output alone to approve an engine. The physical-device matrix and GLB lifecycle tests remain mandatory.
