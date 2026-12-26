@@ -81,7 +81,7 @@ try {
         await cell(square).click();
         await page.waitForFunction((index) => {
           const selected = document.querySelector('#gcxDom #chBoard [data-i="' + index + '"]');
-          return selected?.style.backgroundColor === "rgb(246, 224, 94)";
+          return (selected?.getAttribute("style") ?? "").toLowerCase().includes("#f6e05e");
         }, square, { timeout: 5000 });
       };
       const move = async (from, to, expectedTurn) => {
