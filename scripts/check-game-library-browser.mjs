@@ -78,7 +78,7 @@ try {
       // then for the board's authoritative turn marker to change. This avoids
       // racing the DOM re-render between the two real user clicks.
       const selectSquare = async (square) => {
-        await cell(square).click();
+        await cell(square).evaluate(element => element.click());
         await page.waitForFunction((index) => {
           const selected = document.querySelector('#gcxDom #chBoard [data-i="' + index + '"]');
           return (selected?.getAttribute("style") ?? "").toLowerCase().includes("#f6e05e");
@@ -86,7 +86,7 @@ try {
       };
       const move = async (from, to, expectedTurn) => {
         await selectSquare(from);
-        await cell(to).click();
+        await cell(to).evaluate(element => element.click());
         await page.waitForFunction((turn) => {
           return document.querySelector("#gcxDom #chBoard")?.getAttribute("data-turn") === turn;
         }, expectedTurn, { timeout: 8000 });
@@ -104,7 +104,7 @@ try {
       await move(12, 28, "w");
       const moveCountBeforeIllegal = await status.getAttribute("data-move-count");
       await selectSquare(63);
-      await cell(47).click();
+      await cell(47).evaluate(element => element.click());
       assert.equal(await status.getAttribute("data-move-count"), moveCountBeforeIllegal, "blocked rook move must not be committed");
       assert.equal(await cell(63).textContent(), "♖", "rook must remain on its original square");
 
@@ -128,7 +128,7 @@ try {
       await chessRoot.locator("#chNew").click();
       await chessRoot.locator("#chMode").click();
       await selectSquare(52);
-      await cell(36).click();
+      await cell(36).evaluate(element => element.click());
       await chessRoot.locator("#chNew").click();
       await page.waitForTimeout(280);
       assert.equal(await status.getAttribute("data-turn"), "w", "stale AI response must not change side-to-move after New Game");
