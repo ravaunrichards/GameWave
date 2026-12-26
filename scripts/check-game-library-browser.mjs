@@ -79,10 +79,32 @@ try {
       // racing the DOM re-render between the two real user clicks.
       const selectSquare = async (square) => {
         await cell(square).evaluate(element => element.click());
-        await page.waitForFunction((index) => {
-          const selected = document.querySelector('#gcxDom #chBoard [data-i="' + index + '"]');
-          return (selected?.getAttribute("style") ?? "").toLowerCase().includes("#f6e05e");
-        }, square, { timeout: 5000 });
+        try {
+          await page.waitForFunction((index) => {
+            const selected = document.querySelector('#gcxDom #chBoard [data-i="' + index + '"]');
+            return (selected?.getAttribute("style") ?? "").toLowerCase().includes("#f6e05e");
+          }, square, { timeout: 5000 });
+        } catch (error) {
+          const diagnostic = await page.evaluate((index) => Array.from(document.querySelectorAll("#gcxDom")).map((root, rootIndex) => {
+            const selected = root.querySelector('#chBoard [data-i="' + index + '"]');
+            const board = root.querySelector("#chBoard");
+            const status = root.querySelector("#chMsg");
+            return {
+              rootIndex,
+              rootVisible: Boolean(root.getClientRects().length),
+              mode: root.querySelector("#chMode")?.textContent ?? null,
+              boardExists: Boolean(board),
+              boardTurn: board?.getAttribute("data-turn") ?? null,
+              statusText: status?.textContent ?? null,
+              statusTurn: status?.getAttribute("data-turn") ?? null,
+              squareText: selected?.textContent ?? null,
+              squareStyle: selected?.getAttribute("style") ?? null,
+              squareCount: root.querySelectorAll("#chBoard [data-i]").length
+            };
+          }), square);
+          console.log("CHESS_SELECTION_DIAGNOSTIC " + JSON.stringify(diagnostic));
+          throw error;
+        }
       };
       const move = async (from, to, expectedTurn) => {
         await selectSquare(from);
