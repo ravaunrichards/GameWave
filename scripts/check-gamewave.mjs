@@ -1,4 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
+import { createBenchmarkGlb } from "../public/benchmarks/glb-fixture.js";
 import assert from "node:assert/strict";
 import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
 import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
@@ -10,6 +11,7 @@ const required = [
   "docs/GAME_LIBRARY_AUDIT.md",
   "docs/3D_ASSET_AND_ENGINE_POLICY.md",
   "docs/3D_ENGINE_BENCHMARK_PLAN.md",
+  "docs/3D_DEVICE_BENCHMARK_RUNBOOK.md",
   "public/assets/3d/README.md",
   "public/assets/3d/asset-manifest.json",
   "scripts/check-3d-asset-manifest.mjs",
@@ -664,10 +666,41 @@ assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
+const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
+assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("version: \"2.0\""), "Original glTF 2.0 fixture generator must be present");
+const fixtureBytes = createBenchmarkGlb();
+const fixtureView = new DataView(fixtureBytes);
+assert.equal(fixtureView.getUint32(0, true), 0x46546c67, "Fixture must have the GLB magic header");
+assert.equal(fixtureView.getUint32(4, true), 2, "Fixture must use GLB version 2");
+assert.equal(fixtureView.getUint32(8, true), fixtureBytes.byteLength, "GLB header length must match the byte buffer");
+const fixtureJsonLength = fixtureView.getUint32(12, true);
+assert.equal(fixtureView.getUint32(16, true), 0x4e4f534a, "GLB must begin with a JSON chunk");
+const fixtureJson = JSON.parse(new TextDecoder().decode(new Uint8Array(fixtureBytes, 20, fixtureJsonLength)).trim());
+assert.ok(fixtureJson.nodes.some(node => node.name === "OriginalVehicleProxy"));
+assert.ok(fixtureJson.nodes.some(node => node.name === "SkinnedCharacterRoot"));
+assert.ok(fixtureJson.skins.length === 1 && fixtureJson.skins[0].joints.length === 2, "Fixture must contain a two-joint skin");
+assert.ok(fixtureJson.meshes[1].primitives[0].attributes.JOINTS_0 !== undefined && fixtureJson.meshes[1].primitives[0].attributes.WEIGHTS_0 !== undefined, "Skinned mesh must include joint indices and weights");
+assert.ok(fixtureJson.animations.some(animation => animation.name === "CharacterProxyTurn"));
+assert.equal(fixtureView.getUint32(20 + fixtureJsonLength + 4, true), 0x004e4942, "GLB must include its binary chunk");
+assert.equal(fixtureView.getUint32(20 + fixtureJsonLength, true), fixtureBytes.byteLength - (28 + fixtureJsonLength), "GLB binary chunk length must match the remaining bytes");
+assert.ok(!fixtureJson.buffers[0].uri, "Fixture must be self-contained with no external asset URLs");
+assert.ok(glbFixture.includes("OriginalVehicleProxy") && glbFixture.includes("SkinnedCharacterRoot"), "GLB fixture must contain vehicle and skinned character proxies");
+assert.ok(glbFixture.includes("animations:") && glbFixture.includes("CharacterProxyTurn"), "GLB fixture must include a transform animation");
 assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
 assert.ok(engineLab.includes("@babylonjs/core@7.54.3"), "Babylon.js benchmark version must be pinned");
 assert.ok(engineLab.includes("Run Three.js") && engineLab.includes("Run Babylon.js"));
 assert.ok(engineLab.includes("20-second sample complete"));
 assert.ok(engineLab.includes("dispose()"), "Benchmark must explicitly release engine resources");
+assert.ok(engineLab.includes("GLTFLoader") && engineLab.includes("LoadAssetContainerAsync"), "Both engines must load the shared GLB fixture");
+assert.ok(engineLab.includes("type=\"importmap\"") && engineLab.includes("\"three\":\"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js\""), "GLTFLoader must resolve the same pinned Three.js module instance");
+assert.ok(engineLab.includes("@babylonjs/loaders@7.54.3/glTF/index.js/+esm"), "Babylon glTF loader must use the pinned ESM package");
+assert.ok(engineLab.includes("for(let i=0;i<20;i++)"), "Both engines must perform 20 GLB load/unload cycles");
+assert.ok(engineLab.includes("glbCycles"), "Benchmark must report average GLB cycle time");
+assert.ok(engineLab.includes("thinInstanceSetBuffer"), "Babylon benchmark must use thin instances for a fair comparison");
+assert.ok(engineLab.includes("new B.FreeCamera"), "Both engines must use fixed benchmark camera framing");
+assert.ok(engineLab.includes("InstancedMesh"), "Three.js benchmark must use instanced rendering");
+assert.ok(engineLab.includes("ResizeObserver"), "Benchmark must handle viewport resizing and release observers");
+assert.ok(readFileSync("docs/3D_DEVICE_BENCHMARK_RUNBOOK.md", "utf8").includes("at least three times"), "Device benchmark runbook must require repeated measurements");
+assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB benchmark fixture must exist");
 
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
