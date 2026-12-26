@@ -665,15 +665,23 @@ assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
+const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
+assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("glTF 2.0") === false, "Original GLB fixture generator must be present");
+assert.ok(glbFixture.includes("OriginalVehicleProxy") && glbFixture.includes("AnimatedCharacterProxy"), "GLB fixture must contain vehicle and animated character proxies");
+assert.ok(glbFixture.includes("animations:") && glbFixture.includes("CharacterProxyTurn"), "GLB fixture must include a transform animation");
 assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
 assert.ok(engineLab.includes("@babylonjs/core@7.54.3"), "Babylon.js benchmark version must be pinned");
 assert.ok(engineLab.includes("Run Three.js") && engineLab.includes("Run Babylon.js"));
 assert.ok(engineLab.includes("20-second sample complete"));
 assert.ok(engineLab.includes("dispose()"), "Benchmark must explicitly release engine resources");
+assert.ok(engineLab.includes("GLTFLoader") && engineLab.includes("LoadAssetContainerAsync"), "Both engines must load the shared GLB fixture");
+assert.ok(engineLab.includes("for(let i=0;i<20;i++)"), "Both engines must perform 20 GLB load/unload cycles");
+assert.ok(engineLab.includes("glbCycles"), "Benchmark must report average GLB cycle time");
 assert.ok(engineLab.includes("thinInstanceSetBuffer"), "Babylon benchmark must use thin instances for a fair comparison");
 assert.ok(engineLab.includes("new B.FreeCamera"), "Both engines must use fixed benchmark camera framing");
 assert.ok(engineLab.includes("InstancedMesh"), "Three.js benchmark must use instanced rendering");
 assert.ok(engineLab.includes("ResizeObserver"), "Benchmark must handle viewport resizing and release observers");
 assert.ok(readFileSync("docs/3D_DEVICE_BENCHMARK_RUNBOOK.md", "utf8").includes("at least three times"), "Device benchmark runbook must require repeated measurements");
+assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB benchmark fixture must exist");
 
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
