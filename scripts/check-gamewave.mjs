@@ -666,6 +666,7 @@ assert.equal(orbitLevelNext.score, 250, "Level advancement must preserve the run
 assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels must introduce durable bricks");
 
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
+assert.doesNotMatch(engineLab, /\\n/, "Benchmark HTML must not contain literal escaped newline sequences that break markup or module syntax");
 const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
 assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("version: \"2.0\""), "Original glTF 2.0 fixture generator must be present");
 const fixtureBytes = createBenchmarkGlb();

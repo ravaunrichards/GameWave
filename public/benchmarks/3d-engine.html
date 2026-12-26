@@ -31,14 +31,16 @@ canvas{display:block;width:100%;height:min(58vh,560px);min-height:300px;backgrou
 <div class="metric"><small>Engine</small><strong id="engine">—</strong></div>
 <div class="metric"><small>Average FPS</small><strong id="fps">—</strong></div>
 <div class="metric"><small>Frame time p95</small><strong id="p95">—</strong></div>
-<div class="metric"><small>Startup to first frame</small><strong id="startup">—</strong></div>\n<div class="metric"><small>20 GLB load / unload cycles</small><strong id="glbCycles">—</strong></div>
+<div class="metric"><small>Startup to first frame</small><strong id="startup">—</strong></div>
+<div class="metric"><small>20 GLB load / unload cycles</small><strong id="glbCycles">—</strong></div>
 </div>
 <div class="status" id="status" role="status" aria-live="polite">Choose an engine to begin. Run both engines separately at the same quality setting.</div>
-<div class="note"><strong>Method:</strong> The harness uses the same generated GLB fixture and 20 load/unload cycles for both engines, then compares matched procedural instancing at fixed camera framing for a 20-second sample. Babylon.js uses thin instances to match Three.js InstancedMesh. The fixture is an original benchmark proxy, not production game art or a skeletal character rig. Compare results on the same device, browser, power mode and viewport. This page does not upload telemetry. CDN access is required to load the selected engine. No engine dependency is added to the GameWave production bundle.</div>
+<div class="note"><strong>Method:</strong> The harness uses the same generated GLB fixture and 20 load/unload cycles for both engines, then compares matched procedural instancing at fixed camera framing for a 20-second sample. Babylon.js uses thin instances to match Three.js InstancedMesh. The fixture is an original, low-poly benchmark proxy with a two-joint skinned character and transform animation; it is not production game art or a representative production rig. Compare results on the same device, browser, power mode and viewport. This page does not upload telemetry. CDN access is required to load the selected engine. No engine dependency is added to the GameWave production bundle.</div>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script type="module">
-const canvas=document.querySelector("#view"),status=document.querySelector("#status");\nimport { createBenchmarkGlb } from "./glb-fixture.js";
+const canvas=document.querySelector("#view"),status=document.querySelector("#status");
+import { createBenchmarkGlb } from "./glb-fixture.js";
 const $=id=>document.getElementById(id);let active=null,raf=0,frames=[],started=0,measuring=false;
 const counts={low:120,balanced:320,high:640};
 function dispose(){cancelAnimationFrame(raf);if(active){try{active.dispose()}catch(e){console.warn(e)}active=null}measuring=false;frames=[];$("stop").disabled=true}
