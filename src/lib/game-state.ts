@@ -1,4 +1,4 @@
-import { gameWaveAnonKey, getGameWaveSupabase, gameWaveSupabaseUrl } from "./supabase";
+import { getTikoraAuthBridge } from "./supabase";
 
 export interface GameWaveStateSnapshot<T = Record<string, unknown>> {
   sequence: number;
@@ -7,17 +7,15 @@ export interface GameWaveStateSnapshot<T = Record<string, unknown>> {
 }
 
 async function authorizedRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const gameWaveSupabase = getGameWaveSupabase();
-  if (!gameWaveSupabase || !gameWaveSupabaseUrl || !gameWaveAnonKey) {
-    throw new Error("GameWave backend is not configured.");
+  const bridge = getTikoraAuthBridge();
+  if (!bridge?.supabaseUrl || !bridge.publishableKey || !bridge.accessToken) {
+    throw new Error("Open GameWave from TIKORA and sign in to sync session state.");
   }
-  const { data, error } = await gameWaveSupabase.auth.getSession();
-  if (error || !data.session) throw new Error("Sign in to GameWave before syncing session state.");
-  const response = await fetch(`${gameWaveSupabaseUrl}/functions/v1/gamewave-state${path}`, {
+  const response = await fetch(`${bridge.supabaseUrl}/functions/v1/gamewave-state${path}`, {
     ...init,
     headers: {
-      apikey: gameWaveAnonKey,
-      Authorization: `Bearer ${data.session.access_token}`,
+      apikey: bridge.publishableKey,
+      Authorization: `Bearer ${bridge.accessToken}`,
       "Content-Type": "application/json",
       ...init.headers
     },
