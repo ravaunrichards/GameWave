@@ -75,7 +75,7 @@ function detect(){
  $("status").textContent="Capability check complete. Add the exact model and OS version before saving a test record.";
 }
 $("refresh").addEventListener("click",detect);
-$("copy").addEventListener("click",async()=>{if(!latest)detect();try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$("status").textContent="Report copied. Share it with the GameWave engineering team."; }catch{$("status").textContent="Clipboard unavailable. Use Download JSON instead."}});
+$("copy").addEventListener("click",async()=>{if(!latest)detect();latest.device.userEnteredModel=$("model").value.trim()||"Not provided";latest.device.userEnteredOS=$("os").value.trim()||"Not provided";latest.device.userEnteredBrowser=$("browser").value.trim()||"Not provided";try{await navigator.clipboard.writeText(JSON.stringify(latest,null,2));$("status").textContent="Report copied. Share it with the GameWave engineering team."; }catch{$("status").textContent="Clipboard unavailable. Use Download JSON instead."}});
 $("download").addEventListener("click",()=>{if(!latest)detect();latest.device.userEnteredModel=$("model").value.trim()||"Not provided";latest.device.userEnteredOS=$("os").value.trim()||"Not provided";latest.device.userEnteredBrowser=$("browser").value.trim()||"Not provided";const blob=new Blob([JSON.stringify(latest,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="gamewave-device-compatibility.json";a.click();URL.revokeObjectURL(url);$("status").textContent="JSON report prepared locally."});
 detect();
 </script></body></html>
