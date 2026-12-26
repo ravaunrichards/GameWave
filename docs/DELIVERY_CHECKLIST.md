@@ -40,8 +40,7 @@ TIKORA integrated mode must reuse its existing Supabase project, shared Auth cli
 
 ### GameWave source repository
 - Repository: https://github.com/ravaunrichards/GameWave
-- Current `main` head: `4750c415bbd9b92da5fd996b5299f459e8546051`.
-- GameWave CI run `51974982877` and TIKORA Integration Contract run `51974982865` both passed on that exact head.
+- Previously validated code baseline: `4750c415bbd9b92da5fd996b5299f459e8546051` (GameWave CI run `51974982877` and TIKORA Integration Contract run `51974982865` both passed). The current `main` head also includes documentation-only corrections to the delivery tracker and 3D benchmark runbook; its exact-head CI is the release gate.
 - The 18 SQL files and migration manifest remain versioned source material in this repository; they are not a separate production database or migration ledger.
 
 ### TIKORA shared-project integration
