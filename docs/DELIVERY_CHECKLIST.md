@@ -10,6 +10,8 @@ GameWave is one unified gaming and broadcasting environment supporting both:
 
 It must support full-screen gameplay, host/guest video and microphones, supported screen/window/device capture, live chat and voice, independent game/voice/broadcast audio, reactions/gifts/notifications, multiplayer, spectators, invitations, permitted recording/replay, and host moderation.
 
+**Feature boundary:** Match Power-Ups such as Lightning, Cloud, Stun Hammer and timed boosts are exclusively part of TIKORA Live Streaming. They must not appear in GameWave navigation, menus, gameplay UI or GameWave asset libraries. A GameWave title may have its own native gameplay power-ups only when they belong to that game's independent design; these are not the Live Streaming Match Power-Ups feature.
+
 The controller system must support supported Bluetooth/USB gamepads, console/mobile controllers exposed by the platform, keyboard/mouse, touch controls, remapping, individual player profiles, haptics where supported and host-controlled player assignment/access. Browser applications cannot inject controls into arbitrary third-party games or bypass OS device permissions.
 
 The floating control centre must expose stream, microphone, camera, share, game/voice audio, chat, guests, controllers, alerts, gifts and recording controls without unnecessarily covering, hiding, resizing or restarting gameplay. It should support compact/collapsible, draggable/dockable, auto-hide, keyboard/controller access and layout restoration.
