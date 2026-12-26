@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Ban, Copy, DoorOpen, Flag, Mail, RefreshCw, ShieldCheck, UserX, Users } from "lucide-react";
+import { Ban, Copy, DoorOpen, Flag, RefreshCw, ShieldCheck, UserX, Users } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 import { gameWaveSupabase } from "../lib/supabase";
