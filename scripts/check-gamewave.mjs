@@ -17,6 +17,8 @@ const required = [
   "public/assets/3d/asset-manifest.json",
   "scripts/check-3d-asset-manifest.mjs",
   "public/benchmarks/3d-engine.html",
+  "public/benchmarks/device-compatibility.html",
+  "scripts/check-device-compatibility-browser.mjs",
   "docs/REFERENCE_CATALOGUE_COMPLETE.md",
   "docs/REFERENCE_RESEARCH_TRACKER.md",
   "docs/NIGHTSHIFT_RACING_3D_VERTICAL_SLICE.md",
@@ -153,6 +155,15 @@ const roomOps = readFileSync("supabase/migrations/002_gamewave_room_operations.s
 const env = readFileSync(".env.example", "utf8");
 const gitignore = readFileSync(".gitignore", "utf8");
 
+const deviceLab = readFileSync("public/benchmarks/device-compatibility.html", "utf8");
+assert.match(deviceLab, /Apple iPhone/);
+assert.match(deviceLab, /Android phones/);
+assert.match(deviceLab, /Windows PCs/);
+assert.match(deviceLab, /Apple Mac/);
+assert.match(deviceLab, /Handheld gaming PCs/);
+assert.match(deviceLab, /navigator\.getGamepads/);
+assert.match(deviceLab, /getDisplayMedia/);
+assert.match(deviceLab, /not transmitted by this page/);
 assert.match(app, /INDEPENDENT GAMING PLATFORM/);
 assert.match(app, /<NeonDrift/);
 assert.doesNotMatch(app, /pixel-arena|Pixel Arena/);
