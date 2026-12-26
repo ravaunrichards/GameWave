@@ -666,7 +666,7 @@ assert.ok(orbitLevelNext.bricks.some(brick => brick.hp === 2), "Later levels mus
 
 const engineLab = readFileSync("public/benchmarks/3d-engine.html", "utf8");
 const glbFixture = readFileSync("public/benchmarks/glb-fixture.js", "utf8");
-assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("glTF 2.0") === false, "Original GLB fixture generator must be present");
+assert.ok(glbFixture.includes("createBenchmarkGlb") && glbFixture.includes("version: \"2.0\""), "Original glTF 2.0 fixture generator must be present");
 assert.ok(glbFixture.includes("OriginalVehicleProxy") && glbFixture.includes("AnimatedCharacterProxy"), "GLB fixture must contain vehicle and animated character proxies");
 assert.ok(glbFixture.includes("animations:") && glbFixture.includes("CharacterProxyTurn"), "GLB fixture must include a transform animation");
 assert.ok(engineLab.includes("three@0.180.0"), "Three.js benchmark version must be pinned");
