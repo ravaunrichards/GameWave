@@ -34,6 +34,12 @@ Supabase project or separate authentication system.
 - Saved player preferences and accessible layouts.
 - Backend boundary for identity, rooms, sessions, game state, moderation, and persistence.
 
+## Device compatibility and 3D validation
+
+- Device capability report: `/benchmarks/device-compatibility.html`.
+- Matched Three.js/Babylon.js benchmark: `/benchmarks/3d-engine.html`.
+- Follow `docs/3D_DEVICE_BENCHMARK_RUNBOOK.md`; exact model, OS, browser and physical testing are required before certification.
+
 ## Development
 
 Install dependencies with `npm install`, then run `npm run dev`. Standalone GameWave authenticates directly against the existing TIKORA Supabase
