@@ -103,7 +103,7 @@ export function useGameWaveAuth(enabled = true) {
     if (!enabled) return "Sign out from your TIKORA account in the parent app.";
     const client = getStandaloneTikoraSupabase();
     if (!client) return "TIKORA Supabase configuration is unavailable.";
-    const { error } = await client.auth.signOut();
+    const { error } = await client.auth.signOut({ scope: 'local' });
     return error?.message ?? null;
   }
 
