@@ -214,8 +214,8 @@ assert.match(scopedPresence, /revoke all on function public\.gamewave_get_my_act
 assert.match(multiplayerUi, /channel\.track/);
 assert.match(auth, /auth\/v1\/user/);
 assert.match(auth, /subscribeTikoraAuthBridge/);
-assert.match(auth, /client\\.auth\\.signOut\\(\\{\\s*scope:\\s*'local'\\s*\\}\\)/, "GameWave sign-out must not revoke other TIKORA service sessions");
-assert.doesNotMatch(auth, /client\\.auth\\.signOut\\(\\s*\\)/, "GameWave must not use Supabase's default global sign-out");
+assert.ok(auth.includes("client.auth.signOut({ scope: 'local' })"), "GameWave sign-out must not revoke other TIKORA service sessions");
+assert.doesNotMatch(auth, /client\.auth\.signOut\(\s*\)/, "GameWave must not use Supabase's default global sign-out");
 const supabaseClient = readFileSync("src/lib/supabase.ts", "utf8");
 const appEntry = readFileSync("src/main.tsx", "utf8");
 assert.match(supabaseClient, /getStandaloneTikoraSupabase/);
