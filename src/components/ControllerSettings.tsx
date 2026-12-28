@@ -80,7 +80,7 @@ export default function ControllerSettings({ profile, update, reset, gamepads }:
   const buttonLabel = (index: number) => "Button " + index;
 
   return <div className="controller-settings">
-    <div className="controller-settings-head"><div><h4>INPUT MAPPING</h4><p>Changes are saved locally on this device.</p></div><span className="controller-count"><Gamepad2 size={14}/>{gamepads.length} detected</span></div>
+    <div className="controller-settings-head"><div><h4>INPUT MAPPING</h4><p>Changes are saved on this device and synced to your TIKORA profile when signed in.</p></div><span className="controller-count"><Gamepad2 size={14}/>{gamepads.length} detected</span></div>
     {mappingError && <p className="mapping-error" role="alert">{mappingError}</p>}
     <div className="mapping-row"><div><b>Selected controller</b><small>Choose which connected device drives gameplay</small></div><select value={profile.selectedGamepadIndex} onChange={event => update({ selectedGamepadIndex: Number(event.target.value) })}><option value={-1}>Automatic · first connected</option>{gamepads.map(pad=><option key={pad.index} value={pad.index}>{pad.id} · Controller {pad.index + 1}</option>)}</select></div>
     <div className="mapping-row"><div><b>Move left</b><small>Keyboard binding</small></div><button className="mapping-key" onClick={() => setListening("leftKey")}>{listening === "leftKey" ? "Press a key…" : profile.leftKey}</button></div>
