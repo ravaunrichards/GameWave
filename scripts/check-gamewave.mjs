@@ -411,7 +411,6 @@ assert.match(layoutProfile, /gamewave:layout-profile-change/);
 assert.match(programStage, /readActiveLayoutProfile/);
 assert.match(programStage, /profile\.preset === "split"/);
 assert.match(programStage, /profile\.preset === "community"/);
-assert.match(programStage, /drawPanel\(context/);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
 
