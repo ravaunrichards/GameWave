@@ -822,6 +822,10 @@ assert.match(gameWaveChatPanel, /gamewave_send_room_chat_message/);
 assert.match(gameWaveChatPanel, /postgres_changes/);
 assert.match(gameWaveChatPanel, /gamewave_moderate_room_chat_message/);
 assert.match(gameWaveChatPanel, /moderated_at/);
+assert.match(gameWaveChatPanel, /\.is\("moderated_at", null\)/, "Moderated messages must not appear in active chat history");
+assert.match(gameWaveChatPanel, /event: "UPDATE"/, "Moderation updates must synchronize to all realtime room subscribers");
+assert.match(guestPermissionUi, /p_allow_chat: next\.allow_chat/, "Chat permission changes must use their own RPC and not overwrite media grants");
+assert.match(gameWaveChatPanel, /\.from\("gamewave_room_chat_messages"\)/, "Chat history must come from the actual TIKORA room chat table");
 
 assert.match(floatingControls, /gamewave-host-camera-pip/, "Host camera must remain visible in a gameplay picture-in-picture preview");
 
