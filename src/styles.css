@@ -353,3 +353,6 @@
 .gamewave-host-camera-pip video{display:block;width:100%;height:100%;object-fit:cover}
 .gamewave-host-camera-pip span{position:absolute;right:6px;bottom:5px;padding:3px 5px;border-radius:5px;background:#090d1ccc;color:#f2eaff;font-size:7px;font-weight:900;letter-spacing:.8px}
 @media(max-width:600px){.gamewave-host-camera-pip{right:10px;bottom:10px;width:112px;border-radius:9px}}
+
+.gamewave-native-capture-error{display:block;padding:0 10px 8px;color:#ffba9d;font-size:8px;line-height:1.45}
+@media(prefers-reduced-motion:reduce){.gamewave-control-panel,.gamewave-host-camera-pip{scroll-behavior:auto;transition:none}}
