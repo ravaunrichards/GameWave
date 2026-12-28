@@ -877,7 +877,7 @@ assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat fe
 assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
 assert.match(layoutStudio, /\["immersive","Immersive"\].*\["pip","Picture-in-picture"\].*\["broadcast","Broadcast"\].*\["multiplayer","Multiplayer"\].*\["custom","Custom"\]/s, "Layout Studio must offer all five requested display modes");
 assert.match(programStage, /!profile\.hidden\.includes\("players"\)/, "Hidden guest panels must hide composed guest video");
-assert.match(stage, /profile\.preset === "immersive"/, "Immersive mode must omit camera and guest overlays");
+assert.match(programStage, /profile\.preset === "immersive"/, "Immersive mode must omit camera and guest overlays");
 assert.match(programStage, /remoteVideoElementsRef/, "Real subscribed guest video must be available to the program compositor");
 assert.match(programStage, /drawGuestTile\(context/, "Authorized guest video must be included in the outgoing composed stream");
 assert.match(programStage, /remoteAudioClonesRef\.current/, "Authorized guest audio must be mixed into the outgoing program stream");
