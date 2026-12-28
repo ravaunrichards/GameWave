@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { gameWaveSupabase } from "../lib/supabase";
 
-type PermissionKey = "allow_camera" | "allow_microphone" | "allow_screen_share" | "allow_game_input";
+type PermissionKey = "allow_camera" | "allow_microphone" | "allow_screen_share" | "allow_game_input" | "allow_chat";
 type Permissions = Record<PermissionKey, boolean>;
 const keys: { key: PermissionKey; label: string; description: string }[] = [
   { key: "allow_camera", label: "Camera", description: "Publish guest camera video" },
   { key: "allow_microphone", label: "Microphone", description: "Publish guest microphone audio" },
   { key: "allow_screen_share", label: "Screen share", description: "Publish a selected screen or window" },
-  { key: "allow_game_input", label: "Game input", description: "Send permitted multiplayer controls" }
+  { key: "allow_game_input", label: "Game input", description: "Send permitted multiplayer controls" },
+  { key: "allow_chat", label: "Room chat", description: "Send messages to this GameWave room" }
 ];
 
 export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
@@ -18,7 +19,8 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
     allow_camera: false,
     allow_microphone: false,
     allow_screen_share: false,
-    allow_game_input: role === "player"
+    allow_game_input: role === "player",
+    allow_chat: true
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -34,7 +36,7 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
       return;
     }
     void gameWaveSupabase.from("gamewave_room_media_permissions")
-      .select("allow_camera,allow_microphone,allow_screen_share,allow_game_input")
+      .select("allow_camera,allow_microphone,allow_screen_share,allow_game_input,allow_chat")
       .eq("room_id", roomId)
       .eq("user_id", targetUserId)
       .maybeSingle()
@@ -45,13 +47,15 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
           allow_camera: data.allow_camera === true,
           allow_microphone: data.allow_microphone === true,
           allow_screen_share: data.allow_screen_share === true,
-          allow_game_input: role === "player" && data.allow_game_input === true
+          allow_game_input: role === "player" && data.allow_game_input === true,
+          allow_chat: data.allow_chat !== false
         });
         else setPermissions({
           allow_camera: false,
           allow_microphone: false,
           allow_screen_share: false,
-          allow_game_input: role === "player"
+          allow_game_input: role === "player",
+          allow_chat: true
         });
         setLoading(false);
       });
@@ -64,6 +68,18 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
     setSaving(true);
     setMessage("");
     try {
+      if (key === "allow_chat") {
+        const { error } = await gameWaveSupabase.rpc("gamewave_set_room_chat_permission", {
+          p_room_id: roomId,
+          p_target_user_id: targetUserId,
+          p_allow_chat: next.allow_chat
+        });
+        if (error) throw error;
+        setPermissions(next);
+        setMessage(next.allow_chat ? "Room chat access restored." : "This participant can no longer send room chat messages.");
+        return;
+      }
+
       const { error } = await gameWaveSupabase.rpc("gamewave_set_room_media_permissions", {
         p_room_id: roomId,
         p_target_user_id: targetUserId,
