@@ -2,7 +2,7 @@ import { AccessToken, LiveKitAPI, TrackSource } from "livekit-server-sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid, participantIdentityMatchesUser } from "./validation.ts";
 
-const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
+const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN")?.trim() || "https://gamewave-web.onrender.com";
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

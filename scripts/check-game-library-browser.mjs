@@ -316,8 +316,15 @@ try {
       const touchLeft = neon.getByRole("button", { name: "Move left" });
       const beforeTouch = Number(await neon.getAttribute("data-player-x"));
       await touchLeft.dispatchEvent("pointerdown", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
-      await app.waitForTimeout(350);
-      await touchLeft.dispatchEvent("pointerup", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      try {
+        await app.waitForFunction(
+          before => Number(document.querySelector(".neon-drift-premium")?.getAttribute("data-player-x")) < before,
+          beforeTouch,
+          { timeout: 1500 },
+        );
+      } finally {
+        await touchLeft.dispatchEvent("pointerup", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      }
       const afterTouch = Number(await neon.getAttribute("data-player-x"));
       assert.ok(afterTouch < beforeTouch, "Neon Drift touch input must move the ship to the left");
       await neon.getByLabel("Neon Drift difficulty").selectOption("expert");
