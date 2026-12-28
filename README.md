@@ -87,3 +87,8 @@ implementation and verification status.
 ## Production Edge Function origin configuration
 
 The GameWave room functions default CORS to `https://gamewave-web.onrender.com`, the production GameWave origin. Set the server-side `GAMEWAVE_ALLOWED_ORIGIN` function secret only when intentionally overriding this for another hosted environment or local development. The browser never chooses the trusted CORS origin.
+
+
+## GameWave authoritative simulation bundle
+
+The gamewave-state Edge Function includes exact mirrored copies of the Orbit Breaker and Neon Drift deterministic gameplay cores under its own deployable bundle. CI asserts byte-for-byte equality against the client game cores before deployment. This avoids runtime imports outside the Edge Function bundle while keeping authoritative simulation rules synchronized.
