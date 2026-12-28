@@ -1,4 +1,25 @@
-export type BroadcastAction = "prepare" | "status" | "end" | "join" | "remove_participant";
+export type BroadcastAction = "prepare" | "status" | "end" | "join" | "remove_participant" | "sync_member_permissions";
+export type MediaPermissionFlags = {
+  allow_camera?: boolean;
+  allow_microphone?: boolean;
+  allow_screen_share?: boolean;
+};
+
+export const HOST_PUBLISH_SOURCES = ["camera", "microphone", "screen_share", "screen_share_audio"] as const;
+
+export function allowedPublishSources(role: string | undefined, permissions: MediaPermissionFlags | null): string[] {
+  if (role === "host") return [...HOST_PUBLISH_SOURCES];
+  if (role !== "player" && role !== "spectator") return [];
+  const sources: string[] = [];
+  if (permissions?.allow_camera === true) sources.push("camera");
+  if (permissions?.allow_microphone === true) sources.push("microphone");
+  if (permissions?.allow_screen_share === true) sources.push("screen_share", "screen_share_audio");
+  return sources;
+}
+
+export function canSubmitGameInput(role: string | undefined, allowGameInput: boolean | null | undefined): boolean {
+  return role === "host" || (role === "player" && allowGameInput !== false);
+}
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" &&
@@ -6,7 +27,7 @@ export function isUuid(value: unknown): value is string {
 }
 
 export function isBroadcastAction(value: unknown): value is BroadcastAction {
-  return value === "prepare" || value === "status" || value === "end" || value === "join" || value === "remove_participant";
+  return value === "prepare" || value === "status" || value === "end" || value === "join" || value === "remove_participant" || value === "sync_member_permissions";
 }
 
 export function isConnectedHost(input: {
