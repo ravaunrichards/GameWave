@@ -175,7 +175,7 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
         : "Adjusts gradually from measured frame rate while the game is visible."
       : "Manually selected; automatic changes are paused.";
     return { ...base, mode, preset, reason };
-  }, [mode, autoPreset, fps]);
+  }, [mode, autoPreset]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("gamewave:graphics-quality-change", { detail: profile }));
