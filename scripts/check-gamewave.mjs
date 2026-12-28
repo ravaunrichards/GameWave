@@ -881,6 +881,7 @@ assert.match(floatingControls, /onToggleGifts/, "Players must open the room gift
 assert.match(gameWaveGiftPanel, /gamewave_list_room_gift_recipients/, "Gift recipients must be restricted to connected room members");
 assert.match(gameWaveGiftPanel, /gamewave_send_room_gift/, "Gift sends must use the protected TIKORA wallet RPC");
 assert.match(gameWaveGiftPanel, /crypto\.randomUUID\(\)/, "Gift sends must include idempotency keys");
+assert.match(gameWaveGiftPanel, /balance === null \|\| total > balance/, "Gift sending must be disabled until the real wallet balance can cover the total");
 assert.match(gameWaveGiftPanel, /postgres_changes/, "Room gift effects must be subscribed through Supabase Realtime");
 assert.match(gameWaveGiftPanel, /gift_assets/, "Only published TIKORA gift assets may be displayed");
 assert.match(gameWaveGiftMigration, /wallet_transactions/, "Gift spends must be recorded in the existing TIKORA wallet transaction ledger");
