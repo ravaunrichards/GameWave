@@ -6,9 +6,11 @@ type Tile = "game" | "camera" | "chat" | "players";
 type Profile = { name: string; preset: string; tiles: Tile[]; hidden: Tile[] };
 const storageKey = "gamewave.layout-profiles.v1";
 const defaults: Profile[] = [
-  { name: "Gameplay focus", preset: "gameplay", tiles: ["game", "camera", "chat", "players"], hidden: ["chat", "players"] },
-  { name: "Creator picture-in-picture", preset: "pip", tiles: ["game", "camera", "chat", "players"], hidden: ["chat", "players"] },
-  { name: "Community split", preset: "split", tiles: ["game", "camera", "chat", "players"], hidden: [] },
+  { name: "Immersive", preset: "immersive", tiles: ["game", "camera", "chat", "players"], hidden: ["camera", "chat", "players"] },
+  { name: "Picture-in-picture", preset: "pip", tiles: ["game", "camera", "chat", "players"], hidden: ["chat", "players"] },
+  { name: "Broadcast", preset: "broadcast", tiles: ["game", "camera", "chat", "players"], hidden: ["chat"] },
+  { name: "Multiplayer", preset: "multiplayer", tiles: ["game", "camera", "chat", "players"], hidden: [] },
+  { name: "Custom", preset: "custom", tiles: ["game", "camera", "chat", "players"], hidden: ["chat"] },
 ];
 const labels: Record<Tile, string> = { game: "Gameplay", camera: "Camera", chat: "Chat", players: "Players" };
 const descriptions: Record<Tile, string> = {
@@ -25,11 +27,15 @@ function readProfiles(): Profile[] {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed) || !parsed.length) return defaults;
-    return parsed.filter((p): p is Profile => !!p && typeof p === "object" &&
+    const saved = parsed.filter((p): p is Profile => !!p && typeof p === "object" &&
       typeof p.name === "string" && typeof p.preset === "string" &&
       Array.isArray(p.tiles) && Array.isArray(p.hidden) &&
       p.tiles.every((t: unknown) => ["game", "camera", "chat", "players"].includes(String(t))) &&
       p.hidden.every((t: unknown) => ["game", "camera", "chat", "players"].includes(String(t))));
+    if (!saved.length) return defaults;
+    // Keep every valid user profile and add new built-in modes without replacing saved layouts.
+    const missingDefaults = defaults.filter(item => !saved.some(existing => existing.preset === item.preset));
+    return [...saved, ...missingDefaults];
   } catch { return defaults; }
 }
 
@@ -84,7 +90,7 @@ export default function LayoutStudio() {
 
   return <section className="page layout-studio">
     <div className="section-heading">
-      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Arrange and save a local stage preview. Gameplay and the host camera are the current composed video sources; chat and guest roster are not yet overlaid into the outgoing stream.</p></div>
+      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Choose Immersive, Picture-in-picture, Broadcast, Multiplayer or Custom. Gameplay, host camera and permitted guest video are composed; chat and guest roster tiles remain local preview elements.</p></div>
       <span className="status-live">LOCAL PROFILE STORAGE</span>
     </div>
     <div className="layout-editor-grid">
@@ -105,7 +111,7 @@ export default function LayoutStudio() {
         <div className="divider"/>
         <h4>COMPOSITION PRESETS</h4>
         <div className="preset-grid">{[
-          ["gameplay","Gameplay focus"],["pip","Picture-in-picture"],["split","Equal split"],["community","Community stage"]
+          ["immersive","Immersive"],["pip","Picture-in-picture"],["broadcast","Broadcast"],["multiplayer","Multiplayer"],["custom","Custom"]
         ].map(([id,label]) => <button key={id} className={profile.preset === id ? "preset-button selected" : "preset-button"} onClick={() => patch({ preset: id })}>{label}</button>)}</div>
         <button className="secondary-button full-width" onClick={reset}><RotateCcw size={14}/> Restore defaults</button>
       </aside>
