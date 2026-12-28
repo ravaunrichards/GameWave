@@ -9,6 +9,14 @@ Start at `/benchmarks/device-compatibility.html` on every physical device before
 
 The target device families are iPhone/iPad, Android phones/tablets across Samsung, Google, OnePlus, Xiaomi/Redmi, Motorola, Oppo, Vivo and Sony, Windows PCs, Apple Silicon/Intel Macs, Steam Deck, ROG Ally, Legion Go, Chromebooks and Linux computers. Do not claim every model is supported based only on a family label: record the exact model, chipset where known, OS and browser combination, then test that combination. Use adaptive quality and capability fallbacks for models that differ within a family.
 
+## Runtime graphics profiles
+
+The in-game graphics selector is shared across supported native GameWave games and offers Auto, Low, Balanced and High. Auto starts from conservative browser-exposed capability hints (hardware concurrency, exposed device memory, data-saver preference, reduced-motion preference and viewport class), then samples visible-tab animation frame rate and adjusts one preset at a time with hysteresis. It does not infer or certify an exact phone model when the browser hides that information. Users can override Auto at any time; the selected mode is stored locally on that device.
+
+Low reduces the Nightshift WebGL framebuffer scale, scenery instances, glow and decorative detail; it also reduces canvas-game glows, building-window detail and decorative trails. Balanced uses an intermediate framebuffer scale and scenery/detail budget. High uses the largest configured framebuffer scale and complete supported scenery/effects. Auto only changes rendering workload; it must not change physics delta, simulation speed, game rules, multiplayer state, controller mapping or saved progress. Legacy games hosted in isolated iframes retain their own graphics settings until they expose the GameWave quality bridge.
+
+The profile is a best-effort runtime adaptation, not a promise of a fixed FPS or an all-device certification. Keep recording exact model/OS/browser combinations and physical thermal results as described below.
+
 ## Before each run
 
 Record the exact device model, chipset where known, OS version, browser and version, viewport dimensions, display refresh rate, battery percentage, power mode, battery saver state, network state, date/time and ambient/thermal conditions. Use the same device and conditions for both engines. Close unrelated apps and avoid charging during comparative runs where practical.
