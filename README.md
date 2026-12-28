@@ -102,3 +102,12 @@ GameWave room chat uses the canonical TIKORA `gamewave_room_chat_messages` table
 ### Orbit Breaker touch control reliability
 
 Orbit Breaker captures the active pointer while either virtual steering button is held so steering continues even when a finger drifts outside the button bounds. Pointer up, cancellation or lost capture clears the input. Browser QA checks the live direction and actual paddle movement using a bounded wait, then always releases the pointer.
+
+
+### GameWave room gifting
+
+- TIKORA migration 233 (`20261228050000`) adds the GameWave room gift ledger and creator gross-earnings record. GameWave source module 021 maps to that single canonical migration.
+- Gifts use the existing TIKORA `gifts` catalogue and `wallets` balance, debit within a SECURITY DEFINER RPC, and write `wallet_transactions` with an idempotency key.
+- Recipients must be connected members of the same active GameWave room. Authenticated clients cannot insert or mutate gift ledger rows directly.
+- Published TIKORA gift animation assets are snapshotted onto room gift events. The event table is in Supabase Realtime for room-member gift effects.
+- Creator amounts are recorded as gross coin gifts, not cash payouts or a promise of settlement.
