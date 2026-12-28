@@ -356,7 +356,7 @@ export default function NeonDrift({
   const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
   const finished = gameOver || Boolean(finishSession);
 
-  return <div className="neon-game neon-drift-premium" data-neon-status={finished ? "finished" : "running"} data-neon-paused={paused ? "true" : "false"} data-player-x={playerX}>
+  return <div className="neon-game neon-drift-premium" data-graphics-quality={graphicsQuality.profile.preset} data-neon-status={finished ? "finished" : "running"} data-neon-paused={paused ? "true" : "false"} data-player-x={playerX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
       <div className="neon-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>NEON DRIFT</h2><small>NEON CIRCUIT · SURVIVAL RUN</small></div>
