@@ -46,6 +46,16 @@ export default function FloatingGameControls(props: Props) {
   const [gameAudioEnabled, setGameAudioEnabled] = useState(true);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [activity, setActivity] = useState(0);
+  const cameraPreviewRef = useRef<HTMLVideoElement>(null);
+  const localCameraTrack = av?.getVideoTracks().find(track => track.readyState === "live") ?? null;
+
+  useEffect(() => {
+    const video = cameraPreviewRef.current;
+    if (!video) return;
+    video.srcObject = localCameraTrack ? new MediaStream([localCameraTrack]) : null;
+    if (localCameraTrack) void video.play().catch(() => undefined);
+    return () => { video.srcObject = null; };
+  }, [localCameraTrack]);
 
   useEffect(() => {
     try { localStorage.setItem(positionKey, JSON.stringify(position)); } catch { /* optional preference */ }
@@ -114,7 +124,12 @@ export default function FloatingGameControls(props: Props) {
   function endDrag() { drag.current = null; touch(); }
 
   if (!visible) return null;
-  return <div className="gamewave-floating-controls" style={{ left: position.left, top: position.top }} onPointerDown={touch}>
+  return <>
+    {visible && localCameraTrack && <div className="gamewave-host-camera-pip" aria-label="Your camera preview while gaming">
+      <video ref={cameraPreviewRef} muted autoPlay playsInline/>
+      <span>YOU</span>
+    </div>}
+    <div className="gamewave-floating-controls" style={{ left: position.left, top: position.top }} onPointerDown={touch}>
     {expanded ? <section className="gamewave-control-panel" aria-label="Floating GameWave controls">
       <header className="gamewave-control-header">
         <button type="button" className="gamewave-drag-handle" aria-label="Drag control center" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}><Grip size={16}/></button>
@@ -151,5 +166,6 @@ export default function FloatingGameControls(props: Props) {
       </footer>
       <small className="gamewave-control-hint">Shortcuts: Ctrl + Shift + G opens controls · Ctrl + Shift + M toggles mic · Esc collapses</small>
     </section> : <button type="button" className="gamewave-control-launcher" onClick={() => { setExpanded(true); touch(); }} aria-label="Open GameWave control center"><Gamepad2 size={19}/><span>GameWave</span><ChevronUp size={15}/></button>}
-  </div>;
+    </div>
+  </>;
 }
