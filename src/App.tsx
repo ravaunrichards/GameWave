@@ -18,6 +18,7 @@ import GameLaunchStage from "./components/GameLaunchStage";
 import FloatingGameControls from "./components/FloatingGameControls";
 import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
 import { useTikoraProfileBridge } from "./hooks/useTikoraProfileBridge";
+import { useTikoraNativeGameWaveCapture } from "./hooks/useTikoraNativeGameWaveCapture";
 
 type Tab = "overview" | "library" | "multiplayer" | "broadcast" | "layouts" | "settings";
 type LayoutMode = "immersive" | "pip" | "broadcast" | "multiplayer" | "custom";
@@ -58,6 +59,7 @@ const migratedGames: GameCatalogEntry[] = [
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const tikoraProfile = useTikoraProfileBridge(embedded);
+  const nativeCapture = useTikoraNativeGameWaveCapture(embedded);
   const { session: standaloneSession, loading: standaloneAuthLoading, configured: standaloneAuthConfigured, signInWithPassword, signOut } = useGameWaveAuth(!embedded);
   const standaloneMetadata = standaloneSession?.user.user_metadata ?? {};
   const standaloneProfile = standaloneSession ? {
@@ -109,6 +111,21 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const handleBroadcastConnectedChange = useCallback((connected: boolean) => {
     setBroadcastConnected(connected);
   }, []);
+  const handleNativeCaptureStart = useCallback(() => {
+    if (!broadcastRoomId) {
+      setNotice("Join a GameWave multiplayer room before sharing your Android screen.");
+      return;
+    }
+    void nativeCapture.start(broadcastRoomId).catch(error => {
+      setNotice(error instanceof Error ? error.message : "Android gameplay capture could not start.");
+    });
+  }, [broadcastRoomId, nativeCapture.start]);
+  const handleNativeCaptureStop = useCallback(() => {
+    if (!broadcastRoomId) return;
+    void nativeCapture.stop(broadcastRoomId).catch(error => {
+      setNotice(error instanceof Error ? error.message : "Android gameplay capture could not stop.");
+    });
+  }, [broadcastRoomId, nativeCapture.stop]);
   const [notice, setNotice] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -222,6 +239,13 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         broadcastConnected={broadcastConnected}
         canGoLive={Boolean(broadcastRoomId) && (!broadcastRoomIsHost || Boolean(programStream?.getVideoTracks().some(track => track.readyState === "live")))}
         controllerCount={gamepads.length}
+        nativeCaptureAvailable={nativeCapture.available}
+        nativeCaptureActive={nativeCapture.active}
+        nativeCaptureBusy={nativeCapture.busy}
+        nativeCaptureRoomId={broadcastRoomId}
+        nativeCaptureError={nativeCapture.error}
+        onStartNativeCapture={handleNativeCaptureStart}
+        onStopNativeCapture={handleNativeCaptureStop}
         showGuestCameras={showGuestCameras}
         onToggleGuestCameras={() => setShowGuestCameras(value => !value)}
         onStartScreen={() => void beginScreen()}
