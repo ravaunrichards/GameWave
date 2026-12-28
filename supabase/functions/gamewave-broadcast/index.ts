@@ -1,4 +1,4 @@
-import { AccessToken, LiveKitAPI } from "livekit-server-sdk";
+import { AccessToken, LiveKitAPI, TrackSource } from "livekit-server-sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
@@ -50,7 +50,12 @@ async function issueLiveKitToken(input: {
     room: roomName,
     canPublish: input.publishSources.length > 0,
     canPublishData: false,
-    canPublishSources: input.publishSources as ("camera" | "microphone" | "screen_share" | "screen_share_audio")[],
+    canPublishSources: input.publishSources.map(source => ({
+      camera: TrackSource.CAMERA,
+      microphone: TrackSource.MICROPHONE,
+      screen_share: TrackSource.SCREEN_SHARE,
+      screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO
+    }[source])).filter((source): source is TrackSource => source !== undefined),
     canSubscribe: true
   });
   return {
@@ -213,13 +218,17 @@ Deno.serve(async request => {
     try {
       const host = livekitUrl.replace(/^wss:/i, "https:");
       const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
+      const sources = publishSources.map(source => ({
+        camera: TrackSource.CAMERA,
+        microphone: TrackSource.MICROPHONE,
+        screen_share: TrackSource.SCREEN_SHARE,
+        screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO
+      }[source])).filter((source): source is TrackSource => source !== undefined);
       await livekit.room.updateParticipant("gamewave-" + body.roomId, body.targetUserId!, {
-        permission: {
-          canPublish: publishSources.length > 0,
-          canSubscribe: true,
-          canPublishData: false,
-          canPublishSources: publishSources as ("camera" | "microphone" | "screen_share" | "screen_share_audio")[]
-        }
+        canPublish: sources.length > 0,
+        canSubscribe: true,
+        canPublishData: false,
+        canPublishSources: sources
       });
       return response({ updated: true, connected: true, providerConfigured: true, publishSources });
     } catch (error) {
