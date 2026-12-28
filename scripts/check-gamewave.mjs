@@ -825,6 +825,21 @@ assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must r
 assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\.toLowerCase\(\) === "g"/, "Floating control center must provide a keyboard shortcut");
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
 assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
+
+const gameWaveChatPanel = readFileSync("src/components/GameWaveChatPanel.tsx", "utf8");
+assert.match(app, /<GameWaveChatPanel/, "GameWave must render real room chat for an active room");
+assert.match(app, /showLiveChat/, "In-game chat is opt-in and must not cover gameplay by default");
+assert.match(floatingControls, /onToggleChat/, "The floating control center must open and close room chat");
+assert.match(guestPermissionUi, /gamewave_set_room_chat_permission/, "The host must control participant chat access independently");
+assert.match(guestPermissionUi, /p_allow_chat: next\.allow_chat/);
+assert.match(gameWaveChatPanel, /gamewave_send_room_chat_message/);
+assert.match(gameWaveChatPanel, /postgres_changes/);
+assert.match(gameWaveChatPanel, /gamewave_moderate_room_chat_message/);
+assert.match(gameWaveChatPanel, /moderated_at/);
+assert.match(gameWaveChatPanel, /\.is\("moderated_at", null\)/);
+assert.match(gameWaveChatPanel, /event: "UPDATE"/);
+assert.match(gameWaveChatPanel, /from\("gamewave_room_chat_messages"\)/);
+
 assert.match(floatingControls, /gamewave-host-camera-pip/, "Host camera must remain visible in a gameplay picture-in-picture preview");
 
 const captureHelpers = readFileSync("src/lib/capture.ts", "utf8");
