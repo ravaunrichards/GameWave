@@ -9,7 +9,7 @@ import NightshiftRacing3D from "./games/NightshiftRacing3D";
 import ControllerSettings from "./components/ControllerSettings";
 import { useControllerProfile } from "./hooks/useControllerProfile";
 import { useCloudGameWavePreferences } from "./hooks/useCloudGameWavePreferences";
-import { layoutProfileEvent, publishLayoutProfile } from "./lib/layout-profile";
+import { layoutProfileEvent, publishLayoutProfile, readActiveLayoutProfile } from "./lib/layout-profile";
 import type { LayoutProfile } from "./lib/layout-profile";
 import MultiplayerHub from "./components/MultiplayerHub";
 import BroadcastRecorder from "./components/BroadcastRecorder";
@@ -19,7 +19,7 @@ import LiveKitBroadcastRoom from "./components/LiveKitBroadcastRoom";
 import LayoutStudio from "./components/LayoutStudio";
 import GameLaunchStage from "./components/GameLaunchStage";
 import FloatingGameControls from "./components/FloatingGameControls";
-import GameWaveChatPanel from "./components/GameWaveChatPanel";
+import GameWaveChatPanel, { type GameWaveProgramChatMessage } from "./components/GameWaveChatPanel";
 import GameWaveRoomGifts from "./components/GameWaveRoomGifts";
 import type { GameWaveGiftEvent } from "./components/GameWaveRoomGifts";
 import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
@@ -104,6 +104,50 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     setBroadcastRoomId(roomId);
     setBroadcastRoomIsHost(isHost);
   }, []);
+
+  const selectBroadcastLayout = useCallback((mode: LayoutMode) => {
+    const current = readActiveLayoutProfile();
+    const defaultPlacements: NonNullable<LayoutProfile["placements"]> = {
+      game: { x: 0, y: 0, width: 100, height: 100 },
+      camera: { x: 74, y: 4, width: 23, height: 24 },
+      chat: { x: 75, y: 32, width: 22, height: 45 },
+      players: { x: 3, y: 68, width: 40, height: 27 },
+    };
+    const hiddenByMode: Record<Exclude<LayoutMode, "custom">, LayoutProfile["hidden"]> = {
+      immersive: ["camera", "chat", "players"],
+      pip: ["chat", "players"],
+      broadcast: ["chat"],
+      multiplayer: [],
+    };
+    const next: LayoutProfile = {
+      ...current,
+      name: mode === "custom" && current.preset === "custom" ? current.name :
+        mode === "pip" ? "Picture-in-picture" : mode[0].toUpperCase() + mode.slice(1),
+      preset: mode,
+      tiles: ["game", "camera", "chat", "players"],
+      hidden: mode === "custom"
+        ? current.preset === "custom" ? current.hidden : ["chat"]
+        : hiddenByMode[mode],
+      placements: mode === "custom" ? current.placements ?? defaultPlacements : current.placements,
+    };
+    setLayout(mode);
+    publishLayoutProfile(next);
+  }, []);
+
+  useEffect(() => {
+    const syncSelectedLayout = (event: Event) => {
+      const next = (event as CustomEvent<LayoutProfile>).detail;
+      if (next && ["immersive", "pip", "broadcast", "multiplayer", "custom"].includes(next.preset)) {
+        setLayout(next.preset as LayoutMode);
+      }
+    };
+    window.addEventListener(layoutProfileEvent, syncSelectedLayout);
+    const activePreset = readActiveLayoutProfile().preset;
+    if (["immersive", "pip", "broadcast", "multiplayer", "custom"].includes(activePreset)) {
+      setLayout(activePreset as LayoutMode);
+    }
+    return () => window.removeEventListener(layoutProfileEvent, syncSelectedLayout);
+  }, []);
   const [screen, setScreen] = useState<CaptureSession | null>(null);
   const [cameraCapture, setCameraCapture] = useState<CaptureSession | null>(null);
   const [microphoneCapture, setMicrophoneCapture] = useState<CaptureSession | null>(null);
@@ -116,6 +160,11 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [broadcastConnected, setBroadcastConnected] = useState(false);
   const [showGuestCameras, setShowGuestCameras] = useState(true);
   const [showLiveChat, setShowLiveChat] = useState(false);
+  const [programChatMessages, setProgramChatMessages] = useState<GameWaveProgramChatMessage[]>([]);
+  const handleProgramChatMessages = useCallback((messages: GameWaveProgramChatMessage[]) => {
+    setProgramChatMessages(messages.slice(-40));
+  }, []);
+  useEffect(() => { setProgramChatMessages([]); }, [broadcastRoomId]);
   const [showGifts, setShowGifts] = useState(false);
   const [programGiftEvent, setProgramGiftEvent] = useState<GameWaveGiftEvent | null>(null);
   const handleProgramGiftEvent = useCallback((event: GameWaveGiftEvent) => setProgramGiftEvent(event), []);
@@ -303,7 +352,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         </GameLaunchStage>}
       </section>}
       {tab === "multiplayer" && <MultiplayerHub onSessionChange={handleMultiplayerSession} onBroadcastRoomChange={handleBroadcastRoomChange}/>}
-      {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Manage your local capture sources. Media only enters the live broadcast after the host explicitly connects the authorized LiveKit session.</p></div><div className="broadcast-studio-actions"><button type="button" className="small-button" onClick={() => setShowGifts(true)} disabled={!broadcastRoomId || !activeProfile?.userId}><Gift size={14}/> Room gifts</button><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginCamera}><span className="source-icon"><Video/></span><span><b>Camera</b><small>{cameraCapture ? "Camera active" : "Request camera permission only"}</small></span>{cameraCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginMicrophone}><span className="source-icon"><Mic/></span><span><b>Microphone</b><small>{microphoneCapture ? "Microphone active" : "Request microphone permission only"}</small></span>{microphoneCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Browser or Android capture requires explicit device consent. Starting a source alone does not start the broadcast; the host must explicitly go live.</span></div>{avStream.getTracks().some(track => track.readyState === "live") && <button className="secondary-button full-width" onClick={stopAV}><Square size={15}/> Stop camera & microphone</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => setLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
+      {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Manage your local capture sources. Media only enters the live broadcast after the host explicitly connects the authorized LiveKit session.</p></div><div className="broadcast-studio-actions"><button type="button" className="small-button" onClick={() => setShowGifts(true)} disabled={!broadcastRoomId || !activeProfile?.userId}><Gift size={14}/> Room gifts</button><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginCamera}><span className="source-icon"><Video/></span><span><b>Camera</b><small>{cameraCapture ? "Camera active" : "Request camera permission only"}</small></span>{cameraCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginMicrophone}><span className="source-icon"><Mic/></span><span><b>Microphone</b><small>{microphoneCapture ? "Microphone active" : "Request microphone permission only"}</small></span>{microphoneCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Browser or Android capture requires explicit device consent. Starting a source alone does not start the broadcast; the host must explicitly go live.</span></div>{avStream.getTracks().some(track => track.readyState === "live") && <button className="secondary-button full-width" onClick={stopAV}><Square size={15}/> Stop camera & microphone</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => selectBroadcastLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
       {tab === "layouts" && <LayoutStudio/>}
       {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/><div className="device-row"><ShieldCheck/><div><b>Cross-device preferences</b><small>{cloudPreferences.status}</small></div><span className={cloudPreferencesRestoredUser === activeProfile?.userId && activeProfile?.userId ? "active-label" : "muted"}>{cloudPreferencesRestoredUser === activeProfile?.userId && activeProfile?.userId ? "SYNCED" : "LOCAL"}</span></div>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
       {broadcastRoomId && activeProfile?.userId && <div
@@ -315,11 +364,12 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
            userId={activeProfile.userId}
            isHost={broadcastRoomIsHost}
            compact={tab !== "broadcast"}
+           onMessagesChange={handleProgramChatMessages}
          />
        </div>}
        {broadcastRoomId && activeProfile?.userId && <GameWaveRoomGifts roomId={broadcastRoomId} userId={activeProfile.userId} visible={showGifts} onClose={() => setShowGifts(false)} onBroadcastEvent={handleProgramGiftEvent}/>}
        <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
-        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} giftEvent={programGiftEvent} onProgramStream={setProgramStream}/>
+        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} giftEvent={programGiftEvent} chatMessages={programChatMessages} showGuestCameras={showGuestCameras} onProgramStream={setProgramStream}/>
         <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange} onRemoteMediaChange={handleRemoteMediaChange}/>
         <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
       </div>

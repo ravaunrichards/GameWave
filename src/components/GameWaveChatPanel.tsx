@@ -11,11 +11,14 @@ type RoomChatMessage = {
   created_at: string;
 };
 
+export type GameWaveProgramChatMessage = Pick<RoomChatMessage, "id" | "sender_display_name" | "body" | "created_at">;
+
 type Props = {
   roomId: string;
   userId: string;
   isHost: boolean;
   compact?: boolean;
+  onMessagesChange?: (messages: GameWaveProgramChatMessage[]) => void;
 };
 
 function normalizeMessage(value: unknown): RoomChatMessage | null {
@@ -44,7 +47,7 @@ function errorText(error: unknown): string {
   return message || "Chat is temporarily unavailable.";
 }
 
-export default function GameWaveChatPanel({ roomId, userId, isHost, compact = false }: Props) {
+export default function GameWaveChatPanel({ roomId, userId, isHost, compact = false, onMessagesChange }: Props) {
   const [messages, setMessages] = useState<RoomChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -145,6 +148,12 @@ export default function GameWaveChatPanel({ roomId, userId, isHost, compact = fa
       void client.removeChannel(channel);
     };
   }, [roomId, userId]);
+
+  useEffect(() => {
+    onMessagesChange?.(messages.slice(-40).map(({ id, sender_display_name, body, created_at }) => ({
+      id, sender_display_name, body, created_at,
+    })));
+  }, [messages, onMessagesChange]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
