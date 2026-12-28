@@ -10,6 +10,7 @@ type Props = {
   remoteMedia: RemoteParticipantMedia[];
   giftEvent: GameWaveGiftEvent | null;
   chatMessages: GameWaveProgramChatMessage[];
+  showGuestCameras: boolean;
   onProgramStream: (stream: MediaStream | null) => void;
 };
 
@@ -159,7 +160,7 @@ function drawGuestTile(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, l
   ctx.strokeRect(x, y, width, height);
 }
 
-export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEvent, chatMessages, onProgramStream }: Props) {
+export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEvent, chatMessages, showGuestCameras, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const remoteVideoContainerRef = useRef<HTMLDivElement>(null);
   const remoteVideoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
@@ -380,7 +381,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
 
       // Real host-authorized guest camera and screen tracks are composed only
       // when their subscribed media is live; no simulated roster/chat panels.
-      const playersVisible = !profile.hidden.includes("players");
+      const playersVisible = showGuestCameras && !profile.hidden.includes("players");
       const guestVideos = playersVisible
         ? Array.from(remoteVideoElementsRef.current.entries())
           .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0)
