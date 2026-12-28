@@ -13,7 +13,7 @@
 > | TIKORA CI / Android + website | PASS — `52234843824` / `52234843966` |
 > | GameWave static frontend | LIVE — Render deploy `dep-dcovl07lk1mc738bdcd0`, commit `e32e2e2c9b3365d3a67d1655ce3595a33bec82dd`, `https://gamewave-web.onrender.com` |
 > | TIKORA backend | LIVE — Render deploy `dep-dcovk8mc6qcc739l4ul0`, commit `c577f504025eedbc1fba3932aa48098555825ca9` |
-> | Canonical database | TIKORA Supabase `wqakxkumflxptmhwktoz` only; migrations 231–234 present; latest GameWave migration is `20261228060000` |
+> | Canonical database | TIKORA Supabase `wqakxkumflxptmhwktoz` only; production currently has migrations 231–234. Private replay migration 235 (`20261228070000`) is in coordinated review, not yet applied. |
 > | Backend release output | Render log confirmed `migrationsVerified: 234` and `edgeFunctionsDeployed: 40` |
 > | GameWave Edge Functions | `gamewave-state` and `gamewave-broadcast` ACTIVE, version 13, `verify_jwt=true` |
 > | Security | No critical Supabase findings. GameWave chat/input defaults are false. GameWave gift RPCs are not callable by anon; private SECURITY DEFINER wrappers use fixed search paths. |
@@ -86,3 +86,11 @@ TIKORA's controlled production deployment order, mandatory release gates and rol
 - Never expose LiveKit API secrets or Supabase service-role keys to the client.
 - Do not use a new LiveKit project or duplicate integrated production configuration.
 - Do not call a phase complete while its listed validation gates are outstanding.
+
+
+## Private cloud replay delivery (in review — not yet production)
+
+- Canonical TIKORA migration 235 (`20261228070000`) creates `gamewave_recordings` and the private `gamewave-replays` Storage bucket, with host-owned RLS, 50 MB uploads, WebM/MP4 constraints, upload/ready state transitions, and owner-only private playback.
+- GameWave source module 023 mirrors TIKORA migration 235 and is registered with the numbered source migration manifest. The TIKORA production release gate now requires migration 235.
+- The browser recorder retains local downloads and offers private cloud saving/playback only to the active authenticated GameWave room host. It uses the existing TIKORA publishable client and expiring signed URLs; no public replay URLs or LiveKit Egress credentials are introduced.
+- The coordinated TIKORA and GameWave changes must pass exact-head CI, and the TIKORA migration must be applied through the normal controlled production release before cloud replay UI is deployed.
