@@ -8,10 +8,11 @@ type Props = {
   subtitle: string;
   onExit: () => void;
   onRestart: () => void;
+  showGraphicsQuality?: boolean;
   children: ReactNode;
 };
 
-export default function GameLaunchStage({ title, subtitle, onExit, onRestart, children }: Props) {
+export default function GameLaunchStage({ title, subtitle, onExit, onRestart, showGraphicsQuality = true, children }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(false);
@@ -38,7 +39,7 @@ export default function GameLaunchStage({ title, subtitle, onExit, onRestart, ch
         <div className="game-launch-title"><b>{title}</b><small>{subtitle}</small></div>
       </div>
       <div className="game-launch-actions">
-        <GraphicsQualityControl/>
+        {showGraphicsQuality && <GraphicsQualityControl/>}
         <button className={"game-launch-control" + (showControls ? " active" : "")} onClick={() => setShowControls(value => !value)} aria-expanded={showControls}><Gamepad2 size={16}/><span>Controls</span></button>
         <button className="game-launch-control" onClick={onRestart}><RotateCcw size={16}/><span>Restart</span></button>
         <button className="game-launch-control game-launch-fullscreen" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>{isFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{isFullscreen ? "Exit full screen" : "Full screen"}</span></button>
