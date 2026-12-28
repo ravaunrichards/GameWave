@@ -3,6 +3,7 @@ import { Room, RoomEvent, Track } from "livekit-client";
 import { Radio, Wifi, WifiOff } from "lucide-react";
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { gameWaveSupabase } from "../lib/supabase";
+import type { RemoteParticipantMedia } from "../lib/remote-media";
 
 type Props = {
   roomId: string | null;
@@ -13,6 +14,7 @@ type Props = {
   command?: "connect" | "disconnect" | null;
   commandId?: number;
   onConnectedChange?: (connected: boolean) => void;
+  onRemoteMediaChange?: (participants: RemoteParticipantMedia[]) => void;
 };
 
 type JoinResponse = {
@@ -25,7 +27,21 @@ type JoinResponse = {
   publishSources?: string[];
 };
 
-export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream, command = null, commandId = 0, onConnectedChange }: Props) {
+function collectRemoteParticipantMedia(room: Room): RemoteParticipantMedia[] {
+  return Array.from(room.remoteParticipants.values()).map(participant => {
+    const videoTracks: MediaStreamTrack[] = [];
+    const audioTracks: MediaStreamTrack[] = [];
+    for (const publication of participant.trackPublications.values()) {
+      const nativeTrack = publication.track?.mediaStreamTrack;
+      if (!nativeTrack || nativeTrack.readyState !== "live") continue;
+      if (nativeTrack.kind === "video") videoTracks.push(nativeTrack);
+      else if (nativeTrack.kind === "audio") audioTracks.push(nativeTrack);
+    }
+    return { identity: participant.identity, videoTracks, audioTracks };
+  }).filter(participant => participant.videoTracks.length > 0 || participant.audioTracks.length > 0);
+}
+
+export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream, command = null, commandId = 0, onConnectedChange, onRemoteMediaChange }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
   const connectedRoomIdRef = useRef<string | null>(null);
@@ -74,6 +90,11 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       });
       roomRef.current = room;
 
+      const publishRemoteMediaSnapshot = () => {
+        const participants = collectRemoteParticipantMedia(room);
+        onRemoteMediaChange?.(participants);
+        setRemoteCount(room.remoteParticipants.size);
+      };
       room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
         const element = track.attach();
         element.dataset.participant = participant.identity;
@@ -85,16 +106,19 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
           element.style.objectFit = "contain";
         }
         remoteRef.current?.appendChild(element);
+        publishRemoteMediaSnapshot();
       });
       room.on(RoomEvent.TrackUnsubscribed, track => {
         track.detach().forEach(element => element.remove());
+        queueMicrotask(publishRemoteMediaSnapshot);
       });
-      room.on(RoomEvent.ParticipantConnected, () => setRemoteCount(room.remoteParticipants.size));
-      room.on(RoomEvent.ParticipantDisconnected, () => setRemoteCount(room.remoteParticipants.size));
+      room.on(RoomEvent.ParticipantConnected, publishRemoteMediaSnapshot);
+      room.on(RoomEvent.ParticipantDisconnected, () => queueMicrotask(publishRemoteMediaSnapshot));
       room.on(RoomEvent.Disconnected, () => {
         setConnected(false);
         onConnectedChange?.(false);
         setRemoteCount(0);
+        onRemoteMediaChange?.([]);
         remoteRef.current?.replaceChildren();
         publishedTracksRef.current.forEach(track => track.stop());
         publishedTracksRef.current = [];
@@ -105,6 +129,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
 
       await room.connect(credentials.serverUrl, credentials.token);
       connectedRoomIdRef.current = roomId;
+      onRemoteMediaChange?.(collectRemoteParticipantMedia(room));
       if (isHost) {
         if (!credentials.canPublish || !programStream) throw new Error("The host broadcast token or composed program stream is unavailable.");
         const tracks = programStream.getTracks().filter(track => track.readyState === "live");
@@ -199,6 +224,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       setConnected(false);
       onConnectedChange?.(false);
       setRemoteCount(0);
+      onRemoteMediaChange?.([]);
       setStatus("Disconnected. Local capture remains under your control.");
     } finally {
       setBusy(false);
