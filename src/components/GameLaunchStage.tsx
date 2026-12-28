@@ -15,6 +15,7 @@ type Props = {
 export default function GameLaunchStage({ title, subtitle, onExit, onRestart, showGraphicsQuality = true, children }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isWindowed, setIsWindowed] = useState(false);
   const [showControls, setShowControls] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,14 @@ export default function GameLaunchStage({ title, subtitle, onExit, onRestart, sh
     }
   }
 
-  return <GraphicsQualityProvider><div className="game-launch-stage" ref={stageRef} data-game-launch="true">
+  async function toggleWindowed() {
+    if (document.fullscreenElement === stageRef.current) {
+      try { await document.exitFullscreen(); } catch { /* Preserve the current state if the browser blocks exit. */ }
+    }
+    setIsWindowed(current => !current);
+  }
+
+  return <GraphicsQualityProvider><div className={"game-launch-stage" + (isWindowed ? " game-launch-windowed" : "")} ref={stageRef} data-game-launch="true" data-windowed={isWindowed} data-fullscreen={isFullscreen}>
     <header className="game-launch-toolbar">
       <div className="game-launch-brand">
         <button className="game-launch-icon" onClick={onExit} aria-label="Exit game" title="Exit game"><ArrowLeft size={19}/></button>
@@ -42,6 +50,7 @@ export default function GameLaunchStage({ title, subtitle, onExit, onRestart, sh
         {showGraphicsQuality && <GraphicsQualityControl/>}
         <button className={"game-launch-control" + (showControls ? " active" : "")} onClick={() => setShowControls(value => !value)} aria-expanded={showControls}><Gamepad2 size={16}/><span>Controls</span></button>
         <button className="game-launch-control" onClick={onRestart}><RotateCcw size={16}/><span>Restart</span></button>
+        <button className="game-launch-control game-launch-windowed-toggle" onClick={() => void toggleWindowed()} aria-label={isWindowed ? "Expand game to full view" : "Minimize to windowed size"} title={isWindowed ? "Expand game to full view" : "Minimize to windowed size"}>{isWindowed ? <Maximize2 size={16}/> : <Minimize2 size={16}/>}<span>{isWindowed ? "Expand" : "Windowed"}</span></button>
         <button className="game-launch-control game-launch-fullscreen" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>{isFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{isFullscreen ? "Exit full screen" : "Full screen"}</span></button>
         <button className="game-launch-icon game-launch-close" onClick={onExit} aria-label="Close game" title="Close game"><X size={18}/></button>
       </div>

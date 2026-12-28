@@ -239,14 +239,34 @@ try {
   app.on("pageerror", error => appErrors.push(error.message));
   await app.goto(baseURL, { waitUntil: "networkidle", timeout: 60000 });
   await app.getByRole("button", { name: "Explore games" }).click();
+  await app.waitForFunction(() => {
+    const covers = Array.from(document.querySelectorAll("[data-game-cover]"));
+    return covers.length === 23 && new Set(covers.map(cover => cover.getAttribute("data-game-cover"))).size === 23;
+  }, null, { timeout: 10000 });
+  const coverAudit = await app.locator("[data-game-cover]").evaluateAll(covers => ({ count:covers.length, unique:new Set(covers.map(cover => cover.getAttribute("data-game-cover"))).size, accessible:covers.every(cover => Boolean(cover.getAttribute("aria-label"))) }));
+  assert.equal(coverAudit.count, 23, "Every title must have a dedicated cover illustration");
+  assert.equal(coverAudit.unique, 23, "Cover illustrations must never be mismatched or shared");
+  assert.equal(coverAudit.accessible, true, "Every cover must expose accessible identifying text");
 
   for (const id of ["neon-drift", "orbit-breaker"]) {
     await app.locator('[data-game-id="' + id + '"]').click();
-    await app.getByRole("button", { name: /Launch game/i }).click();
+    const stage = app.locator(".game-launch-stage");
+    await stage.waitFor({ state: "visible", timeout: 10000 });
+    assert.equal(await app.locator(".game-card").count(), 0, id + " launch must remove every other game card");
+    assert.equal(await app.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none", id + " launch must hide the library navigation");
+    assert.equal(await stage.getAttribute("data-windowed"), "false", id + " must start in the full-page gameplay view");
     const canvas = app.locator(".game-launch-stage canvas.neon-canvas");
     await canvas.waitFor({ state: "visible", timeout: 20000 });
     const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
     assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
+    if (id === "neon-drift") {
+      await stage.getByRole("button", { name: "Minimize to windowed size" }).click();
+      assert.equal(await stage.getAttribute("data-windowed"), "true");
+      const bounds = await stage.boundingBox();
+      assert.ok(bounds && bounds.width < 1440 && bounds.height < 900, "Windowed mode must restore a comfortable smaller play area");
+      await stage.getByRole("button", { name: "Expand game to full view" }).click();
+      assert.equal(await stage.getAttribute("data-windowed"), "false");
+    }
 
     if (id === "skybound") {
       const field = page.locator("#gcxCanvas");
@@ -373,8 +393,40 @@ try {
     await app.locator(".game-launch-stage").getByRole("button", { name: /Exit/i }).click();
   }
 
-  assert.deepEqual(appErrors, [], "The first-party 2D game launch flow must not produce uncaught errors");
-  console.log(JSON.stringify({ test: "full-existing-library-launch-smoke", passed: true, legacyGames: legacyGames.length, firstPartyGames: 2 }));
+  const migratedCatalog = [
+    ["migrated-memory","Memory Match"],["migrated-mines","Mines"],["migrated-merge","Number Merge"],
+    ["migrated-snake","Snake"],["migrated-simon","Simon Says"],["migrated-math","Math Challenge"],
+    ["migrated-scramble","Word Scramble"],["migrated-capitals","Capital Cities"],["migrated-typing","Typing Test"],
+    ["migrated-runner","Lane Runner"],["migrated-catch","Star Catch"],["migrated-pursuit","Street Pursuit"],
+    ["migrated-nightshift","Nightshift Racing"],["migrated-moto","Velocity Moto"],["migrated-garden","Garden Guardians"],
+    ["migrated-forge","Battle Forge"],["migrated-strikers","World Strikers"],["migrated-skybound","Skybound Adventure"],
+    ["migrated-void","Void Frontier"],["migrated-chess","Grandmaster Canvas"],["migrated-cards","Card Arena"]
+  ];
+  for (const [id, title] of migratedCatalog) {
+    await app.locator('[data-game-id="' + id + '"]').click();
+    const stage = app.locator(".game-launch-stage");
+    await stage.waitFor({ state: "visible", timeout: 10000 });
+    assert.equal(await stage.locator(".game-launch-title b").textContent(), title, id + " must open its correctly named dedicated screen");
+    assert.equal(await app.locator(".game-card").count(), 0, id + " must not leave the old library on screen");
+    const frame = stage.locator("iframe");
+    await frame.waitFor({ state: "attached", timeout: 10000 });
+    assert.ok((await frame.getAttribute("src")).includes("game=" + id.replace("migrated-","")), id + " must launch its own matching runtime");
+    await stage.getByRole("button", { name: "Exit game" }).click();
+    await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });
+  }
+
+  await app.getByRole("button", { name: "Creator studio" }).click();
+  await app.getByRole("button", { name: "Layout editor" }).click();
+  const layoutStudio = app.locator(".layout-studio");
+  await layoutStudio.waitFor({ state: "visible", timeout: 10000 });
+  const layoutBounds = await layoutStudio.boundingBox();
+  assert.ok(layoutBounds && layoutBounds.height > 500, "Layout Editor must open as its own full-page workspace");
+  await app.getByRole("button", { name: "Discover & play" }).click();
+  await app.getByRole("button", { name: "Command center" }).click();
+  await app.locator(".hero").waitFor({ state: "visible", timeout: 5000 });
+
+  assert.deepEqual(appErrors, [], "The GameWave navigation and direct launch flow must not produce uncaught errors");
+  console.log(JSON.stringify({ test: "full-existing-library-launch-smoke", passed: true, legacyGames: legacyGames.length, firstPartyGames: 2, directLaunches: migratedCatalog.length + 2, uniqueCovers: coverAudit.unique, windowedRestore: true, dropdownNavigation: true, fullPageLayoutStudio: true }));
 } finally {
   await browser.close();
 }
