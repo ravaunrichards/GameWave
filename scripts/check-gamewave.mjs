@@ -124,6 +124,7 @@ const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
 const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
+const stage = programStage;
 const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "utf8");
 const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8");
 const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
