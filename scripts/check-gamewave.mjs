@@ -530,10 +530,15 @@ assert.match(graphicsControl, /High/);
 assert.match(graphicsControl, /Reset to automatic/);
 assert.match(gameLaunchStage, /GraphicsQualityProvider/);
 assert.match(gameLaunchStage, /GraphicsQualityControl/);
+assert.match(gameLaunchStage, /showGraphicsQuality/);
+assert.match(gameLaunchStage, /showGraphicsQuality &&/);
+assert.match(app, /showGraphicsQuality=\{!game\.sourceGameId/);
 assert.match(neonDrift, /graphicsPresetRef.current/);
 assert.match(neonDrift, /quality === "balanced"/);
+assert.match(neonDrift, /data-graphics-quality/);
 assert.match(orbitBreaker, /graphicsPresetRef.current/);
 assert.match(orbitBreaker, /quality === "balanced"/);
+assert.match(orbitBreaker, /data-graphics-quality/);
 assert.match(styles, /\.nightshift3d-stage canvas/);
 assert.match(styles, /\.nightshift-classic-shell iframe/);
 
