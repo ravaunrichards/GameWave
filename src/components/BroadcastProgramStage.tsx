@@ -20,23 +20,6 @@ function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: nu
   ctx.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
 }
 
-function drawPanel(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, title: string, detail: string) {
-  ctx.save();
-  ctx.fillStyle = "rgba(8, 13, 27, .94)";
-  ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = "rgba(183, 151, 255, .72)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
-  ctx.fillStyle = "#e8ddff";
-  ctx.textAlign = "left";
-  ctx.font = "700 20px system-ui, sans-serif";
-  ctx.fillText(title, x + 20, y + 34);
-  ctx.fillStyle = "#a8b4cc";
-  ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText(detail, x + 20, y + 62, Math.max(30, width - 40));
-  ctx.restore();
-}
-
 function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: number, y: number) {
   const insetWidth = width;
   const insetHeight = width * 9 / 16;
@@ -183,8 +166,6 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
       const profile = layoutProfileRef.current;
       const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
-      const chatVisible = !profile.hidden.includes("chat");
-      const playersVisible = !profile.hidden.includes("players");
 
       if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
         const gutter = 12;
@@ -194,17 +175,11 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
         context.fillStyle = "#080d18";
         context.fillRect(panelWidth, 0, gutter, HEIGHT);
       } else if (profile.preset === "community" && screenReady) {
-        const mainWidth = 900;
-        const sideX = 916;
-        drawCover(context, screenVideo, 0, 0, mainWidth, HEIGHT);
-        if (cameraVisible && cameraReady) drawCover(context, cameraVideo, sideX, 0, WIDTH - sideX, 260);
-        else drawPanel(context, sideX, 0, WIDTH - sideX, 260, "CAMERA", "Camera panel is hidden or unavailable.");
-        let nextY = 276;
-        if (playersVisible) {
-          drawPanel(context, sideX, nextY, WIDTH - sideX, chatVisible ? 190 : HEIGHT - nextY, "PLAYERS", "Room participants appear in this panel.");
-          nextY += 206;
-        }
-        if (chatVisible) drawPanel(context, sideX, nextY, WIDTH - sideX, HEIGHT - nextY, "LIVE CHAT", "Chat messages appear here when the host app connects its chat feed.");
+        // Until the real TIKORA chat and roster feeds are connected, never paint
+        // placeholder panels into the outgoing broadcast. Keep real gameplay and
+        // the actual host camera as the only composed video sources.
+        drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
+        if (cameraVisible && cameraReady) drawPip(context, cameraVideo, 320, 28);
       } else {
         if (screenReady) drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
         else if (cameraReady) drawCover(context, cameraVideo, 0, 0, WIDTH, HEIGHT);
@@ -220,18 +195,6 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
         if (cameraVisible && screenReady && cameraReady) {
           const pipWidth = profile.preset === "pip" ? 420 : 320;
           drawPip(context, cameraVideo, pipWidth, profile.preset === "pip" ? 28 : HEIGHT - pipWidth * 9 / 16 - 28);
-        }
-        if (chatVisible || playersVisible) {
-          const panelWidth = 270;
-          const panelHeight = 76;
-          const panels = Number(chatVisible) + Number(playersVisible);
-          const startX = WIDTH - 28 - panelWidth;
-          let y = HEIGHT - 28 - panels * (panelHeight + 8);
-          if (playersVisible) {
-            drawPanel(context, startX, y, panelWidth, panelHeight, "PLAYERS", "Room roster panel");
-            y += panelHeight + 8;
-          }
-          if (chatVisible) drawPanel(context, startX, y, panelWidth, panelHeight, "LIVE CHAT", "Chat feed panel");
         }
       }
 
