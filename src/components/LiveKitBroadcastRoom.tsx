@@ -206,7 +206,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
     if (command === "disconnect") void disconnect();
   }, [command, commandId]);
 
-  return <section className="settings-panel" aria-labelledby="livekit-broadcast-title" style={{ marginTop: 20 }}>
+  return <section className="settings-panel" aria-labelledby="livekit-broadcast-title" data-remote-count={remoteCount} style={{ marginTop: 20 }}>
     <div className="section-heading">
       <div><span className="eyebrow">LIVE MEDIA TRANSPORT</span><h3 id="livekit-broadcast-title">LiveKit broadcast</h3></div>
       <span className="secure-pill">{connected ? <Wifi size={14}/> : <WifiOff size={14}/>} {connected ? "Connected" : "Offline"}</span>
