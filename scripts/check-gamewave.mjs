@@ -408,7 +408,8 @@ assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i
 
 const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
 const gameWaveGiftPanel = readFileSync("src/components/GameWaveRoomGifts.tsx", "utf8");
-const gameWaveGiftMigration = readFileSync("supabase/migrations/021_gamewave_room_gifts.sql", "utf8");
+const gameWaveGiftMigration = readFileSync("supabase/migrations/021_gamewave_guest_permissions_fail_closed.sql",
+  "supabase/migrations/022_gamewave_room_gifts.sql", "utf8");
 const layoutProfile = readFileSync("src/lib/layout-profile.ts", "utf8");
 assert.match(layoutStudio, /publishLayoutProfile/);
 assert.match(layoutProfile, /active-layout-profile/);
