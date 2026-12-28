@@ -10,10 +10,10 @@ export const activeLayoutStorageKey = "gamewave.active-layout-profile.v1";
 export const layoutProfileEvent = "gamewave:layout-profile-change";
 
 const fallbackProfile: LayoutProfile = {
-  name: "Gameplay focus",
-  preset: "gameplay",
+  name: "Immersive",
+  preset: "immersive",
   tiles: ["game", "camera", "chat", "players"],
-  hidden: ["chat", "players"]
+  hidden: ["camera", "chat", "players"]
 };
 
 export function isLayoutProfile(value: unknown): value is LayoutProfile {

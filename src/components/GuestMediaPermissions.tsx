@@ -19,8 +19,8 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
     allow_camera: false,
     allow_microphone: false,
     allow_screen_share: false,
-    allow_game_input: role === "player",
-    allow_chat: true
+    allow_game_input: false,
+    allow_chat: false
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -48,13 +48,13 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
           allow_microphone: data.allow_microphone === true,
           allow_screen_share: data.allow_screen_share === true,
           allow_game_input: role === "player" && data.allow_game_input === true,
-          allow_chat: data.allow_chat !== false
+          allow_chat: data.allow_chat === true
         });
         else setPermissions({
           allow_camera: false,
           allow_microphone: false,
           allow_screen_share: false,
-          allow_game_input: role === "player",
+          allow_game_input: false,
           allow_chat: true
         });
         setLoading(false);

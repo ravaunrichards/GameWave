@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_gamewave_descriptive_title.sql",
   "nativeSupabaseCompatibility": "The clean numbered source files are materialized as <14-digit-version>_<filename>.sql in an isolated Supabase CLI workdir. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The original 18 GameWave migrations remain historical source provenance consolidated into TIKORA global migration 203. Source module 019 maps to TIKORA global migration 231 (20261228024000); source module 020 maps to TIKORA global migration 232 (20261228035000). These source files must only be applied through the single TIKORA migration manifest and never to a separate GameWave Supabase project.",
+  "historyPolicy": "The original 18 GameWave migrations remain historical source provenance consolidated into TIKORA global migration 203. Source module 019 maps to TIKORA global migration 231 (20261228024000); source module 020 maps to TIKORA global migration 232 (20261228035000). These source files must only be applied through the single TIKORA migration manifest and never to a separate GameWave Supabase project. Source module 021 maps to TIKORA global migration 233 (20261228050000); it makes guest chat and game input opt-in and fail-closed.",
   "integrationPolicy": "All GameWave schema, functions, realtime publication and authorization run inside the one existing TIKORA Supabase project. The TIKORA global migration manifest is authoritative; GameWave source migrations are reference history only.",
   "entries": [
     {
@@ -125,6 +125,12 @@
       "version": "20261228035000",
       "file": "020_gamewave_room_chat_and_moderation.sql",
       "gitBlobSha1": "2fe20dcbc3cf964ac6fec8654e5ede8cdf6e65ac"
+    },
+    {
+      "sequence": 21,
+      "version": "20261228050000",
+      "file": "021_gamewave_guest_permissions_fail_closed.sql",
+      "gitBlobSha1": "9e3088f658836d74b987c09d31570567357361d8"
     }
   ]
 }

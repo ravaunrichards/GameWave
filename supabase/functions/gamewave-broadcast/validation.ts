@@ -18,7 +18,7 @@ export function allowedPublishSources(role: string | undefined, permissions: Med
 }
 
 export function canSubmitGameInput(role: string | undefined, allowGameInput: boolean | null | undefined): boolean {
-  return role === "host" || (role === "player" && allowGameInput !== false);
+  return role === "host" || (role === "player" && allowGameInput === true);
 }
 
 export function isUuid(value: unknown): value is string {

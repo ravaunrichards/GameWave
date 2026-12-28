@@ -112,7 +112,7 @@ Deno.serve(async request => {
       .eq("user_id", authData.user.id)
       .maybeSingle();
     if (permissionError) return response({ error: "game_input_permission_lookup_failed" }, 500);
-    if (permissions?.allow_game_input === false) return response({ error: "game_input_permission_denied" }, 403);
+    if (permissions?.allow_game_input !== true) return response({ error: "game_input_permission_denied" }, 403);
   }
   if (session.status !== "running") return response({ error: "session_not_running" }, 409);
 

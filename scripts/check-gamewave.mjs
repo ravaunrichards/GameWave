@@ -79,6 +79,7 @@ const required = [
   "src/components/GuestMediaPermissions.tsx",
   "src/components/FloatingGameControls.tsx",
   "supabase/migrations/019_gamewave_room_media_permissions.sql",
+  "supabase/migrations/021_gamewave_guest_permissions_fail_closed.sql",
   "supabase/functions/gamewave-broadcast/index.ts",
   "supabase/functions/gamewave-broadcast/deno.json",
   "deno.json",
@@ -123,6 +124,7 @@ const secondGame = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 const capture = readFileSync("src/lib/capture.ts", "utf8");
 const recorder = readFileSync("src/components/BroadcastRecorder.tsx", "utf8");
 const programStage = readFileSync("src/components/BroadcastProgramStage.tsx", "utf8");
+const stage = programStage;
 const broadcastUi = readFileSync("src/components/BroadcastSessionControl.tsx", "utf8");
 const liveKitUi = readFileSync("src/components/LiveKitBroadcastRoom.tsx", "utf8");
 const broadcastFunction = readFileSync("supabase/functions/gamewave-broadcast/index.ts", "utf8");
@@ -799,6 +801,7 @@ assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB b
 const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
 const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
 const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
+const failClosedPermissionMigration = readFileSync("supabase/migrations/021_gamewave_guest_permissions_fail_closed.sql", "utf8");
 assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
 assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
 assert.match(app, /cameraAndMicStream=/, "LiveKit must receive the local guest camera and microphone tracks");
@@ -812,6 +815,8 @@ assert.match(broadcastFunction, /participantIdentityMatchesUser\(/, "Companion n
 assert.match(broadcastValidation, /participantIdentityMatchesUser/, "Identity matching must be separately unit tested");
 assert.match(broadcastFunction, /canPublishData:\s*false/, "Room data publishing must remain disabled for guest media-only grants");
 assert.match(stateRelay, /allow_game_input/, "Authoritative simulation must enforce the host's player input permission");
+assert.match(stateRelay, /permissions\?\.allow_game_input !== true/, "Missing guest input permission must be denied by the server");
+assert.match(broadcastValidation, /allowGameInput === true/, "The shared input policy helper must require an explicit grant");
 
 const stateGameCoreMirrorOrbit = readFileSync("supabase/functions/gamewave-state/src/games/orbit-breaker-core.js", "utf8");
 const stateGameCoreMirrorNeon = readFileSync("supabase/functions/gamewave-state/src/games/neon-drift-core.js", "utf8");
@@ -873,6 +878,9 @@ assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture m
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
 assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
+assert.match(layoutStudio, /\["immersive","Immersive"\].*\["pip","Picture-in-picture"\].*\["broadcast","Broadcast"\].*\["multiplayer","Multiplayer"\].*\["custom","Custom"\]/s, "Layout Studio must offer all five requested display modes");
+assert.match(programStage, /!profile\.hidden\.includes\("players"\)/, "Hidden guest panels must hide composed guest video");
+assert.match(programStage, /profile\.preset === "immersive"/, "Immersive mode must omit camera and guest overlays");
 assert.match(programStage, /remoteVideoElementsRef/, "Real subscribed guest video must be available to the program compositor");
 assert.match(programStage, /drawGuestTile\(context/, "Authorized guest video must be included in the outgoing composed stream");
 assert.match(programStage, /remoteAudioClonesRef\.current/, "Authorized guest audio must be mixed into the outgoing program stream");
@@ -889,6 +897,13 @@ assert.match(liveKitUi, /publishedProgramTracksRef/, "Composed host program trac
 
 
 assert.match(mediaPermissionMigration, /enable row level security/i);
+assert.match(failClosedPermissionMigration, /alter column allow_game_input set default false/i);
+assert.match(failClosedPermissionMigration, /alter column allow_chat set default false/i);
+assert.match(failClosedPermissionMigration, /coalesce\(p\.allow_chat, false\)/);
+assert.match(failClosedPermissionMigration, /m\.role = .host./);
+assert.match(guestPermissionUi, /allow_game_input: false/);
+assert.match(guestPermissionUi, /allow_chat: false/);
+assert.match(guestPermissionUi, /data\.allow_chat === true/);
 assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
 assert.match(mediaPermissionMigration, /gamewave\.member_media_permissions_updated|room\.member_media_permissions_updated/);
