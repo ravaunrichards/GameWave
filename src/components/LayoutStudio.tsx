@@ -1,23 +1,39 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Camera, Gamepad2, MessageSquare, MonitorPlay, RotateCcw, Save, Users } from "lucide-react";
-import { publishLayoutProfile } from "../lib/layout-profile";
+import { isLayoutProfile, publishLayoutProfile, type LayoutPlacement, type LayoutProfile, type LayoutTile } from "../lib/layout-profile";
 
-type Tile = "game" | "camera" | "chat" | "players";
-type Profile = { name: string; preset: string; tiles: Tile[]; hidden: Tile[] };
+type Tile = LayoutTile;
+type Profile = LayoutProfile;
+type Gesture = {
+  tile: Tile;
+  mode: "move" | "resize";
+  pointerId: number;
+  startX: number;
+  startY: number;
+  rectWidth: number;
+  rectHeight: number;
+  placement: LayoutPlacement;
+};
 const storageKey = "gamewave.layout-profiles.v1";
+const defaultPlacements: Record<Tile, LayoutPlacement> = {
+  game: { x: 0, y: 0, width: 100, height: 100 },
+  camera: { x: 74, y: 4, width: 23, height: 24 },
+  chat: { x: 75, y: 32, width: 22, height: 45 },
+  players: { x: 3, y: 68, width: 40, height: 27 },
+};
 const defaults: Profile[] = [
   { name: "Immersive", preset: "immersive", tiles: ["game", "camera", "chat", "players"], hidden: ["camera", "chat", "players"] },
   { name: "Picture-in-picture", preset: "pip", tiles: ["game", "camera", "chat", "players"], hidden: ["chat", "players"] },
   { name: "Broadcast", preset: "broadcast", tiles: ["game", "camera", "chat", "players"], hidden: ["chat"] },
   { name: "Multiplayer", preset: "multiplayer", tiles: ["game", "camera", "chat", "players"], hidden: [] },
-  { name: "Custom", preset: "custom", tiles: ["game", "camera", "chat", "players"], hidden: ["chat"] },
+  { name: "Custom", preset: "custom", tiles: ["game", "camera", "chat", "players"], hidden: ["chat"], placements: defaultPlacements },
 ];
 const labels: Record<Tile, string> = { game: "Gameplay", camera: "Camera", chat: "Chat", players: "Players" };
 const descriptions: Record<Tile, string> = {
-  game: "Primary gameplay canvas",
-  camera: "Creator camera overlay",
-  chat: "Chat layout placeholder (not connected to a live feed)",
-  players: "Guest layout preview (not a live roster)",
+  game: "Primary gameplay source",
+  camera: "Host camera overlay",
+  chat: "Preview only until the live chat composition adapter is connected",
+  players: "Real subscribed guest video; the preview uses labelled placeholders",
 };
 const icons = { game: Gamepad2, camera: Camera, chat: MessageSquare, players: Users };
 
@@ -25,24 +41,25 @@ function readProfiles(): Profile[] {
   try {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as unknown;
+    const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed) || !parsed.length) return defaults;
-    const saved = parsed.filter((p): p is Profile => !!p && typeof p === "object" &&
-      typeof p.name === "string" && typeof p.preset === "string" &&
-      Array.isArray(p.tiles) && Array.isArray(p.hidden) &&
-      p.tiles.every((t: unknown) => ["game", "camera", "chat", "players"].includes(String(t))) &&
-      p.hidden.every((t: unknown) => ["game", "camera", "chat", "players"].includes(String(t))));
+    const saved = parsed.filter(isLayoutProfile);
     if (!saved.length) return defaults;
-    // Keep every valid user profile and add new built-in modes without replacing saved layouts.
     const missingDefaults = defaults.filter(item => !saved.some(existing => existing.preset === item.preset));
     return [...saved, ...missingDefaults];
   } catch { return defaults; }
+}
+
+function placementFor(profile: Profile, tile: Tile): LayoutPlacement {
+  return profile.placements?.[tile] ?? defaultPlacements[tile];
 }
 
 export default function LayoutStudio() {
   const [profiles, setProfiles] = useState<Profile[]>(readProfiles);
   const [active, setActive] = useState(0);
   const [dragging, setDragging] = useState<Tile | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const gestureRef = useRef<Gesture | null>(null);
   const profile = profiles[Math.min(active, profiles.length - 1)] ?? defaults[0];
   const visible = useMemo(() => profile.tiles.filter(tile => !profile.hidden.includes(tile)), [profile]);
   useEffect(() => {
@@ -71,6 +88,41 @@ export default function LayoutStudio() {
     patch({ tiles });
     setDragging(null);
   }
+  function beginPlacementEdit(event: ReactPointerEvent<HTMLElement>, tile: Tile, mode: Gesture["mode"]) {
+    if (profile.preset !== "custom") return;
+    const canvas = canvasRef.current;
+    const rect = canvas?.getBoundingClientRect();
+    if (!canvas || !rect?.width || !rect.height) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* capture may be unavailable */ }
+    gestureRef.current = {
+      tile, mode, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
+      rectWidth: rect.width, rectHeight: rect.height,
+      placement: { ...placementFor(profile, tile) },
+    };
+  }
+  function updatePlacement(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = gestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId || profile.preset !== "custom") return;
+    const dx = (event.clientX - gesture.startX) / gesture.rectWidth * 100;
+    const dy = (event.clientY - gesture.startY) / gesture.rectHeight * 100;
+    const minWidth = gesture.tile === "game" ? 40 : 10;
+    const minHeight = gesture.tile === "game" ? 40 : 10;
+    let next = { ...gesture.placement };
+    if (gesture.mode === "move") {
+      next.x = Math.max(0, Math.min(100 - next.width, gesture.placement.x + dx));
+      next.y = Math.max(0, Math.min(100 - next.height, gesture.placement.y + dy));
+    } else {
+      next.width = Math.max(minWidth, Math.min(100 - next.x, gesture.placement.width + dx));
+      next.height = Math.max(minHeight, Math.min(100 - next.y, gesture.placement.height + dy));
+    }
+    patch({ placements: { ...profile.placements, [gesture.tile]: next } });
+  }
+  function endPlacementEdit(event: ReactPointerEvent<HTMLDivElement>) {
+    if (gestureRef.current?.pointerId === event.pointerId) gestureRef.current = null;
+  }
   function saveAs() {
     const name = window.prompt("Name this layout profile", "My layout");
     if (!name?.trim()) return;
@@ -90,8 +142,8 @@ export default function LayoutStudio() {
 
   return <section className="page layout-studio">
     <div className="section-heading">
-      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Choose Immersive, Picture-in-picture, Broadcast, Multiplayer or Custom. Gameplay, host camera and permitted guest video are composed; chat and guest roster tiles remain local preview elements.</p></div>
-      <span className="status-live">LOCAL PROFILE STORAGE</span>
+      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Choose one of five stage modes. In Custom, drag panel headers to move them and the corner handles to resize them; gameplay, camera and subscribed guest video use those saved positions. Chat remains a preview tile until its live overlay is connected.</p></div>
+      <span className="status-live">SAVED PROFILES</span>
     </div>
     <div className="layout-editor-grid">
       <aside className="layout-editor-controls">
@@ -116,17 +168,25 @@ export default function LayoutStudio() {
         <button className="secondary-button full-width" onClick={reset}><RotateCcw size={14}/> Restore defaults</button>
       </aside>
       <div className="layout-editor-preview">
-        <div className="layout-editor-toolbar"><div><b>LAYOUT PREVIEW</b><small>Preview panel order; not yet composed into outgoing video</small></div><span>{visible.length} PANELS ACTIVE</span></div>
-        <div className={"layout-canvas preset-" + profile.preset}>
+        <div className="layout-editor-toolbar"><div><b>LAYOUT PREVIEW</b><small>{profile.preset === "custom" ? "Drag headers to move and the lower-right handles to resize" : "Preview panel order; choose Custom for free positioning"}</small></div><span>{visible.length} PANELS ACTIVE</span></div>
+        <div ref={canvasRef} onPointerMove={updatePlacement} onPointerUp={endPlacementEdit} onPointerCancel={endPlacementEdit} className={"layout-canvas preset-" + profile.preset}>
           {visible.map(tile => {
             const Icon = icons[tile];
-            return <div key={tile} draggable onDragStart={() => setDragging(tile)} onDragOver={event => event.preventDefault()} onDrop={() => move(tile)} onDragEnd={() => setDragging(null)} className={"layout-tile tile-" + tile + (dragging === tile ? " dragging" : "")}>
-              <div className="layout-tile-head"><span><Icon size={14}/>{labels[tile]}</span><small>DRAG TO REORDER</small></div>
-              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Chat layout preview</b><small>Visual placeholder only; no live chat feed is connected</small></> : <><Users size={26}/><b>Guest layout preview</b><small>Layout preview only; actual participant feeds are separate LiveKit media</small></>}</div>
+            const placement = placementFor(profile, tile);
+            const customStyle = profile.preset === "custom" ? {
+              left: placement.x + "%", top: placement.y + "%",
+              width: placement.width + "%", height: placement.height + "%",
+            } : undefined;
+            return <div key={tile} draggable={profile.preset !== "custom"} onDragStart={() => setDragging(tile)} onDragOver={event => event.preventDefault()} onDrop={() => move(tile)} onDragEnd={() => setDragging(null)} style={customStyle} className={"layout-tile tile-" + tile + (profile.preset === "custom" ? " custom-position" : "") + (dragging === tile ? " dragging" : "")}>
+              <div className="layout-tile-head" onPointerDown={profile.preset === "custom" ? event => beginPlacementEdit(event, tile, "move") : undefined}>
+                <span><Icon size={14}/>{labels[tile]}</span><small>{profile.preset === "custom" ? "DRAG TO MOVE" : "DRAG TO REORDER"}</small>
+              </div>
+              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Chat layout preview</b><small>Visual placeholder only; no live chat feed is connected</small></> : <><Users size={26}/><b>Guest layout preview</b><small>Real subscribed participant video uses this panel's saved size and position</small></>}</div>
+              {profile.preset === "custom" && <button type="button" className="layout-resize-handle" aria-label={"Resize " + labels[tile]} onPointerDown={event => beginPlacementEdit(event, tile, "resize")} />}
             </div>;
           })}
         </div>
-        <p className="layout-editor-note">This editor saves profiles in this browser only. Server-synced profiles, per-scene transitions, exact drag positioning, resizing, and multi-device sync are still release work.</p>
+        <p className="layout-editor-note">Custom positions and sizes are saved with the selected profile and feed the outgoing game, camera and permitted guest-video compositor. Chat stays preview-only until a live chat overlay renderer is connected.</p>
       </div>
     </div>
   </section>;
