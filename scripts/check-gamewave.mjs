@@ -888,6 +888,10 @@ assert.match(gameWaveGiftMigration, /wallet_transactions/, "Gift spends must be 
 assert.match(gameWaveGiftMigration, /gamewave_room_creator_gift_earnings/, "Gift sends must record creator gross earnings without creating cash payouts");
 assert.match(gameWaveGiftMigration, /gamewave_room_gift_events/, "GameWave gift events must be isolated from LIVE room gift events");
 assert.match(gameWaveGiftMigration, /supabase_realtime/, "GameWave gift events must be Realtime published");
+assert.match(app, /onBroadcastEvent=\{handleProgramGiftEvent\}/, "Realtime gift events must be forwarded to the composed broadcast");
+assert.match(app, /giftEvent=\{programGiftEvent\}/, "The composed broadcast must receive the current gift event");
+assert.match(programStage, /COMBO ×/, "Gift sender, recipient, quantity and combo must appear in the outgoing program canvas");
+assert.match(programStage, /giftMediaRef/, "Published gift image/video assets must be included in the outgoing canvas composition");
 
 
 
