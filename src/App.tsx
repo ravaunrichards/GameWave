@@ -19,6 +19,7 @@ import FloatingGameControls from "./components/FloatingGameControls";
 import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
 import { useTikoraProfileBridge } from "./hooks/useTikoraProfileBridge";
 import { useTikoraNativeGameWaveCapture } from "./hooks/useTikoraNativeGameWaveCapture";
+import type { RemoteParticipantMedia } from "./lib/remote-media";
 
 type Tab = "overview" | "library" | "multiplayer" | "broadcast" | "layouts" | "settings";
 type LayoutMode = "immersive" | "pip" | "broadcast" | "multiplayer" | "custom";
@@ -108,6 +109,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [notice, setNotice] = useState("");
   const [broadcastConnected, setBroadcastConnected] = useState(false);
   const [showGuestCameras, setShowGuestCameras] = useState(true);
+  const [remoteMedia, setRemoteMedia] = useState<RemoteParticipantMedia[]>([]);
   const [broadcastCommand, setBroadcastCommand] = useState<"connect" | "disconnect" | null>(null);
   const [broadcastCommandId, setBroadcastCommandId] = useState(0);
   const issueBroadcastCommand = useCallback((command: "connect" | "disconnect") => {
@@ -116,6 +118,9 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   }, []);
   const handleBroadcastConnectedChange = useCallback((connected: boolean) => {
     setBroadcastConnected(connected);
+  }, []);
+  const handleRemoteMediaChange = useCallback((participants: RemoteParticipantMedia[]) => {
+    setRemoteMedia(participants);
   }, []);
   const handleNativeCaptureStart = useCallback(() => {
     if (!broadcastRoomId) {
@@ -262,8 +267,8 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       {tab === "layouts" && <LayoutStudio/>}
       {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
       <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
-        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} onProgramStream={setProgramStream}/>
-        <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange}/>
+        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} onProgramStream={setProgramStream}/>
+        <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange} onRemoteMediaChange={handleRemoteMediaChange}/>
         <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
       </div>
       <FloatingGameControls
