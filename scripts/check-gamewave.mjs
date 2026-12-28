@@ -876,6 +876,16 @@ assert.match(app, /const userId = activeProfile\?\.userId;[\s\S]{0,220}cloudPref
 assert.doesNotMatch(app.slice(app.indexOf("const onLayoutChange") - 120, app.indexOf("const onLayoutChange")), /standaloneSession/, "Layout cloud sync must not depend on the standalone auth client");
 assert.match(app, /cloudPreferencesRestoredUser/);
 
+assert.match(recorder, /from\(["']gamewave_recordings["']\)/, "Cloud replay metadata must use the canonical TIKORA GameWave recordings table");
+assert.match(recorder, /from\(["']gamewave-replays["']\)/, "Cloud replay objects must use the private GameWave Storage bucket");
+assert.match(recorder, /MAX_PRIVATE_REPLAY_BYTES = 50 \* 1024 \* 1024/, "Cloud replay uploads must respect the 50 MB bucket limit");
+assert.match(recorder, /status: "uploading"/, "A replay metadata row must be created before its file upload");
+assert.match(recorder, /status: "ready"/, "A replay must be marked ready only after a confirmed upload");
+assert.match(recorder, /createSignedUrl\(replay\.storage_path, SIGNED_REPLAY_URL_SECONDS\)/, "Replay playback must use private expiring signed URLs");
+assert.doesNotMatch(recorder, /getPublicUrl\(/, "GameWave replay files must never use public Storage URLs");
+assert.match(recorder, /\.eq\("host_user_id", userId\)/, "Saved replay operations must be scoped to the authenticated room host");
+assert.match(app, /roomId=\{broadcastRoomId\} userId=\{activeProfile\?\.userId \?\? null\} isHost=\{broadcastRoomIsHost\}/, "The recorder must receive the active authenticated GameWave host identity");
+
 assert.match(app, /<GameWaveRoomGifts/, "An active GameWave room must render its room gift tray");
 assert.match(app, /showGifts=\{showGifts\}/, "Floating gameplay controls must expose room gift tray visibility");
 assert.match(floatingControls, /onToggleGifts/, "Players must open the room gift panel without leaving gameplay");
