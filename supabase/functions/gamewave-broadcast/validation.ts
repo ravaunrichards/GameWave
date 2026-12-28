@@ -48,3 +48,9 @@ export function canJoinBroadcast(input: {
   return ["host", "player", "spectator"].includes(input.memberRole ?? "") &&
     input.memberState === "connected";
 }
+
+export function participantIdentityMatchesUser(identity: string | undefined, userId: string): boolean {
+  return typeof identity === "string" && (
+    identity === userId || identity.startsWith(userId + "-")
+  );
+}
