@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_gamewave_descriptive_title.sql",
   "nativeSupabaseCompatibility": "The clean numbered source files are materialized as <14-digit-version>_<filename>.sql in an isolated Supabase CLI workdir. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The 18 original standalone migration versions are retained as source provenance only. Their SQL is consolidated into TIKORA global migration 203 (applied version 20261226161613). This repository must never be linked to or migrated against a separate GameWave Supabase project.",
+  "historyPolicy": "The original 18 standalone migration versions remain source provenance only and are consolidated into TIKORA global migration 203. Subsequent GameWave modules are mapped to the matching TIKORA global migrations; module 019 is TIKORA migration 231. Never apply this source folder to a separate GameWave project.",
   "integrationPolicy": "All GameWave schema, functions, realtime publication and authorization run inside the one existing TIKORA Supabase project. The TIKORA global migration manifest is authoritative; GameWave source migrations are reference history only.",
   "entries": [
     {
@@ -113,6 +113,12 @@
       "version": "20261225055448",
       "file": "018_gamewave_realtime_room_events.sql",
       "gitBlobSha1": "8ad55386f2e44e92a332c1e75c0a705b50655513"
+    },
+    {
+      "sequence": 19,
+      "version": "20261228024000",
+      "file": "019_gamewave_room_media_permissions.sql",
+      "gitBlobSha1": "9ec558dce3c047aadd432df8c14d1c3a1ecf1bd7"
     }
   ]
 }
