@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Camera, CameraOff, ChevronDown, ChevronUp, Gamepad2, Grip, Mic, MicOff, MonitorUp, Radio, RotateCcw, Volume2, VolumeX, X, Users, MessageCircle } from "lucide-react";
+import { Camera, CameraOff, ChevronDown, ChevronUp, Gamepad2, Grip, Mic, MicOff, MonitorUp, Radio, RotateCcw, Volume2, VolumeX, X, Users, MessageCircle, Gift } from "lucide-react";
 
 type Position = { left: number; top: number };
 const positionKey = "gamewave.floating-control-position.v1";
@@ -38,6 +38,8 @@ type Props = {
   onToggleGuestCameras: () => void;
   showChat: boolean;
   onToggleChat: () => void;
+  showGifts: boolean;
+  onToggleGifts: () => void;
   onStartScreen: () => void;
   onStopScreen: () => void;
   onStartMic: () => void;
@@ -47,7 +49,7 @@ type Props = {
 };
 
 export default function FloatingGameControls(props: Props) {
-  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, nativeCaptureAvailable, nativeCaptureActive, nativeCaptureBusy, nativeCaptureRoomId, nativeCaptureError, onStartNativeCapture, onStopNativeCapture, showGuestCameras, onToggleGuestCameras, showChat, onToggleChat, onStartScreen, onStopScreen, onStartMic, onStartCamera, onStopAV, onToggleBroadcast } = props;
+  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, nativeCaptureAvailable, nativeCaptureActive, nativeCaptureBusy, nativeCaptureRoomId, nativeCaptureError, onStartNativeCapture, onStopNativeCapture, showGuestCameras, onToggleGuestCameras, showChat, onToggleChat, showGifts, onToggleGifts, onStartScreen, onStopScreen, onStartMic, onStartCamera, onStopAV, onToggleBroadcast } = props;
   const [expanded, setExpanded] = useState(true);
   const [autoHide, setAutoHide] = useState(false);
   const [position, setPosition] = useState<Position>(readPosition);
@@ -182,6 +184,9 @@ export default function FloatingGameControls(props: Props) {
         </button>
         <button type="button" onClick={onToggleChat} disabled={!nativeCaptureRoomId}>
           <MessageCircle size={17}/><span>{showChat ? "Hide room chat" : "Open room chat"}</span>
+        </button>
+        <button type="button" onClick={onToggleGifts} disabled={!nativeCaptureRoomId}>
+          <Gift size={17}/><span>{showGifts ? "Hide room gifts" : "Open room gifts"}</span>
         </button>
         <div className="gamewave-controller-status"><Gamepad2 size={17}/><span>{controllerCount} controller{controllerCount === 1 ? "" : "s"}</span></div>
       </div>
