@@ -814,6 +814,16 @@ assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
 assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
 assert.match(floatingControls, /gamewave-host-camera-pip/, "Host camera must remain visible in a gameplay picture-in-picture preview");
+
+const captureHelpers = readFileSync("src/lib/capture.ts", "utf8");
+assert.match(captureHelpers, /startCameraCapture[\s\S]{0,360}video: true, audio: false/, "Camera-only permission must not request the microphone");
+assert.match(captureHelpers, /startMicrophoneCapture[\s\S]{0,360}video: false, audio: true/, "Microphone-only permission must not request the camera");
+assert.match(app, /startCameraCapture/);
+assert.match(app, /startMicrophoneCapture/);
+assert.doesNotMatch(app, /startCameraAndMicrophone/, "Gameplay floating actions must not request both devices together");
+assert.match(floatingControls, /onStartMic\(\)/);
+assert.match(floatingControls, /onStartCamera\(\)/);
+
 assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.match(mediaPermissionMigration, /enable row level security/i);
