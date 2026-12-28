@@ -911,7 +911,8 @@ assert.ok(app.includes("onClick={() => selectBroadcastLayout(mode)}"), "All five
 assert.match(programStage, /chatMessagesRef\.current/, "Chat updates must reach the canvas without recreating the publishing MediaStream");
 assert.match(programStage, /drawChatOverlay\(context, chatMessagesRef\.current/, "Only the selected visible layout may render the real room chat overlay");
 assert.match(programStage, /const cameraVisible = !profile\.hidden\.includes\("camera"\)/, "Immersive mode must respect the host's explicit camera visibility toggle");
-assert.match(programStage, /const playersVisible = !profile\.hidden\.includes\("players"\)/, "Immersive mode must respect the host's explicit guest-video visibility toggle");
+assert.match(app, /showGuestCameras=\\{showGuestCameras\\}/, "The floating guest-feed control must pass its state into the outgoing program");
+assert.match(programStage, /const playersVisible = showGuestCameras && !profile\\.hidden\\.includes\\("players"\\)/, "Disabling guest feeds must remove guest video from the composed broadcast");
 assert.match(programStage, /const chatVisible = profile\.tiles\.includes\("chat"\) && !profile\.hidden\.includes\("chat"\)/, "Immersive mode must respect the host's explicit chat visibility toggle");
 assert.match(layoutStudio, /Live moderated room messages/, "The layout editor must label chat as a live program feed");
 assert.match(layoutStudio, /beginPlacementEdit/, "Custom layouts must support pointer-driven panel movement and resizing");
