@@ -64,3 +64,11 @@ Deno.test("game input is denied to spectators and explicitly restricted players"
   assert(!canSubmitGameInput("spectator", true), "spectators never receive game input");
   assert(canSubmitGameInput("host", false), "host controls are not subject to guest input grants");
 });
+
+Deno.test("host permission revocation and removal match every LiveKit session for one user only", () => {
+  assert(participantIdentityMatchesUser("user-1", "user-1"), "base participant identity should match");
+  assert(participantIdentityMatchesUser("user-1-connection", "user-1"), "native companion identity should match");
+  assert(participantIdentityMatchesUser("user-1-native-connection", "user-1"), "additional publisher connection should match");
+  assert(!participantIdentityMatchesUser("user-10-connection", "user-1"), "prefix collision must not revoke another user's media");
+  assert(!participantIdentityMatchesUser(undefined, "user-1"), "missing identity must not match");
+});
