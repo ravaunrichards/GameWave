@@ -52,7 +52,7 @@ jobs:
           GAMEWAVE_URL: https://gamewave-web.onrender.com
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --max-time 45 "$GAMEWAVE_URL/?embedded=1" -o "$RUNNER_TEMP/gamewave-embedded.html"
+          curl --fail --silent --show-error --location --max-time 45 --retry 8 --retry-all-errors --retry-delay 5 --retry-max-time 55 "$GAMEWAVE_URL/?embedded=1" -o "$RUNNER_TEMP/gamewave-embedded.html"
           grep -q 'id="root"' "$RUNNER_TEMP/gamewave-embedded.html"
           grep -q '<script' "$RUNNER_TEMP/gamewave-embedded.html"
           echo "The deployed GameWave embedded entry point returned its application shell."
