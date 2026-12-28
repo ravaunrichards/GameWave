@@ -11,7 +11,8 @@ export function resolveTikoraParentOrigin(referrer: string, isEmbedded: boolean)
   if (!isEmbedded || !referrer) return null;
   try {
     const url = new URL(referrer);
-    if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return null;
+    const isLocalHttp = url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+    if (url.protocol !== "https:" && !isLocalHttp) return null;
     return url.origin;
   } catch {
     return null;
