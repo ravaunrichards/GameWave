@@ -142,6 +142,7 @@ export default function OrbitBreaker({
   const graphicsPresetRef = useRef<GraphicsPreset>(graphicsQuality.profile.preset);
   graphicsPresetRef.current = graphicsQuality.profile.preset;
   const touchDirection = useRef(0);
+  const [touchDirectionValue, setTouchDirectionValue] = useState<-1 | 0 | 1>(0);
   const localStateRef = useRef<OrbitBreakerState>(createOrbitBreakerState());
   const pausedRef = useRef(false);
   const [score, setScore] = useState(0);
@@ -363,11 +364,37 @@ export default function OrbitBreaker({
     setCombo(0);
     setStatus("playing");
   };
-  const setTouch = (direction: -1 | 1) => { touchDirection.current = direction; };
+  const setTouch = (direction: -1 | 1) => {
+    touchDirection.current = direction;
+    setTouchDirectionValue(direction);
+  };
+  const clearTouch = () => {
+    touchDirection.current = 0;
+    setTouchDirectionValue(0);
+  };
+  const captureTouchPointer = (event: React.PointerEvent<HTMLButtonElement>, direction: -1 | 1) => {
+    event.preventDefault();
+    setTouch(direction);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic input and older WebViews may not expose active pointer capture.
+    }
+  };
+  const releaseTouchPointer = (event: React.PointerEvent<HTMLButtonElement>) => {
+    clearTouch();
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // A canceled or completed pointer may already have been released.
+    }
+  };
   const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
   const finished = multiplayerSessionId ? finishSession : status !== "playing";
 
-  return <div className="neon-game orbit-game orbit-breaker-premium" data-graphics-quality={graphicsQuality.profile.preset} data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
+  return <div className="neon-game orbit-game orbit-breaker-premium" data-graphics-quality={graphicsQuality.profile.preset} data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX} data-touch-direction={touchDirectionValue}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
       <div className="orbit-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>ORBIT BREAKER</h2><small>LEVEL {level} · NEON BRICK STORM</small></div>
@@ -394,8 +421,8 @@ export default function OrbitBreaker({
       <div className="orbit-control-status"><span>{multiplayerSessionId ? (multiplayerRole === "spectator" ? "SPECTATOR · WATCH ONLY" : "SHARED SERVER SESSION") : `${profile.leftKey} / ${profile.rightKey} / GAMEPAD`}</span><span>BEST {best.toLocaleString()}</span></div>
       <div className="neon-controls orbit-controls">
         <div className="touch-controls">
-          <button aria-label="Move left" onPointerDown={() => setTouch(-1)} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>◀</button>
-          <button aria-label="Move right" onPointerDown={() => setTouch(1)} onPointerUp={() => touchDirection.current = 0} onPointerCancel={() => touchDirection.current = 0} onPointerLeave={() => touchDirection.current = 0}>▶</button>
+          <button aria-label="Move left" onPointerDown={event => captureTouchPointer(event, -1)} onPointerUp={releaseTouchPointer} onPointerCancel={releaseTouchPointer} onLostPointerCapture={clearTouch}>◀</button>
+          <button aria-label="Move right" onPointerDown={event => captureTouchPointer(event, 1)} onPointerUp={releaseTouchPointer} onPointerCancel={releaseTouchPointer} onLostPointerCapture={clearTouch}>▶</button>
         </div>
         {!multiplayerSessionId && status === "playing" && <div className="orbit-actions">
           <button className="secondary-button" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }} aria-label={paused ? "Resume game" : "Pause game"}>{paused ? <Play size={14}/> : <Pause size={14}/>} {paused ? "Resume" : "Pause"}</button>
