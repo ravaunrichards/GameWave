@@ -19,7 +19,7 @@ import LiveKitBroadcastRoom from "./components/LiveKitBroadcastRoom";
 import LayoutStudio from "./components/LayoutStudio";
 import GameLaunchStage from "./components/GameLaunchStage";
 import FloatingGameControls from "./components/FloatingGameControls";
-import GameWaveChatPanel from "./components/GameWaveChatPanel";
+import GameWaveChatPanel, { type GameWaveProgramChatMessage } from "./components/GameWaveChatPanel";
 import GameWaveRoomGifts from "./components/GameWaveRoomGifts";
 import type { GameWaveGiftEvent } from "./components/GameWaveRoomGifts";
 import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
@@ -116,6 +116,11 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [broadcastConnected, setBroadcastConnected] = useState(false);
   const [showGuestCameras, setShowGuestCameras] = useState(true);
   const [showLiveChat, setShowLiveChat] = useState(false);
+  const [programChatMessages, setProgramChatMessages] = useState<GameWaveProgramChatMessage[]>([]);
+  const handleProgramChatMessages = useCallback((messages: GameWaveProgramChatMessage[]) => {
+    setProgramChatMessages(messages.slice(-40));
+  }, []);
+  useEffect(() => { setProgramChatMessages([]); }, [broadcastRoomId]);
   const [showGifts, setShowGifts] = useState(false);
   const [programGiftEvent, setProgramGiftEvent] = useState<GameWaveGiftEvent | null>(null);
   const handleProgramGiftEvent = useCallback((event: GameWaveGiftEvent) => setProgramGiftEvent(event), []);
@@ -319,7 +324,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
        </div>}
        {broadcastRoomId && activeProfile?.userId && <GameWaveRoomGifts roomId={broadcastRoomId} userId={activeProfile.userId} visible={showGifts} onClose={() => setShowGifts(false)} onBroadcastEvent={handleProgramGiftEvent}/>}
        <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
-        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} giftEvent={programGiftEvent} onProgramStream={setProgramStream}/>
+        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} giftEvent={programGiftEvent} chatMessages={programChatMessages} onProgramStream={setProgramStream}/>
         <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange} onRemoteMediaChange={handleRemoteMediaChange}/>
         <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
       </div>
