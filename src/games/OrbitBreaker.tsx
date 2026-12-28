@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useGraphicsQuality, type GraphicsPreset } from "../lib/graphics-quality";
 import { ArrowLeft, Pause, Play, RotateCcw, Trophy, Zap } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
@@ -372,7 +372,7 @@ export default function OrbitBreaker({
     touchDirection.current = 0;
     setTouchDirectionValue(0);
   };
-  const captureTouchPointer = (event: React.PointerEvent<HTMLButtonElement>, direction: -1 | 1) => {
+  const captureTouchPointer = (event: ReactPointerEvent<HTMLButtonElement>, direction: -1 | 1) => {
     event.preventDefault();
     setTouch(direction);
     try {
