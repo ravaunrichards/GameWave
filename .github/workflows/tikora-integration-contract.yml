@@ -29,7 +29,7 @@ jobs:
           GAMEWAVE_URL: https://gamewave-web.onrender.com
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location "$TIKORA_COMPONENT_URL" -o "$RUNNER_TEMP/TikoraGameWaveFeature.tsx"
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 "$TIKORA_COMPONENT_URL" -o "$RUNNER_TEMP/TikoraGameWaveFeature.tsx"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const source = fs.readFileSync(process.env.RUNNER_TEMP + '/TikoraGameWaveFeature.tsx', 'utf8');
