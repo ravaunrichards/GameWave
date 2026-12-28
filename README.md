@@ -92,3 +92,8 @@ The GameWave room functions default CORS to `https://gamewave-web.onrender.com`,
 ## GameWave authoritative simulation bundle
 
 The gamewave-state Edge Function includes exact mirrored copies of the Orbit Breaker and Neon Drift deterministic gameplay cores under its own deployable bundle. CI asserts byte-for-byte equality against the client game cores before deployment. This avoids runtime imports outside the Edge Function bundle while keeping authoritative simulation rules synchronized.
+
+
+## Real-time GameWave room chat
+
+GameWave room chat uses the canonical TIKORA `gamewave_room_chat_messages` table and Supabase Realtime. Messages are sent only through the authenticated, rate-limited RPC. Connected members can read active room history; the host can mute/unmute each participant and remove messages. Moderation uses an audited soft-hide update so connected subscribers remove the message from their view in real time; the original row remains available to audit and is excluded from normal chat history. Chat is available in the Broadcast Studio and from the optional in-game floating control; it is hidden during gameplay until the player opens it.
