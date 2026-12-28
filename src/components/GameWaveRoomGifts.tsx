@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Gift, LoaderCircle, Send, Sparkles, X } from "lucide-react";
+import { LoaderCircle, Send, Sparkles, X } from "lucide-react";
 import { gameWaveSupabase } from "../lib/supabase";
 import "./gamewave-gifts.css";
 
