@@ -805,8 +805,11 @@ assert.match(stateRelay, /allow_game_input/, "Authoritative simulation must enfo
 assert.match(multiplayerUi, /GuestMediaPermissions/, "Host UI must offer per-member permission controls");
 assert.match(guestPermissionUi, /gamewave_set_room_media_permissions/, "Permission UI must persist changes through the protected RPC");
 assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must request immediate LiveKit permission synchronization");
-assert.match(floatingControls, /Ctrl\+Shift\+G/, "Floating control center must provide a keyboard shortcut");
+assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\.toLowerCase\(\) === "g"/, "Floating control center must provide a keyboard shortcut");
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
+assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
+assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
+assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.match(mediaPermissionMigration, /enable row level security/i);
 assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
