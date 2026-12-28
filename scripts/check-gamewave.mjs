@@ -793,6 +793,7 @@ assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB b
 
 const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
 const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
+const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
 const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
 assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
 assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
@@ -826,6 +827,8 @@ assert.match(floatingControls, /onStartCamera\(\)/);
 
 assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
+assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
+assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
 assert.match(mediaPermissionMigration, /enable row level security/i);
 assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
