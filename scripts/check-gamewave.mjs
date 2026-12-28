@@ -836,10 +836,9 @@ assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
 assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
 
-const gameWaveChatPanel = readFileSync("src/components/GameWaveChatPanel.tsx",
-  "src/components/GameWaveRoomGifts.tsx",
-  "src/components/gamewave-gifts.css",
-  "supabase/migrations/022_gamewave_room_gifts.sql", "utf8");
+const gameWaveChatPanel = readFileSync("src/components/GameWaveChatPanel.tsx", "utf8");
+const gameWaveGiftPanel = readFileSync("src/components/GameWaveRoomGifts.tsx", "utf8");
+const gameWaveGiftMigration = readFileSync("supabase/migrations/022_gamewave_room_gifts.sql", "utf8");
 assert.match(app, /<GameWaveChatPanel/, "GameWave must render real room chat for an active room");
 assert.match(app, /showLiveChat/, "In-game chat is opt-in and must not cover gameplay by default");
 assert.match(floatingControls, /onToggleChat/, "The floating control center must open and close room chat");
