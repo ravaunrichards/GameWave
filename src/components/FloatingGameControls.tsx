@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Camera, CameraOff, ChevronDown, ChevronUp, Gamepad2, Grip, Mic, MicOff, MonitorUp, Radio, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
+import { Camera, CameraOff, ChevronDown, ChevronUp, Gamepad2, Grip, Mic, MicOff, MonitorUp, Radio, RotateCcw, Volume2, VolumeX, X, Users } from "lucide-react";
 
 type Position = { left: number; top: number };
 const positionKey = "gamewave.floating-control-position.v1";
@@ -27,6 +27,8 @@ type Props = {
   broadcastConnected: boolean;
   canGoLive: boolean;
   controllerCount: number;
+  showGuestCameras: boolean;
+  onToggleGuestCameras: () => void;
   onStartScreen: () => void;
   onStopScreen: () => void;
   onStartAV: () => void;
@@ -35,7 +37,7 @@ type Props = {
 };
 
 export default function FloatingGameControls(props: Props) {
-  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, onStartScreen, onStopScreen, onStartAV, onStopAV, onToggleBroadcast } = props;
+  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, showGuestCameras, onToggleGuestCameras, onStartScreen, onStopScreen, onStartAV, onStopAV, onToggleBroadcast } = props;
   const [expanded, setExpanded] = useState(true);
   const [autoHide, setAutoHide] = useState(false);
   const [position, setPosition] = useState<Position>(readPosition);
@@ -136,11 +138,15 @@ export default function FloatingGameControls(props: Props) {
         <button type="button" onClick={onToggleBroadcast} disabled={!canGoLive && !broadcastConnected}>
           <Radio size={17}/><span>{broadcastConnected ? "End broadcast" : "Go live"}</span>
         </button>
+        <button type="button" onClick={onToggleGuestCameras} disabled={!broadcastConnected}>
+          <Users size={17}/><span>{showGuestCameras ? "Guest feeds on" : "Guest feeds off"}</span>
+        </button>
         <div className="gamewave-controller-status"><Gamepad2 size={17}/><span>{controllerCount} controller{controllerCount === 1 ? "" : "s"}</span></div>
       </div>
       <footer className="gamewave-control-footer">
         <label><input type="checkbox" checked={autoHide} onChange={event => setAutoHide(event.target.checked)}/> Auto-hide</label>
         <button type="button" onClick={() => { try { localStorage.removeItem(positionKey); } catch { /* optional preference */ } setPosition(defaultPosition()); touch(); }}><RotateCcw size={13}/> Restore position</button>
+        <button type="button" onClick={() => { setPosition(current => ({ left: current.left < window.innerWidth / 2 ? Math.max(8, window.innerWidth - 292) : 8, top: current.top })); touch(); }}>{position.left < window.innerWidth / 2 ? "Dock right" : "Dock left"}</button>
         {av && <button type="button" onClick={() => { onStopAV(); setMicEnabled(true); setCameraEnabled(true); }}><X size={13}/> Stop A/V</button>}
       </footer>
       <small className="gamewave-control-hint">Shortcuts: Ctrl + Shift + G opens controls · Ctrl + Shift + M toggles mic · Esc collapses</small>
