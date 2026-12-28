@@ -58,11 +58,14 @@ Deno.test("guest broadcast tokens are restricted to host-granted media sources",
   assert(allowedPublishSources("outsider", { allow_camera: true }).length === 0, "non-members must never publish");
 });
 
-Deno.test("game input is denied to spectators and explicitly restricted players", () => {
-  assert(canSubmitGameInput("player", true), "players retain the default gameplay permission");
-  assert(!canSubmitGameInput("player", false), "host can revoke player input");
+Deno.test("game input is granted only by an explicit host permission", () => {
+  assert(canSubmitGameInput("player", true), "a player with an explicit host grant may submit input");
+  assert(!canSubmitGameInput("player", false), "a player with a revoked grant is denied");
+  assert(!canSubmitGameInput("player", null), "a missing permission row must deny player input");
+  assert(!canSubmitGameInput("player", undefined), "an undefined permission must deny player input");
   assert(!canSubmitGameInput("spectator", true), "spectators never receive game input");
   assert(canSubmitGameInput("host", false), "host controls are not subject to guest input grants");
+  assert(!canSubmitGameInput("outsider", true), "non-members never receive game input");
 });
 
 Deno.test("host permission revocation and removal match every LiveKit session for one user only", () => {
