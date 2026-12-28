@@ -56,7 +56,7 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
         setLoading(false);
       });
     return () => { active = false; };
-  }, [roomId, role, targetUserId]);
+  }, [roomId, role, targetUserId, gameWaveSupabase]);
 
   async function change(key: PermissionKey, checked: boolean) {
     if (!gameWaveSupabase || saving || loading) return;
