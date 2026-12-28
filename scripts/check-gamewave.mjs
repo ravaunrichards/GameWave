@@ -910,6 +910,9 @@ assert.ok(app.includes("publishLayoutProfile(next)"), "Selecting a broadcast lay
 assert.ok(app.includes("onClick={() => selectBroadcastLayout(mode)}"), "All five Broadcast Studio layout cards must be wired to the compositor");
 assert.match(programStage, /chatMessagesRef\.current/, "Chat updates must reach the canvas without recreating the publishing MediaStream");
 assert.match(programStage, /drawChatOverlay\(context, chatMessagesRef\.current/, "Only the selected visible layout may render the real room chat overlay");
+assert.match(programStage, /const cameraVisible = !profile\.hidden\.includes\("camera"\)/, "Immersive mode must respect the host's explicit camera visibility toggle");
+assert.match(programStage, /const playersVisible = !profile\.hidden\.includes\("players"\)/, "Immersive mode must respect the host's explicit guest-video visibility toggle");
+assert.match(programStage, /const chatVisible = profile\.tiles\.includes\("chat"\) && !profile\.hidden\.includes\("chat"\)/, "Immersive mode must respect the host's explicit chat visibility toggle");
 assert.match(layoutStudio, /Live moderated room messages/, "The layout editor must label chat as a live program feed");
 assert.match(layoutStudio, /beginPlacementEdit/, "Custom layouts must support pointer-driven panel movement and resizing");
 assert.match(layoutStudio, /layout-resize-handle/, "Custom layouts must expose a resize handle for each visible panel");
