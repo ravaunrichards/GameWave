@@ -56,6 +56,7 @@ export default function FloatingGameControls(props: Props) {
   const [activity, setActivity] = useState(0);
   const cameraPreviewRef = useRef<HTMLVideoElement>(null);
   const localCameraTrack = av?.getVideoTracks().find(track => track.readyState === "live") ?? null;
+  const hasAV = Boolean(av?.getTracks().some(track => track.readyState === "live"));
 
   useEffect(() => {
     const video = cameraPreviewRef.current;
@@ -183,7 +184,7 @@ export default function FloatingGameControls(props: Props) {
         <label><input type="checkbox" checked={autoHide} onChange={event => setAutoHide(event.target.checked)}/> Auto-hide</label>
         <button type="button" onClick={() => { try { localStorage.removeItem(positionKey); } catch { /* optional preference */ } setPosition(defaultPosition()); touch(); }}><RotateCcw size={13}/> Restore position</button>
         <button type="button" onClick={() => { setPosition(current => ({ left: current.left < window.innerWidth / 2 ? Math.max(8, window.innerWidth - 292) : 8, top: current.top })); touch(); }}>{position.left < window.innerWidth / 2 ? "Dock right" : "Dock left"}</button>
-        {av && <button type="button" onClick={() => { onStopAV(); setMicEnabled(true); setCameraEnabled(true); }}><X size={13}/> Stop A/V</button>}
+        {hasAV && <button type="button" onClick={() => { onStopAV(); setMicEnabled(true); setCameraEnabled(true); }}><X size={13}/> Stop A/V</button>}
       </footer>
       {nativeCaptureError && <small className="gamewave-native-capture-error" role="status" aria-live="polite">{nativeCaptureError}</small>}
       <small className="gamewave-control-hint">Shortcuts: Ctrl + Shift + G opens controls · Ctrl + Shift + M toggles mic · Esc collapses</small>
