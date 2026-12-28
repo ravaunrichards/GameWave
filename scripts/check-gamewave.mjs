@@ -885,6 +885,9 @@ assert.match(gameWaveGiftPanel, /crypto\.randomUUID\(\)/, "Gift sends must inclu
 assert.match(gameWaveGiftPanel, /balance === null \|\| total > balance/, "Gift sending must be disabled until the real wallet balance can cover the total");
 assert.match(gameWaveGiftPanel, /postgres_changes/, "Room gift effects must be subscribed through Supabase Realtime");
 assert.match(gameWaveGiftPanel, /gift_assets/, "Only published TIKORA gift assets may be displayed");
+assert.match(gameWaveGiftPanel, /loadAllGiftRows\("gifts"\)/, "Gift search must load the complete active TIKORA catalogue");
+assert.match(gameWaveGiftPanel, /query\.range\(from, from \+ pageSize - 1\)/, "Large gift and asset catalogues must be retrieved with bounded pagination");
+assert.doesNotMatch(gameWaveGiftPanel, /\.limit\(120\)/, "The gift tray must not silently hide most of the active TIKORA catalogue");
 assert.match(gameWaveGiftMigration, /wallet_transactions/, "Gift spends must be recorded in the existing TIKORA wallet transaction ledger");
 assert.match(gameWaveGiftMigration, /gamewave_room_creator_gift_earnings/, "Gift sends must record creator gross earnings without creating cash payouts");
 assert.match(gameWaveGiftMigration, /gamewave_room_gift_events/, "GameWave gift events must be isolated from LIVE room gift events");
