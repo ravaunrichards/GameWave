@@ -847,6 +847,14 @@ assert.match(programStage, /output\.addTrack\(clone\)/, "Guest audio tracks must
 assert.match(liveKitUi, /collectRemoteParticipantMedia\(room\)/, "LiveKit must publish actual subscribed remote tracks to the compositor");
 assert.match(liveKitUi, /publication\.isSubscribed/, "Unsubscribed remote tracks must be excluded from the media snapshot");
 
+assert.match(liveKitUi, /async function reconcilePublishedTracks/, "LiveKit must reconcile additions and removals after connect");
+assert.match(liveKitUi, /stream\.addEventListener\("addtrack"/, "Newly enabled guest or host media tracks must publish during a live session");
+assert.match(liveKitUi, /stream\.addEventListener\("removetrack"/, "Removed media tracks must be unpublished during a live session");
+assert.match(liveKitUi, /unpublishTrack\(published\)/, "Ended media tracks must be unpublished from LiveKit");
+assert.match(liveKitUi, /publishedGuestTracksRef/, "Guest media track publication must be independently tracked");
+assert.match(liveKitUi, /publishedProgramTracksRef/, "Composed host program tracks must be independently tracked");
+
+
 assert.match(mediaPermissionMigration, /enable row level security/i);
 assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
