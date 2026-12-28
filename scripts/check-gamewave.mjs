@@ -409,6 +409,8 @@ assert.doesNotMatch(activeEnv, /(service_role|secret|private_key|password)\s*=/i
 
 
 const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
+const gameWaveGiftPanel = readFileSync("src/components/GameWaveRoomGifts.tsx", "utf8");
+const gameWaveGiftMigration = readFileSync("supabase/migrations/022_gamewave_room_gifts.sql", "utf8");
 const layoutProfile = readFileSync("src/lib/layout-profile.ts", "utf8");
 assert.match(layoutStudio, /publishLayoutProfile/);
 assert.match(layoutProfile, /active-layout-profile/);
@@ -834,7 +836,10 @@ assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
 assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
 
-const gameWaveChatPanel = readFileSync("src/components/GameWaveChatPanel.tsx", "utf8");
+const gameWaveChatPanel = readFileSync("src/components/GameWaveChatPanel.tsx",
+  "src/components/GameWaveRoomGifts.tsx",
+  "src/components/gamewave-gifts.css",
+  "supabase/migrations/022_gamewave_room_gifts.sql", "utf8");
 assert.match(app, /<GameWaveChatPanel/, "GameWave must render real room chat for an active room");
 assert.match(app, /showLiveChat/, "In-game chat is opt-in and must not cover gameplay by default");
 assert.match(floatingControls, /onToggleChat/, "The floating control center must open and close room chat");
@@ -872,6 +877,20 @@ assert.match(app, /cloudPreferences\.save\(\{ layout: profile \}\)/);
 assert.match(app, /const userId = activeProfile\?\.userId;[\s\S]{0,220}cloudPreferencesRestoredUser !== userId[\s\S]{0,320}cloudPreferences\.save\(\{ layout: profile \}\)/, "Embedded and standalone users must persist layout changes by active profile ID");
 assert.doesNotMatch(app.slice(app.indexOf("const onLayoutChange") - 120, app.indexOf("const onLayoutChange")), /standaloneSession/, "Layout cloud sync must not depend on the standalone auth client");
 assert.match(app, /cloudPreferencesRestoredUser/);
+
+assert.match(app, /<GameWaveRoomGifts/, "An active GameWave room must render its room gift tray");
+assert.match(app, /showGifts=\{showGifts\}/, "Floating gameplay controls must expose room gift tray visibility");
+assert.match(floatingControls, /onToggleGifts/, "Players must open the room gift panel without leaving gameplay");
+assert.match(gameWaveGiftPanel, /gamewave_list_room_gift_recipients/, "Gift recipients must be restricted to connected room members");
+assert.match(gameWaveGiftPanel, /gamewave_send_room_gift/, "Gift sends must use the protected TIKORA wallet RPC");
+assert.match(gameWaveGiftPanel, /crypto\.randomUUID\(\)/, "Gift sends must include idempotency keys");
+assert.match(gameWaveGiftPanel, /postgres_changes/, "Room gift effects must be subscribed through Supabase Realtime");
+assert.match(gameWaveGiftPanel, /gift_assets/, "Only published TIKORA gift assets may be displayed");
+assert.match(gameWaveGiftMigration, /wallet_transactions/, "Gift spends must be recorded in the existing TIKORA wallet transaction ledger");
+assert.match(gameWaveGiftMigration, /gamewave_room_creator_gift_earnings/, "Gift sends must record creator gross earnings without creating cash payouts");
+assert.match(gameWaveGiftMigration, /gamewave_room_gift_events/, "GameWave gift events must be isolated from LIVE room gift events");
+assert.match(gameWaveGiftMigration, /supabase_realtime/, "GameWave gift events must be Realtime published");
+
 
 
 assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
