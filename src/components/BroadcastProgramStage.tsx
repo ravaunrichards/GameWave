@@ -304,7 +304,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
       const profile = layoutProfileRef.current;
       const immersive = profile.preset === "immersive";
-      const cameraVisible = !immersive && !profile.hidden.includes("camera") && showCameraOverlayRef.current;
+      const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
 
       if (profile.preset === "custom") {
         const gameRect = toCanvasRect(profile.placements?.game ?? defaultPlacements.game);
@@ -381,7 +381,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
 
       // Real host-authorized guest camera and screen tracks are composed only
       // when their subscribed media is live; no simulated roster/chat panels.
-      const playersVisible = !immersive && !profile.hidden.includes("players");
+      const playersVisible = !profile.hidden.includes("players");
       const guestVideos = playersVisible
         ? Array.from(remoteVideoElementsRef.current.entries())
           .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0)
@@ -418,7 +418,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
 
       // Only actual moderated Realtime messages appear, and only when the
       // active saved layout exposes its Chat tile.
-      const chatVisible = !immersive && profile.tiles.includes("chat") && !profile.hidden.includes("chat");
+      const chatVisible = profile.tiles.includes("chat") && !profile.hidden.includes("chat");
       if (chatVisible) {
         const chatPlacement = profile.preset === "custom"
           ? profile.placements?.chat ?? defaultPlacements.chat
