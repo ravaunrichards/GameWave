@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useGraphicsQuality, type GraphicsPreset } from "../lib/graphics-quality";
 import { ArrowLeft, Gauge, Pause, Play, RotateCcw, Trophy } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
@@ -34,7 +35,8 @@ function drawNeonDriftScene(
   players: Record<string, NeonDriftPlayer>,
   obstacles: NeonDriftObstacle[],
   elapsedSeconds: number,
-  frame: number
+  frame: number,
+  quality: GraphicsPreset = "high"
 ) {
   const width = NEON_DRIFT_WIDTH, height = NEON_DRIFT_HEIGHT;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
@@ -56,8 +58,9 @@ function drawNeonDriftScene(
     ctx.fillRect(x, horizon - h, w, h);
     ctx.fillStyle = "#5c83d333";
     ctx.fillRect(x + 5, horizon - h + 8, Math.max(2, w - 10), 2);
-    for (let row = 0; row < Math.floor(h / 15); row += 1) {
-      for (let col = 0; col < Math.floor(w / 12); col += 1) {
+    const windowStep = quality === "low" ? 2 : 1;
+    for (let row = 0; row < Math.floor(h / 15); row += windowStep) {
+      for (let col = 0; col < Math.floor(w / 12); col += windowStep) {
         ctx.fillStyle = (row + col + index) % 4 === 0 ? "#9bdcff99" : "#8d83ff3b";
         ctx.fillRect(x + 6 + col * 12, horizon - h + 14 + row * 15, 4, 5);
       }
@@ -97,7 +100,7 @@ function drawNeonDriftScene(
     const x = Number(item.x), y = Number(item.y), w = Number(item.width), h = Number(item.height);
     ctx.save();
     ctx.shadowColor = "#ff4f87";
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = quality === "low" ? 0 : quality === "balanced" ? 8 : 18;
     const gradient = ctx.createLinearGradient(x, y, x, y + h);
     gradient.addColorStop(0, "#ff9bb9");
     gradient.addColorStop(0.35, "#ff5e9e");
@@ -122,7 +125,7 @@ function drawNeonDriftScene(
     const color = id === PLAYER_ID || index === 0 ? "#bba0ff" : "#65eaff";
     ctx.save();
     ctx.shadowColor = color;
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = quality === "low" ? 0 : quality === "balanced" ? 10 : 24;
     ctx.strokeStyle = "#d7fbffb0";
     ctx.lineWidth = 1;
     ctx.fillStyle = color;
@@ -166,6 +169,9 @@ export default function NeonDrift({
   multiplayerRole?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const graphicsQuality = useGraphicsQuality();
+  const graphicsPresetRef = useRef<GraphicsPreset>(graphicsQuality.profile.preset);
+  graphicsPresetRef.current = graphicsQuality.profile.preset;
   const touchDirection = useRef(0);
   const localStateRef = useRef<NeonDriftState>(createNeonDriftState());
   const pausedRef = useRef(false);
@@ -260,7 +266,7 @@ export default function NeonDrift({
 
       const player = state.players[PLAYER_ID];
       if (frame % 5 === 0 && player) setPlayerX(player.x);
-      drawNeonDriftScene(ctx, state.players, state.obstacles, state.elapsedSeconds, frame);
+      drawNeonDriftScene(ctx, state.players, state.obstacles, state.elapsedSeconds, frame, graphicsPresetRef.current);
       if (!gameOver && state.status === "running") raf = window.requestAnimationFrame(draw);
     };
 
@@ -312,7 +318,7 @@ export default function NeonDrift({
         if (own) setPlayerX(own.x);
         if (state.status === "finished") setGameOver(true);
       }
-      drawNeonDriftScene(ctx, state?.players ?? {}, state?.obstacles ?? [], Number(state?.elapsedSeconds ?? 0), frame);
+      drawNeonDriftScene(ctx, state?.players ?? {}, state?.obstacles ?? [], Number(state?.elapsedSeconds ?? 0), frame, graphicsPresetRef.current);
       raf = window.requestAnimationFrame(draw);
     };
     const inputTimer = window.setInterval(() => {
