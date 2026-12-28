@@ -4,6 +4,7 @@ import { Ban, Copy, DoorOpen, Flag, RefreshCw, ShieldCheck, UserX, Users } from 
 import { useGameWaveAuth } from "../hooks/useGameWaveAuth";
 import { useGameWaveSessionSync } from "../hooks/useGameWaveSessionSync";
 import { gameWaveSupabase } from "../lib/supabase";
+import GuestMediaPermissions from "./GuestMediaPermissions";
 import {
   createRoom,
   createRoomInvite,
@@ -533,6 +534,7 @@ export default function MultiplayerHub({ onSessionChange, onBroadcastRoomChange 
               <button type="button" className="small-button moderation-ban" onClick={() => void moderateRoomMember(member.user_id,"ban")} disabled={busy} title="Ban this member for one hour"><Ban size={12}/> Ban 1h</button>
             </>}
             {member.user_id !== session?.user.id && !isRoomHost && <button type="button" className="small-button" onClick={() => setReportTargetUserId(member.user_id)} disabled={busy}><Flag size={12}/> Report</button>}
+            {isRoomHost && member.user_id !== session?.user.id && (member.role === "player" || member.role === "spectator") && <GuestMediaPermissions roomId={createdRoomId} targetUserId={member.user_id} role={member.role}/>}
           </div>)}
         </div>
         {reportTargetUserId && <form className="room-report-form" onSubmit={submitRoomReport}>
