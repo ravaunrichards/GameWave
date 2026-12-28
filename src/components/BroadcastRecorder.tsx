@@ -304,7 +304,7 @@ export default function BroadcastRecorder({ program, screen, av, roomId = null, 
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
       <div>
         <h3 id="local-recording-title" style={{ margin: 0 }}>GameWave recording</h3>
-        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Records the composed program stage when available, with its available mixed audio. Save a private replay to your TIKORA account when you host a GameWave room. Each cloud replay is limited to 50 MB and uses a private, expiring playback link.</p>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>This records a replay of the composed program stage; it is not a livestream and does not start or replace your live broadcast. Save a private replay to your TIKORA account when you host a GameWave room. Each cloud replay is limited to 50 MB and uses a private, expiring playback link.</p>
       </div>
       {recording
         ? <button type="button" onClick={stop} aria-label="Stop recording">Stop recording</button>
