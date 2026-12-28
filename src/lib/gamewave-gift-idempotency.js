@@ -1,24 +1,4 @@
-export type RoomGiftOperationRequest = {
-  roomId: string;
-  userId: string;
-  recipientId: string;
-  giftId: string;
-  quantity: number;
-};
-
-export type PendingRoomGiftOperation = RoomGiftOperationRequest & {
-  idempotencyKey: string;
-  giftName: string;
-  unitCoinCost: number;
-  recipientDisplayName: string;
-};
-
-export function createOrReusePendingRoomGiftOperation(
-  current: PendingRoomGiftOperation | null,
-  request: RoomGiftOperationRequest,
-  metadata: Pick<PendingRoomGiftOperation, "giftName" | "unitCoinCost" | "recipientDisplayName">,
-  createKey: () => string,
-): PendingRoomGiftOperation {
+export function createOrReusePendingRoomGiftOperation(current, request, metadata, createKey) {
   if (current) {
     const sameRequest = current.roomId === request.roomId
       && current.userId === request.userId
@@ -37,9 +17,9 @@ export function createOrReusePendingRoomGiftOperation(
   return { ...request, ...metadata, idempotencyKey };
 }
 
-export function isDefinitiveRoomGiftRpcRejection(error: unknown): boolean {
+export function isDefinitiveRoomGiftRpcRejection(error) {
   if (!error || typeof error !== "object") return false;
-  const item = error as { code?: unknown; status?: unknown };
+  const item = error;
   const code = typeof item.code === "string" ? item.code : "";
   if (/^\d{5}$/.test(code) || /^PGRST\d{3,}$/i.test(code)) return true;
   const status = typeof item.status === "number" ? item.status : Number.NaN;
