@@ -51,11 +51,12 @@ export function useCloudGameWavePreferences(userId: string | null) {
     }
 
     setStatus("Loading saved TIKORA settings…");
-    void client.from("gamewave_profiles")
-      .select("preferences")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await client.from("gamewave_profiles")
+          .select("preferences")
+          .eq("user_id", userId)
+          .maybeSingle();
         if (!active) return;
         if (error) {
           setStatus("Cloud settings unavailable; using this device");
@@ -67,13 +68,13 @@ export function useCloudGameWavePreferences(userId: string | null) {
           setStatus("Settings loaded from TIKORA");
         }
         setLoaded(true);
-      })
-      .catch(() => {
+      } catch {
         if (!active) return;
         setSnapshot(readSnapshot(null));
         setStatus("Cloud settings unavailable; using this device");
         setLoaded(true);
-      });
+      }
+    })();
     return () => { active = false; };
   }, [userId]);
 
