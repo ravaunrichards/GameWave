@@ -153,6 +153,7 @@ const privateRpcs = readFileSync("supabase/migrations/012_gamewave_private_rpc_i
 const authoritativeSimulation = readFileSync("supabase/migrations/013_gamewave_authoritative_simulation.sql", "utf8");
 const inputRateLimits = readFileSync("supabase/migrations/014_gamewave_input_rate_limits.sql", "utf8");
 const stateRelay = readFileSync("supabase/functions/gamewave-state/index.ts", "utf8");
+const stateSimulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
 const simulation = readFileSync("supabase/functions/gamewave-state/simulation.ts", "utf8");
 const simulationTests = readFileSync("supabase/functions/gamewave-state/simulation.test.ts", "utf8");
 const databaseIntegration = readFileSync("supabase/tests/gamewave_phase4_integration.sql", "utf8");
@@ -808,6 +809,16 @@ assert.match(broadcastFunction, /participantIdentityMatchesUser\(/, "Companion n
 assert.match(broadcastValidation, /participantIdentityMatchesUser/, "Identity matching must be separately unit tested");
 assert.match(broadcastFunction, /canPublishData:\s*false/, "Room data publishing must remain disabled for guest media-only grants");
 assert.match(stateRelay, /allow_game_input/, "Authoritative simulation must enforce the host's player input permission");
+
+const stateGameCoreMirrorOrbit = readFileSync("supabase/functions/gamewave-state/src/games/orbit-breaker-core.js", "utf8");
+const stateGameCoreMirrorNeon = readFileSync("supabase/functions/gamewave-state/src/games/neon-drift-core.js", "utf8");
+const gameCoreOrbit = readFileSync("src/games/orbit-breaker-core.js", "utf8");
+const gameCoreNeon = readFileSync("src/games/neon-drift-core.js", "utf8");
+assert.equal(stateGameCoreMirrorOrbit, gameCoreOrbit, "GameWave Edge Function Orbit Breaker core must exactly match the client game core");
+assert.equal(stateGameCoreMirrorNeon, gameCoreNeon, "GameWave Edge Function Neon Drift core must exactly match the client game core");
+assert.match(stateSimulation, /\.\/src\/games\/orbit-breaker-core\.js/);
+assert.match(stateSimulation, /\.\/src\/games\/neon-drift-core\.js/);
+
 assert.match(multiplayerUi, /GuestMediaPermissions/, "Host UI must offer per-member permission controls");
 assert.match(guestPermissionUi, /gamewave_set_room_media_permissions/, "Permission UI must persist changes through the protected RPC");
 assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must request immediate LiveKit permission synchronization");
