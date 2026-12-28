@@ -20,4 +20,4 @@ for (let index = 0; index < entries.length; index += 1) {
 assert.equal(entries.length, 22, "Expected 18 historical GameWave migrations plus TIKORA-shared permissions, room chat, fail-closed defaults and room gifts");
 assert.equal(entries[0].version, "20261225025537", "Standalone migration history must preserve original applied versions");
 assert.equal(entries.at(-1).version, "20261228060000", "Latest source module must map to TIKORA global migration 234");
-console.log("Verified " + entries.length + " GameWave source modules; 019 maps to TIKORA migration 231, 020 to migration 232, and 021 to migration 233.");
+console.log("Verified " + entries.length + " GameWave source modules; 019→231 media permissions, 020→232 room chat, 021→233 fail-closed guest defaults, 022→234 room gifts.");
