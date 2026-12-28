@@ -356,3 +356,41 @@
 
 .gamewave-native-capture-error{display:block;padding:0 10px 8px;color:#ffba9d;font-size:8px;line-height:1.45}
 @media(prefers-reduced-motion:reduce){.gamewave-control-panel,.gamewave-host-camera-pip{scroll-behavior:auto;transition:none}}
+
+/* Real-time room chat: inline in the studio, opt-in overlay during gameplay. */
+.gamewave-chat-inline{position:relative;width:min(440px,100%);margin:16px 0 22px}
+.gamewave-chat-overlay{position:fixed;left:14px;bottom:14px;z-index:1050;width:min(352px,calc(100vw - 28px));pointer-events:auto}
+.gamewave-chat-hidden{display:none!important}
+.gamewave-chat-panel{display:flex;flex-direction:column;min-width:0;max-height:min(500px,62vh);overflow:hidden;border:1px solid #9b7bd966;border-radius:15px;background:linear-gradient(160deg,#13172af5,#0b1020f7);color:#edf0ff;box-shadow:0 18px 50px #0009;backdrop-filter:blur(18px)}
+.gamewave-chat-compact{max-height:min(390px,50vh)}
+.gamewave-chat-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-bottom:1px solid #ffffff12}
+.gamewave-chat-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.gamewave-chat-icon{width:31px;height:31px;display:grid;place-items:center;flex:0 0 auto;border:1px solid #b69aff55;border-radius:9px;background:#a78bfa18;color:#d5c1ff}
+.gamewave-chat-heading b,.gamewave-chat-heading small{display:block}
+.gamewave-chat-heading b{font-size:9px;letter-spacing:1.1px;color:#eee5ff}
+.gamewave-chat-heading small{margin-top:3px;font-size:8px;color:#8994b0}
+.gamewave-chat-live,.gamewave-chat-offline{display:flex;align-items:center;gap:4px;font-size:7px;font-weight:900;letter-spacing:.7px}
+.gamewave-chat-live{color:#8be5bc}
+.gamewave-chat-offline{color:#a7b0c6}
+.gamewave-chat-messages{display:flex;flex-direction:column;gap:10px;min-height:115px;max-height:310px;overflow-y:auto;padding:12px;overscroll-behavior:contain}
+.gamewave-chat-compact .gamewave-chat-messages{max-height:220px}
+.gamewave-chat-message{align-self:flex-start;max-width:94%;min-width:0;padding:8px 10px;border:1px solid #ffffff12;border-radius:10px 10px 10px 3px;background:#ffffff09}
+.gamewave-chat-message.own{align-self:flex-end;border-color:#a78bfa44;background:#9671df17;border-radius:10px 10px 3px 10px}
+.gamewave-chat-message-meta{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.gamewave-chat-message-meta b{font-size:8px;color:#d7c6ff}
+.gamewave-chat-message-meta time{font-size:7px;color:#77829c}
+.gamewave-chat-message-meta button{display:grid;place-items:center;margin-left:auto;padding:3px;border:0;background:none;color:#f59b9b}
+.gamewave-chat-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;line-height:1.45;color:#e1e5f3}
+.gamewave-chat-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:118px;color:#8c97b2;text-align:center}
+.gamewave-chat-empty b{font-size:10px;color:#cad0e2}
+.gamewave-chat-empty span{max-width:230px;font-size:8px;line-height:1.5}
+.gamewave-chat-notice{padding:7px 12px;border-top:1px solid #ffffff10;color:#ffc29f;font-size:8px;line-height:1.4}
+.gamewave-chat-compose{display:flex;align-items:center;gap:7px;padding:9px 11px;border-top:1px solid #ffffff12}
+.gamewave-chat-compose input{flex:1;min-width:0;height:36px;padding:0 11px;border:1px solid #ffffff18;border-radius:9px;background:#080d1c;color:#f2f2ff;font-size:10px;outline:none}
+.gamewave-chat-compose input:focus{border-color:#b59aff99}
+.gamewave-chat-compose button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #ab8aff77;border-radius:9px;background:#a78bfa24;color:#e8deff}
+.gamewave-chat-compose button:disabled{opacity:.4;cursor:not-allowed}
+.gamewave-chat-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 9px;color:#717d98;font-size:7px}
+.gamewave-chat-footer span:last-child{display:flex;align-items:center;gap:4px}
+.gamewave-chat-panel .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){.gamewave-chat-overlay{left:8px;bottom:8px;width:min(320px,calc(100vw - 16px))}.gamewave-chat-panel{max-height:45vh}.gamewave-chat-messages{max-height:180px}.gamewave-chat-footer{font-size:6px}}
