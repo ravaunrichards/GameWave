@@ -864,6 +864,8 @@ assert.match(app, /const userId = activeProfile\?\.userId/, "Embedded and standa
 assert.doesNotMatch(app, /useCloudGameWavePreferences\(standaloneSession/, "Embedded preference sync must not depend on standalone auth");
 assert.match(app, /cloudPreferences\.save\(\{ controller: controller\.profile \}\)/);
 assert.match(app, /cloudPreferences\.save\(\{ layout: profile \}\)/);
+assert.match(app, /const userId = activeProfile\?\.userId;[\s\S]{0,220}cloudPreferencesRestoredUser !== userId[\s\S]{0,320}cloudPreferences\.save\(\{ layout: profile \}\)/, "Embedded and standalone users must persist layout changes by active profile ID");
+assert.doesNotMatch(app.slice(app.indexOf("const onLayoutChange") - 120, app.indexOf("const onLayoutChange")), /standaloneSession/, "Layout cloud sync must not depend on the standalone auth client");
 assert.match(app, /cloudPreferencesRestoredUser/);
 
 
