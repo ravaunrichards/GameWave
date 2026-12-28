@@ -80,7 +80,7 @@ export default function GuestMediaPermissions({ roomId, targetUserId, role }: {
       if (syncError) {
         setMessage("Permission saved. LiveKit will enforce it on the participant's next connection; immediate sync could not be confirmed.");
       } else if (data?.updated === true) {
-        setMessage("Permission saved and applied to the connected participant.");
+        setMessage("Permission saved and applied on the LiveKit server. Revoked sources are blocked immediately; newly granted sources require the participant to reconnect so their client receives the updated source list.");
       } else {
         setMessage("Permission saved. It will apply when the participant next connects.");
       }
