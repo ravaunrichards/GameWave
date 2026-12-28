@@ -28,6 +28,7 @@ type JoinResponse = {
 export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream, command = null, commandId = 0, onConnectedChange }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
+  const connectedRoomIdRef = useRef<string | null>(null);
   const publishedTracksRef = useRef<MediaStreamTrack[]>([]);
   const remoteRef = useRef<HTMLDivElement>(null);
   const [connected, setConnected] = useState(false);
@@ -99,9 +100,11 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
         publishedTracksRef.current = [];
         setStatus("Disconnected from the LiveKit room.");
         roomRef.current = null;
+        connectedRoomIdRef.current = null;
       });
 
       await room.connect(credentials.serverUrl, credentials.token);
+      connectedRoomIdRef.current = roomId;
       if (isHost) {
         if (!credentials.canPublish || !programStream) throw new Error("The host broadcast token or composed program stream is unavailable.");
         const tracks = programStream.getTracks().filter(track => track.readyState === "live");
@@ -172,6 +175,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
     } catch (error) {
       const room = roomRef.current;
       roomRef.current = null;
+      connectedRoomIdRef.current = null;
       if (room) await room.disconnect();
       publishedTracksRef.current.forEach(track => track.stop());
       publishedTracksRef.current = [];
@@ -188,6 +192,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
     try {
       await roomRef.current?.disconnect();
       roomRef.current = null;
+      connectedRoomIdRef.current = null;
       publishedTracksRef.current.forEach(track => track.stop());
       publishedTracksRef.current = [];
       remoteRef.current?.replaceChildren();
@@ -199,6 +204,10 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (roomRef.current && connectedRoomIdRef.current !== roomId) void disconnect();
+  }, [roomId]);
 
   useEffect(() => {
     if (!commandId) return;
