@@ -104,6 +104,16 @@ Deno.serve(async request => {
     return response({ error: "invalid_input" }, 400);
   }
   if (membership.role === "spectator") return response({ error: "player_role_required" }, 403);
+  if (membership.role === "player") {
+    const { data: permissions, error: permissionError } = await service
+      .from("gamewave_room_media_permissions")
+      .select("allow_game_input")
+      .eq("room_id", session.room_id)
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (permissionError) return response({ error: "game_input_permission_lookup_failed" }, 500);
+    if (permissions?.allow_game_input === false) return response({ error: "game_input_permission_denied" }, 403);
+  }
   if (session.status !== "running") return response({ error: "session_not_running" }, 409);
 
   // The server owns simulation state. Clients can submit only a direction input.
