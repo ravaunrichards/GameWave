@@ -298,15 +298,19 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
     if (!gameWaveSupabase || !roomId || !userId || sending || loading) return;
     const pending = pendingGiftOperationRef.current;
     const operationGift = pending
-      ? catalog.find(item => item.id === pending.giftId) ?? null
+      ? catalog.find(item => item.id === pending.giftId) ?? {
+          id: pending.giftId, name: pending.giftName, emoji: "🎁", coin_cost: pending.unitCoinCost,
+          tier: "Pending", category: "Pending", display_order: 0, animation_key: "gift-pop",
+        }
       : selectedGift;
     const operationRecipient = pending
-      ? recipients.find(item => item.user_id === pending.recipientId) ?? null
+      ? recipients.find(item => item.user_id === pending.recipientId) ?? {
+          user_id: pending.recipientId, role: "spectator" as const,
+          display_name: pending.recipientDisplayName, avatar_url: null,
+        }
       : recipients.find(item => item.user_id === recipientId) ?? null;
     if (!operationGift || !operationRecipient) {
-      setNotice(pending
-        ? "The pending gift recipient or catalogue item is no longer available in this room. No second charge has been attempted."
-        : "Choose a connected room member and a gift before sending.");
+      setNotice("Choose a connected room member and a gift before sending.");
       return;
     }
 
@@ -415,7 +419,7 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
             {[1,5,10,20,50,100].map(value => <option value={value} key={value}>{value}×</option>)}
           </select></label>
           <div className="gamewave-gift-total"><span>Total</span><b>{total.toLocaleString()} coins</b></div>
-          <button type="button" className="gamewave-gift-send" disabled={sending || loading || !recipients.length || (pendingGiftOperation ? !recipients.some(item => item.user_id === pendingGiftOperation.recipientId) || !catalog.some(item => item.id === pendingGiftOperation.giftId) : !selectedGift || !recipientId || balance === null || total > balance)} onClick={() => void sendGift()}>
+          <button type="button" className="gamewave-gift-send" disabled={sending || loading || (pendingGiftOperation ? pendingGiftOperation.userId !== userId || pendingGiftOperation.roomId !== roomId : !recipients.length || !selectedGift || !recipientId || balance === null || total > balance)} onClick={() => void sendGift()}>
             {sending ? <LoaderCircle size={15}/> : <Send size={15}/>} {sending ? "Processing securely…" : pendingGiftOperation ? "Retry gift confirmation" : "Send gift"}
           </button>
           {balance !== null && selectedGift && total > balance && <small className="gamewave-gift-notice" role="status">Insufficient TIKORA coins for this gift quantity.</small>}
