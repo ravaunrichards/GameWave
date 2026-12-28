@@ -142,7 +142,7 @@ export default function LayoutStudio() {
 
   return <section className="page layout-studio">
     <div className="section-heading">
-      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Choose one of five stage modes. In Custom, drag panel headers to move them and the corner handles to resize them; gameplay, camera and subscribed guest video use those saved positions. Chat remains a preview tile until its live overlay is connected.</p></div>
+      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Choose one of five stage modes. In Custom, drag panel headers to move them and the corner handles to resize them; gameplay, camera and subscribed guest video use those saved positions. Chat renders the real moderated room feed in the outgoing program when visible.</p></div>
       <span className="status-live">SAVED PROFILES</span>
     </div>
     <div className="layout-editor-grid">
