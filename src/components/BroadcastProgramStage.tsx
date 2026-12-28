@@ -191,7 +191,8 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
       const screenReady = !!screen && screenVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && screenVideo.videoWidth > 0;
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
       const profile = layoutProfileRef.current;
-      const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
+      const immersive = profile.preset === "immersive";
+      const cameraVisible = !immersive && !profile.hidden.includes("camera") && showCameraOverlayRef.current;
 
       if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
         const gutter = 12;
@@ -200,7 +201,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
         drawCover(context, cameraVideo, panelWidth + gutter, 0, panelWidth, HEIGHT);
         context.fillStyle = "#080d18";
         context.fillRect(panelWidth, 0, gutter, HEIGHT);
-      } else if (profile.preset === "community" && screenReady) {
+      } else if ((profile.preset === "community" || profile.preset === "broadcast") && screenReady) {
         // Until the real TIKORA chat and roster feeds are connected, never paint
         // placeholder panels into the outgoing broadcast. Keep real gameplay and
         // the actual host camera as the only composed video sources.
@@ -226,8 +227,11 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
 
       // Real host-authorized guest camera and screen tracks are composed only
       // when their subscribed media is live; no simulated roster/chat panels.
-      const guestVideos = Array.from(remoteVideoElementsRef.current.entries())
-        .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0);
+      const playersVisible = !immersive && !profile.hidden.includes("players");
+      const guestVideos = playersVisible
+        ? Array.from(remoteVideoElementsRef.current.entries())
+          .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0)
+        : [];
       const maxTiles = Math.min(guestVideos.length, 4);
       const tileWidth = 210;
       const tileHeight = 118;
