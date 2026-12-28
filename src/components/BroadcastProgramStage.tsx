@@ -127,9 +127,13 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
       if (!sourceVideoTracks.some(track => track.readyState === "live")) {
         output?.getTracks().forEach(track => track.stop());
         clonedAudio.forEach(track => track.stop());
+        for (const clone of remoteAudioClonesRef.current.values()) clone.stop();
+        remoteAudioClonesRef.current.clear();
         programAudioTracksRef.current = [];
         microphoneTracksRef.current = [];
         sharedAudioTracksRef.current = [];
+        programOutputRef.current = null;
+        setProgramReady(false);
         onProgramStream(null);
         setStatus("All video sources ended. Start a new screen or camera source.");
       }
