@@ -42,11 +42,97 @@ function collectRemoteParticipantMedia(room: Room): RemoteParticipantMedia[] {
   }).filter(participant => participant.videoTracks.length > 0 || participant.audioTracks.length > 0);
 }
 
+type LocalPublishCandidate = {
+  key: string;
+  track: MediaStreamTrack;
+  name: string;
+  source: typeof Track.Source.Camera | typeof Track.Source.Microphone | typeof Track.Source.ScreenShare | typeof Track.Source.ScreenShareAudio;
+};
+
+async function reconcilePublishedTracks(
+  room: Room,
+  candidates: LocalPublishCandidate[],
+  current: Map<string, MediaStreamTrack>,
+  publishedTracks: MediaStreamTrack[],
+) {
+  const liveCandidates = candidates.filter(item => item.track.readyState === "live");
+  const desiredKeys = new Set(liveCandidates.map(item => item.key));
+
+  for (const [key, published] of current) {
+    if (desiredKeys.has(key)) continue;
+    try {
+      await room.localParticipant.unpublishTrack(published);
+    } finally {
+      published.stop();
+      current.delete(key);
+      const index = publishedTracks.indexOf(published);
+      if (index >= 0) publishedTracks.splice(index, 1);
+    }
+  }
+
+  for (const candidate of liveCandidates) {
+    if (current.has(candidate.key)) continue;
+    const clone = candidate.track.clone();
+    try {
+      await room.localParticipant.publishTrack(clone, {
+        name: candidate.name,
+        source: candidate.source,
+      });
+      current.set(candidate.key, clone);
+      publishedTracks.push(clone);
+    } catch (error) {
+      clone.stop();
+      throw error;
+    }
+  }
+}
+
+function programPublishCandidates(stream: MediaStream): LocalPublishCandidate[] {
+  return stream.getTracks().map(track => ({
+    key: "program:" + track.id,
+    track,
+    name: track.kind === "video" ? "gamewave-program-video" : "gamewave-program-audio-" + track.id,
+    source: track.kind === "video" ? Track.Source.ScreenShare : Track.Source.Microphone,
+  }));
+}
+
+function guestPublishCandidates(
+  cameraAndMic: MediaStream | null,
+  screen: MediaStream | null,
+  allowed: Set<string>,
+): LocalPublishCandidate[] {
+  const candidates: LocalPublishCandidate[] = [];
+  if (allowed.has("camera")) {
+    for (const track of cameraAndMic?.getVideoTracks() ?? []) {
+      candidates.push({ key: "guest-camera:" + track.id, track, name: "guest-camera", source: Track.Source.Camera });
+    }
+  }
+  if (allowed.has("microphone")) {
+    for (const track of cameraAndMic?.getAudioTracks() ?? []) {
+      candidates.push({ key: "guest-microphone:" + track.id, track, name: "guest-microphone", source: Track.Source.Microphone });
+    }
+  }
+  if (allowed.has("screen_share")) {
+    for (const track of screen?.getVideoTracks() ?? []) {
+      candidates.push({ key: "guest-screen:" + track.id, track, name: "guest-screen", source: Track.Source.ScreenShare });
+    }
+  }
+  if (allowed.has("screen_share_audio")) {
+    for (const track of screen?.getAudioTracks() ?? []) {
+      candidates.push({ key: "guest-screen-audio:" + track.id, track, name: "guest-screen-audio", source: Track.Source.ScreenShareAudio });
+    }
+  }
+  return candidates;
+}
+
 export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream, command = null, commandId = 0, onConnectedChange, onRemoteMediaChange }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
   const connectedRoomIdRef = useRef<string | null>(null);
   const publishedTracksRef = useRef<MediaStreamTrack[]>([]);
+  const publishedProgramTracksRef = useRef<Map<string, MediaStreamTrack>>(new Map());
+  const publishedGuestTracksRef = useRef<Map<string, MediaStreamTrack>>(new Map());
+  const allowedGuestSourcesRef = useRef<Set<string>>(new Set());
   const remoteRef = useRef<HTMLDivElement>(null);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -123,6 +209,9 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
         remoteRef.current?.replaceChildren();
         publishedTracksRef.current.forEach(track => track.stop());
         publishedTracksRef.current = [];
+        publishedProgramTracksRef.current.clear();
+        publishedGuestTracksRef.current.clear();
+        allowedGuestSourcesRef.current.clear();
         setStatus("Disconnected from the LiveKit room.");
         roomRef.current = null;
         connectedRoomIdRef.current = null;
@@ -135,64 +224,29 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
         if (!credentials.canPublish || !programStream) throw new Error("The host broadcast token or composed program stream is unavailable.");
         const tracks = programStream.getTracks().filter(track => track.readyState === "live");
         if (!tracks.some(track => track.kind === "video")) throw new Error("A live video track is required to publish.");
-        for (let index = 0; index < tracks.length; index++) {
-          const sourceTrack = tracks[index];
-          const track = sourceTrack.clone();
-          try {
-            await room.localParticipant.publishTrack(track, {
-              name: track.kind === "video" ? "gamewave-program-video" : "gamewave-program-audio-" + index,
-              source: track.kind === "video" ? Track.Source.ScreenShare : Track.Source.Microphone
-            });
-            publishedTracksRef.current.push(track);
-          } catch (error) {
-            track.stop();
-            throw error;
-          }
-        }
+        await reconcilePublishedTracks(
+          room,
+          programPublishCandidates(programStream),
+          publishedProgramTracksRef.current,
+          publishedTracksRef.current,
+        );
         setStatus("LiveKit connected. The host's composed gameplay program is publishing.");
       } else {
         const allowed = new Set(Array.isArray(credentials.publishSources) ? credentials.publishSources : []);
-        const guestTracks: {
-          track: MediaStreamTrack;
-          source: typeof Track.Source.Camera | typeof Track.Source.Microphone | typeof Track.Source.ScreenShare | typeof Track.Source.ScreenShareAudio;
-          name: string;
-        }[] = [];
-        if (allowed.has("camera")) {
-          for (const track of cameraAndMicStream?.getVideoTracks() ?? []) {
-            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.Camera, name: "guest-camera" });
-          }
-        }
-        if (allowed.has("microphone")) {
-          for (const track of cameraAndMicStream?.getAudioTracks() ?? []) {
-            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.Microphone, name: "guest-microphone" });
-          }
-        }
-        if (allowed.has("screen_share")) {
-          for (const track of screenStream?.getVideoTracks() ?? []) {
-            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.ScreenShare, name: "guest-screen" });
-          }
-        }
-        if (allowed.has("screen_share_audio")) {
-          for (const track of screenStream?.getAudioTracks() ?? []) {
-            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.ScreenShareAudio, name: "guest-screen-audio" });
-          }
-        }
+        allowedGuestSourcesRef.current = allowed;
+        const guestTracks = guestPublishCandidates(cameraAndMicStream, screenStream, allowed);
         if (credentials.canPublish) {
-          for (const candidate of guestTracks) {
-            const track = candidate.track.clone();
-            try {
-              await room.localParticipant.publishTrack(track, { name: candidate.name, source: candidate.source });
-              publishedTracksRef.current.push(track);
-            } catch (error) {
-              track.stop();
-              throw error;
-            }
-          }
+          await reconcilePublishedTracks(
+            room,
+            guestTracks,
+            publishedGuestTracksRef.current,
+            publishedTracksRef.current,
+          );
         }
         setStatus(guestTracks.length
-          ? "Connected. Only host-authorized guest media sources are being published."
+          ? "Connected. Only host-authorized guest media sources are being published; active sources update as devices connect and disconnect."
           : credentials.canPublish
-            ? "Connected. Your host permissions are active; enable an approved camera, microphone or screen source and reconnect to publish."
+            ? "Connected. Your host permissions are active; newly enabled device sources will publish automatically when present."
             : "Connected as a viewer. No guest publishing permissions have been granted.");
       }
       setConnected(true);
@@ -205,6 +259,9 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       if (room) await room.disconnect();
       publishedTracksRef.current.forEach(track => track.stop());
       publishedTracksRef.current = [];
+      publishedProgramTracksRef.current.clear();
+      publishedGuestTracksRef.current.clear();
+      allowedGuestSourcesRef.current.clear();
       setConnected(false);
       onConnectedChange?.(false);
       setStatus(error instanceof Error ? error.message : "LiveKit connection failed.");
@@ -235,6 +292,50 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
   useEffect(() => {
     if (roomRef.current && connectedRoomIdRef.current !== roomId) void disconnect();
   }, [roomId]);
+
+  useEffect(() => {
+    if (!connected || !roomRef.current) return;
+    let disposed = false;
+    let queue: Promise<void> = Promise.resolve();
+    const scheduleSync = () => {
+      queue = queue.catch(() => undefined).then(async () => {
+        const room = roomRef.current;
+        if (disposed || !room) return;
+        if (isHost && programStream) {
+          await reconcilePublishedTracks(
+            room,
+            programPublishCandidates(programStream),
+            publishedProgramTracksRef.current,
+            publishedTracksRef.current,
+          );
+        } else if (!isHost) {
+          await reconcilePublishedTracks(
+            room,
+            guestPublishCandidates(cameraAndMicStream, screenStream, allowedGuestSourcesRef.current),
+            publishedGuestTracksRef.current,
+            publishedTracksRef.current,
+          );
+        }
+      }).catch(error => {
+        if (!disposed) setStatus(error instanceof Error ? error.message : "A media track could not be synchronized.");
+      });
+    };
+    const streams = (isHost ? [programStream] : [cameraAndMicStream, screenStream]).filter(
+      (stream): stream is MediaStream => Boolean(stream),
+    );
+    for (const stream of streams) {
+      stream.addEventListener("addtrack", scheduleSync);
+      stream.addEventListener("removetrack", scheduleSync);
+    }
+    scheduleSync();
+    return () => {
+      disposed = true;
+      for (const stream of streams) {
+        stream.removeEventListener("addtrack", scheduleSync);
+        stream.removeEventListener("removetrack", scheduleSync);
+      }
+    };
+  }, [connected, isHost, programStream, cameraAndMicStream, screenStream]);
 
   useEffect(() => {
     if (!commandId) return;
