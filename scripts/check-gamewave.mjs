@@ -883,7 +883,7 @@ assert.match(layoutStudio, /layout-resize-handle/, "Custom layouts must expose a
 assert.match(layoutStudio, /placements: \{ \.\.\.profile\.placements/, "Custom panel positions and sizes must be saved with each profile");
 assert.match(programStage, /profile\.placements\?\.camera/, "The outgoing video compositor must use the saved camera placement");
 assert.match(programStage, /profile\.placements\?\.players/, "The outgoing video compositor must use the saved guest-panel placement");
-assert.match(profileLib, /function isPlacement/, "Saved placements must be validated before publication");
+assert.match(layoutProfile, /function isPlacement/, "Saved placements must be validated before publication");
 assert.match(layoutStudio, /\["immersive","Immersive"\].*\["pip","Picture-in-picture"\].*\["broadcast","Broadcast"\].*\["multiplayer","Multiplayer"\].*\["custom","Custom"\]/s, "Layout Studio must offer all five requested display modes");
 assert.match(programStage, /!profile\.hidden\.includes\("players"\)/, "Hidden guest panels must hide composed guest video");
 assert.match(programStage, /profile\.preset === "immersive"/, "Immersive mode must omit camera and guest overlays");
