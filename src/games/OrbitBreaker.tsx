@@ -367,7 +367,7 @@ export default function OrbitBreaker({
   const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
   const finished = multiplayerSessionId ? finishSession : status !== "playing";
 
-  return <div className="neon-game orbit-game orbit-breaker-premium" data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
+  return <div className="neon-game orbit-game orbit-breaker-premium" data-graphics-quality={graphicsQuality.profile.preset} data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
       <div className="orbit-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>ORBIT BREAKER</h2><small>LEVEL {level} · NEON BRICK STORM</small></div>
