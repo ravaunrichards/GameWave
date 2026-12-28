@@ -902,7 +902,11 @@ assert.match(programStage, /giftMediaRef/, "Published gift image/video assets mu
 assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
-assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
+assert.match(gameWaveChatPanel, /onMessagesChange/, "The authenticated Realtime chat panel must publish messages to the program stage");
+assert.match(app, /chatMessages=\{programChatMessages\}/, "The program stage must receive current room chat messages");
+assert.match(programStage, /chatMessagesRef\.current/, "Chat updates must reach the canvas without recreating the publishing MediaStream");
+assert.match(programStage, /drawChatOverlay\(context, chatMessagesRef\.current/, "Only the selected visible layout may render the real room chat overlay");
+assert.match(layoutStudio, /Live moderated room messages/, "The layout editor must label chat as a live program feed");
 assert.match(layoutStudio, /beginPlacementEdit/, "Custom layouts must support pointer-driven panel movement and resizing");
 assert.match(layoutStudio, /layout-resize-handle/, "Custom layouts must expose a resize handle for each visible panel");
 assert.match(layoutStudio, /placements: \{ \.\.\.profile\.placements/, "Custom panel positions and sizes must be saved with each profile");
