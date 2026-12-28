@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { createBenchmarkGlb } from "../public/benchmarks/glb-fixture.js";
 import { createProductionBenchmarkGlb, VEHICLE_TRIANGLE_COUNT, CHARACTER_TRIANGLE_COUNT } from "../public/benchmarks/production-glb-fixture.js";
 import assert from "node:assert/strict";
+import { createOrReusePendingRoomGiftOperation, isDefinitiveRoomGiftRpcRejection } from "../src/lib/gamewave-gift-idempotency.js";
 import { createNightshiftRaceState, stepNightshiftRace, NIGHTSHIFT_LAP_COUNT } from "../src/games/nightshift-racing-core.js";
 import { createOrbitBreakerState, stepOrbitBreaker, advanceOrbitBreakerLevel } from "../src/games/orbit-breaker-core.js";
 import { createNeonDriftState, stepNeonDriftState } from "../src/games/neon-drift-core.js";
@@ -935,5 +936,16 @@ assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_medi
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
 assert.match(mediaPermissionMigration, /gamewave\.member_media_permissions_updated|room\.member_media_permissions_updated/);
 
+const sampleGiftRequest = { roomId: "room-1", userId: "user-1", recipientId: "user-2", giftId: "gift-1", quantity: 2 };
+const sampleGiftMetadata = { giftName: "Prism", unitCoinCost: 10, recipientDisplayName: "Player Two" };
+const sampleGiftOperation = createOrReusePendingRoomGiftOperation(null, sampleGiftRequest, sampleGiftMetadata, () => "12345678-1234-4123-8123-123456789abc");
+const retriedGiftOperation = createOrReusePendingRoomGiftOperation(sampleGiftOperation, sampleGiftRequest, sampleGiftMetadata, () => { throw new Error("A retry must not create a new idempotency key"); });
+assert.equal(retriedGiftOperation.idempotencyKey, sampleGiftOperation.idempotencyKey, "Gift retries must preserve the original key");
+assert.throws(() => createOrReusePendingRoomGiftOperation(sampleGiftOperation, { ...sampleGiftRequest, quantity: 3 }, sampleGiftMetadata, () => "another-key"), /awaiting confirmation/);
+assert.equal(isDefinitiveRoomGiftRpcRejection({ code: "23514" }), true);
+assert.equal(isDefinitiveRoomGiftRpcRejection({ status: 503 }), false);
+assert.equal(isDefinitiveRoomGiftRpcRejection(new TypeError("Failed to fetch")), false);
+
 console.log("PASS: media permissions, source-scoped publishing, uninterrupted gameplay broadcasts, and floating controls.");
+console.log("PASS: GameWave gift retries preserve idempotency keys across unconfirmed requests and same-tab reloads.");
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
