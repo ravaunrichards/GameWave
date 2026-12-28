@@ -283,7 +283,11 @@ export default function BroadcastRecorder({ program, screen, av, roomId = null, 
     setCloudSaving(true);
     setCloudError("");
     const { error: storageError } = await gameWaveSupabase.storage.from("gamewave-replays").remove([replay.storage_path]);
-    if (storageError) {
+    const missingObject = Boolean(storageError && (
+      String((storageError as { statusCode?: string }).statusCode ?? "") === "404" ||
+      /not found|does not exist/i.test(storageError.message)
+    ));
+    if (storageError && !missingObject) {
       setCloudSaving(false);
       setCloudError("The private video file could not be removed yet. The replay entry was preserved.");
       return;
@@ -314,7 +318,7 @@ export default function BroadcastRecorder({ program, screen, av, roomId = null, 
     {error && <p role="alert">{error}</p>}
     {cloudError && <p role="alert">{cloudError}</p>}
     {cloudMessage && <p role="status">{cloudMessage}</p>}
-    {downloadUrl && <p><a href={downloadUrl} download={"gamewave-recording-" + new Date().toISOString().replace(/[:.]/g, "-") + ".webm"}>Download local recording ({mimeType})</a></p>}
+    {downloadUrl && <p><a href={downloadUrl} download={"gamewave-recording-" + new Date().toISOString().replace(/[:.]/g, "-") + ((mimeType.split(";")[0] === "video/mp4") ? ".mp4" : ".webm")}>Download local recording ({mimeType})</a></p>}
     {downloadUrl && isHost && roomId && userId && <button type="button" onClick={() => void savePrivateReplay()} disabled={cloudSaving}>
       {cloudSaving ? "Saving private replay…" : "Save private replay to TIKORA"}
     </button>}
