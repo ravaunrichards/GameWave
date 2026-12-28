@@ -38,6 +38,7 @@ Supabase project or separate authentication system.
 
 - Device capability report: `/benchmarks/device-compatibility.html`.
 - Matched Three.js/Babylon.js benchmark: `/benchmarks/3d-engine.html`.
+- Game launch exposes unified **Auto / Low / Balanced / High** graphics profiles. Auto uses device capability hints at startup and measured frame rate during play; native GameWave canvas and WebGL games adapt render resolution or visual workload without changing game physics or controller input.
 - Follow `docs/3D_DEVICE_BENCHMARK_RUNBOOK.md`; exact model, OS, browser and physical testing are required before certification.
 
 ## Development
