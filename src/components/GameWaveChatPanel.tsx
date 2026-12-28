@@ -86,13 +86,17 @@ export default function GameWaveChatPanel({ roomId, userId, isHost, compact = fa
         filter: "room_id=eq." + roomId
       }, payload => addMessage(payload.new))
       .on("postgres_changes", {
-        event: "DELETE",
+        event: "UPDATE",
         schema: "public",
         table: "gamewave_room_chat_messages",
         filter: "room_id=eq." + roomId
       }, payload => {
-        const old = payload.old as { id?: string } | null;
-        if (old?.id) setMessages(previous => previous.filter(item => item.id !== old.id));
+        const updated = payload.new as { id?: string; moderated_at?: string | null } | null;
+        if (updated?.id && updated.moderated_at) {
+          setMessages(previous => previous.filter(item => item.id !== updated.id));
+        } else if (payload.new) {
+          addMessage(payload.new);
+        }
       })
       .subscribe(status => {
         if (!active) return;
@@ -110,6 +114,7 @@ export default function GameWaveChatPanel({ roomId, userId, isHost, compact = fa
           .from("gamewave_room_chat_messages")
           .select("id,room_id,sender_user_id,sender_display_name,body,created_at")
           .eq("room_id", roomId)
+          .is("moderated_at", null)
           .order("created_at", { ascending: false })
           .limit(60);
         if (error) throw error;
@@ -118,7 +123,13 @@ export default function GameWaveChatPanel({ roomId, userId, isHost, compact = fa
           .map(normalizeMessage)
           .filter((item): item is RoomChatMessage => Boolean(item))
           .reverse();
-        setMessages(rows);
+        setMessages(previous => {
+          const byId = new Map<string, RoomChatMessage>();
+          for (const item of [...previous, ...rows]) byId.set(item.id, item);
+          return [...byId.values()]
+            .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+            .slice(-80);
+        });
         setLoading(false);
       } catch (error) {
         if (!active) return;
