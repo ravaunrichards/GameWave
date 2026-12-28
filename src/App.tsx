@@ -179,7 +179,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
           <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Select any game to view its details and launch it.</p></div></div>
           <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(false); }} selected={selectedGame === item.id}/>)}</div>
           <div className="game-detail"><div><span className="eyebrow">SELECTED EXPERIENCE</span><h3>{game.name}</h3><p>{game.description}</p><span className="tag">{game.genre}</span><span className="tag">{game.mode}</span></div><div className="game-detail-actions"><button className="primary-button" onClick={() => { setPlaying(true); setLaunchInstance(value => value + 1); }}><Play size={16} fill="currentColor"/> Launch game</button></div></div>
-        </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} key={launchInstance}>
+        </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} showGraphicsQuality={!game.sourceGameId || (selectedGame === "migrated-nightshift" && !nightshiftClassic)} key={launchInstance}>
           {game.sourceGameId
             ? selectedGame === "migrated-nightshift" && !nightshiftClassic
               ? <NightshiftRacing3D onUseClassic={() => setNightshiftClassic(true)}/>

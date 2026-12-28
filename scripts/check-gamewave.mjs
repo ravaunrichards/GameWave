@@ -8,6 +8,10 @@ import { createNeonDriftState, stepNeonDriftState } from "../src/games/neon-drif
 
 const required = [
   "src/App.tsx",
+  "src/components/GameLaunchStage.tsx",
+  "src/components/GraphicsQualityControl.tsx",
+  "src/lib/graphics-quality.tsx",
+  "scripts/check-graphics-quality-browser.mjs",
   "public/legacy/README.md",
   "docs/GAME_LIBRARY_AUDIT.md",
   "docs/3D_ASSET_AND_ENGINE_POLICY.md",
@@ -505,6 +509,36 @@ assert.match(nightshiftComponent, /Pause/);
 assert.match(nightshiftComponent, /Accelerate/);
 assert.match(nightshiftComponent, /Steering sensitivity/);
 assert.match(nightshiftComponent, /Nightshift Racing 3D/);
+assert.match(nightshiftComponent, /useGraphicsQuality/);
+assert.match(nightshiftComponent, /activeProfile.renderScale/);
+assert.match(nightshiftComponent, /activeProfile.maxDpr/);
+assert.match(nightshiftComponent, /data-graphics-quality/);
+assert.match(nightshiftComponent, /graphicsQuality.profile.label/);
+const graphicsProvider = readFileSync("src/lib/graphics-quality.tsx", "utf8");
+const graphicsControl = readFileSync("src/components/GraphicsQualityControl.tsx", "utf8");
+const gameLaunchStage = readFileSync("src/components/GameLaunchStage.tsx", "utf8");
+const neonDrift = readFileSync("src/games/NeonDrift.tsx", "utf8");
+const orbitBreaker = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
+assert.match(graphicsProvider, /getRecommendedGraphicsPreset/);
+assert.match(graphicsProvider, /hardwareConcurrency/);
+assert.match(graphicsProvider, /deviceMemory/);
+assert.match(graphicsProvider, /requestAnimationFrame/);
+assert.match(graphicsProvider, /gamewave:graphics-quality-change/);
+assert.match(graphicsControl, /Auto/);
+assert.match(graphicsControl, /Balanced/);
+assert.match(graphicsControl, /High/);
+assert.match(graphicsControl, /Reset to automatic/);
+assert.match(gameLaunchStage, /GraphicsQualityProvider/);
+assert.match(gameLaunchStage, /GraphicsQualityControl/);
+assert.match(gameLaunchStage, /showGraphicsQuality/);
+assert.match(gameLaunchStage, /showGraphicsQuality &&/);
+assert.match(app, /showGraphicsQuality=\{!game\.sourceGameId/);
+assert.match(neonDrift, /graphicsPresetRef.current/);
+assert.match(neonDrift, /quality === "balanced"/);
+assert.match(neonDrift, /data-graphics-quality/);
+assert.match(orbitBreaker, /graphicsPresetRef.current/);
+assert.match(orbitBreaker, /quality === "balanced"/);
+assert.match(orbitBreaker, /data-graphics-quality/);
 assert.match(styles, /\.nightshift3d-stage canvas/);
 assert.match(styles, /\.nightshift-classic-shell iframe/);
 

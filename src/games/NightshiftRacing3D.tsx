@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useGraphicsQuality, type GraphicsPreset } from "../lib/graphics-quality";
 import {
   createNightshiftRaceState,
   NIGHTSHIFT_BEST_LAP_KEY,
@@ -347,7 +348,7 @@ function drawCar(scene:Scene,x:number,z:number,angle:number,lateral:number,color
     part(.63,.52,-2.22,.24,.08,.12,[1,.33,.06]);
   }
 }
-function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElement,quality:"low"|"high",vehicleStyle:VehicleStyle) {
+function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElement,quality:GraphicsPreset,vehicleStyle:VehicleStyle) {
   const gl=scene.gl;
   const playerAngle=state.angle;
   const radius=NIGHTSHIFT_TRACK_RADIUS+state.lateral;
@@ -369,26 +370,31 @@ function renderScene(scene:Scene,state:NightshiftRaceState,canvas:HTMLCanvasElem
   drawMesh(scene,scene.centerLine,identity(),[.68,.69,.66]);
   drawMesh(scene,scene.innerCurb,identity(),[.70,.12,.13]);
   drawMesh(scene,scene.outerCurb,identity(),[.74,.13,.14]);
-  for(let i=0;i<scene.barriers.length;i+=1){
+  const barrierStep = quality === "low" ? 2 : 1;
+  for(let i=0;i<scene.barriers.length;i+=barrierStep){
     const item=scene.barriers[i];
     drawBox(scene,item.x,.75,item.z,item.yaw,2.2,1.45,5.3,item.color);
   }
-  for(let i=0;i<scene.stands.length;i+=1){
+  const standStep = quality === "high" ? 1 : quality === "balanced" ? 2 : 4;
+  for(let i=0;i<scene.stands.length;i+=standStep){
     const item=scene.stands[i];
     drawBox(scene,item.x,item.height/2,item.z,item.yaw,15,item.height,10,i%2?[.19,.23,.27]:[.25,.28,.31]);
     drawBox(scene,item.x,item.height+.5,item.z,item.yaw,15,.9,10,[.72,.73,.69]);
   }
-  for(let i=0;i<scene.trees.length;i+=1){
+  const treeStep = quality === "high" ? 1 : 2;
+  if(quality !== "low") for(let i=0;i<scene.trees.length;i+=treeStep){
     const item=scene.trees[i];
     drawMesh(scene,scene.cylinder,modelMatrix(item.x,2.4,item.z,item.yaw,1.2,4.8,1.2),[.25,.16,.09]);
     drawMesh(scene,scene.sphere,modelMatrix(item.x,5.3,item.z,item.yaw,6.8,8,6.8),[.075,.25,.13]);
   }
-  for(let i=0;i<scene.lights.length;i+=1){
+  const lightStep = quality === "high" ? 1 : scene.lights.length + 1;
+  for(let i=0;i<scene.lights.length;i+=lightStep){
     const item=scene.lights[i];
     drawMesh(scene,scene.cylinder,modelMatrix(item.x,9,item.z,item.yaw,.55,18,.55),[.22,.26,.29]);
     drawBox(scene,item.x,18,item.z,item.yaw,4,.45,1.1,[.88,.86,.67]);
   }
-  for(const stripe of scene.startStripes) drawBox(scene,stripe.x,.22,stripe.z,0,1.8,.035,2.4,stripe.color);
+  const stripeStep = quality === "high" ? 1 : quality === "balanced" ? 2 : 4;
+  for(let i=0;i<scene.startStripes.length;i+=stripeStep){const stripe=scene.startStripes[i];drawBox(scene,stripe.x,.22,stripe.z,0,1.8,.035,2.4,stripe.color);}
   const rivalColors=state.opponents.map(op=>op.color);
   for(let i=0;i<state.opponents.length;i+=1){
     const opponent=state.opponents[i];
@@ -432,7 +438,9 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
   const sensitivityRef=useRef(1);
   const bestRef=useRef(readBestLap());
   const [hud,setHud]=useState<HudState>(()=>toHud(stateRef.current));
-  const [quality,setQuality]=useState<"low"|"high">("high");
+  const graphicsQuality=useGraphicsQuality();
+  const graphicsProfileRef=useRef(graphicsQuality.profile);
+  graphicsProfileRef.current=graphicsQuality.profile;
   const [sensitivity,setSensitivity]=useState(1);
   const [renderError,setRenderError]=useState("");
   const [showSettings,setShowSettings]=useState(false);
@@ -450,7 +458,8 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       const saved=Number(localStorage.getItem("gamewave:nightshift-steering-sensitivity:v1"));
       if(Number.isFinite(saved)&&saved>=.5&&saved<=1.8) setSensitivity(saved);
       const savedQuality=localStorage.getItem("gamewave:nightshift-graphics-quality:v1");
-      if(savedQuality==="low"||savedQuality==="high") setQuality(savedQuality);
+      const sharedMode=localStorage.getItem("gamewave.graphics-quality-mode.v1");
+      if(!sharedMode&&(savedQuality==="low"||savedQuality==="high")) graphicsQuality.setMode(savedQuality);
     }catch{}
   },[]);
   useEffect(()=>{
@@ -463,7 +472,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
     let hudAccumulator=0;
     let savedBest=bestRef.current;
     try{
-      const gl=canvas.getContext("webgl",{alpha:false,antialias:quality==="high",powerPreference:"high-performance"});
+      const gl=canvas.getContext("webgl",{alpha:false,antialias:true,powerPreference:graphicsProfileRef.current.powerPreference});
       if(!gl) throw new Error("This browser does not provide WebGL. Try an updated browser or use the original 2D version.");
       scene=createScene(gl);
       setRenderError("");
@@ -472,7 +481,8 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       gl.disable(gl.CULL_FACE);
       const resize=()=>{
         const rect=canvas.getBoundingClientRect();
-        const ratio=Math.min(window.devicePixelRatio||1,quality==="high"?1.5:1);
+        const activeProfile=graphicsProfileRef.current;
+        const ratio=Math.max(.5,Math.min(window.devicePixelRatio||1,activeProfile.maxDpr)*activeProfile.renderScale);
         const width=Math.max(1,Math.floor(rect.width*ratio));
         const height=Math.max(1,Math.floor(rect.height*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -494,6 +504,8 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       const resizeObserver=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;
       resizeObserver?.observe(canvas);
       window.addEventListener("resize",resize);
+      const onGraphicsQualityChange=()=>resize();
+      window.addEventListener("gamewave:graphics-quality-change",onGraphicsQualityChange);
       resize();
 
       const frame=(now:number)=>{
@@ -524,7 +536,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
           savedBest=state.bestLap;bestRef.current=savedBest;
           try{localStorage.setItem(NIGHTSHIFT_BEST_LAP_KEY,String(savedBest));}catch{}
         }
-        renderScene(scene,state,canvas,quality,vehicleStyleRef.current);
+        renderScene(scene,state,canvas,graphicsProfileRef.current.preset,vehicleStyleRef.current);
         hudAccumulator+=dt;
         if(hudAccumulator>.09){hudAccumulator=0;setHud(toHud(state));}
         animation=requestAnimationFrame(frame);
@@ -534,6 +546,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
         active=false;cancelAnimationFrame(animation);
         resizeObserver?.disconnect();
         window.removeEventListener("resize",resize);
+        window.removeEventListener("gamewave:graphics-quality-change",onGraphicsQualityChange);
         window.removeEventListener("keydown",onKeyDown);
         window.removeEventListener("keyup",onKeyUp);
         window.removeEventListener("blur",onBlur);
@@ -547,7 +560,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       setRenderError(error instanceof Error?error.message:"Nightshift Racing could not initialize its 3D renderer.");
       return;
     }
-  },[quality]);
+  },[]);
 
   function restart(){
     stateRef.current=createNightshiftRaceState(bestRef.current);
@@ -556,15 +569,11 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
   function setHeld(key:keyof HeldInput,value:boolean){
     heldRef.current={...heldRef.current,[key]:value};
   }
-  function changeQuality(value:"low"|"high"){
-    setQuality(value);
-    try{localStorage.setItem("gamewave:nightshift-graphics-quality:v1",value);}catch{}
-  }
   function updateVehicleStyle<K extends keyof VehicleStyle>(key:K,value:VehicleStyle[K]){
     setVehicleStyle(previous=>({...previous,[key]:value}));
   }
 
-  return <section className="nightshift3d" aria-label="Nightshift Racing 3D gameplay">
+  return <section className="nightshift3d" aria-label="Nightshift Racing 3D gameplay" data-graphics-quality={graphicsQuality.profile.preset}>
     <div className="nightshift3d-topline">
       <div><span className="nightshift3d-kicker">GAMEWAVE ORIGINAL · 3D RACING VERTICAL SLICE</span><strong>NIGHTSHIFT RACING</strong><small>Night circuit · 3-lap sprint · AI rivals</small></div>
       <div className="nightshift3d-actions">
@@ -606,7 +615,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       <p>Original GameWave vehicle setup · your choices save on this device.</p>
     </div>}
     {showSettings&&<div className="nightshift3d-settings">
-      <label>Graphics quality<select value={quality} onChange={event=>changeQuality(event.target.value as "low"|"high")}><option value="low">Low · mobile performance</option><option value="high">High · enhanced scenery</option></select></label>
+      <div className="nightshift3d-quality-status"><span>Graphics profile</span><b>{graphicsQuality.profile.label}</b><small>{graphicsQuality.profile.reason}</small></div>
       <label>Steering sensitivity <b>{sensitivity.toFixed(2)}×</b><input type="range" min=".5" max="1.8" step=".05" value={sensitivity} onChange={event=>setSensitivity(Number(event.target.value))}/></label>
       <p>Only implemented settings are shown. Best lap and preferences are stored locally on this device. The original 2D game and its legacy records remain available.</p>
     </div>}

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Maximize2, Minimize2, RotateCcw, Gamepad2, Keyboard, Smartphone, X } from "lucide-react";
+import { GraphicsQualityProvider } from "../lib/graphics-quality";
+import GraphicsQualityControl from "./GraphicsQualityControl";
 
 type Props = {
   title: string;
   subtitle: string;
   onExit: () => void;
   onRestart: () => void;
+  showGraphicsQuality?: boolean;
   children: ReactNode;
 };
 
-export default function GameLaunchStage({ title, subtitle, onExit, onRestart, children }: Props) {
+export default function GameLaunchStage({ title, subtitle, onExit, onRestart, showGraphicsQuality = true, children }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(false);
@@ -29,13 +32,14 @@ export default function GameLaunchStage({ title, subtitle, onExit, onRestart, ch
     }
   }
 
-  return <div className="game-launch-stage" ref={stageRef} data-game-launch="true">
+  return <GraphicsQualityProvider><div className="game-launch-stage" ref={stageRef} data-game-launch="true">
     <header className="game-launch-toolbar">
       <div className="game-launch-brand">
         <button className="game-launch-icon" onClick={onExit} aria-label="Exit game" title="Exit game"><ArrowLeft size={19}/></button>
         <div className="game-launch-title"><b>{title}</b><small>{subtitle}</small></div>
       </div>
       <div className="game-launch-actions">
+        {showGraphicsQuality && <GraphicsQualityControl/>}
         <button className={"game-launch-control" + (showControls ? " active" : "")} onClick={() => setShowControls(value => !value)} aria-expanded={showControls}><Gamepad2 size={16}/><span>Controls</span></button>
         <button className="game-launch-control" onClick={onRestart}><RotateCcw size={16}/><span>Restart</span></button>
         <button className="game-launch-control game-launch-fullscreen" onClick={toggleFullscreen} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>{isFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}<span>{isFullscreen ? "Exit full screen" : "Full screen"}</span></button>
@@ -50,5 +54,5 @@ export default function GameLaunchStage({ title, subtitle, onExit, onRestart, ch
       <p>Each game keeps its own gameplay rules and controls. The GameWave toolbar stays available for leaving, restarting, and resizing the play area.</p>
     </aside>}
     <main className="game-launch-viewport">{children}</main>
-  </div>;
+  </div></GraphicsQualityProvider>;
 }

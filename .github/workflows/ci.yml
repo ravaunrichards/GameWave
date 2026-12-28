@@ -53,6 +53,8 @@ jobs:
         run: node scripts/check-3d-benchmark-browser.mjs
       - name: Smoke-test all-device compatibility lab
         run: node scripts/check-device-compatibility-browser.mjs
+      - name: Smoke-test adaptive graphics quality profiles
+        run: node scripts/check-graphics-quality-browser.mjs
       - name: Stop production preview server
         if: always()
         run: |

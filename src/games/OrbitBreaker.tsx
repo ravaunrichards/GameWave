@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useGraphicsQuality, type GraphicsPreset } from "../lib/graphics-quality";
 import { ArrowLeft, Pause, Play, RotateCcw, Trophy, Zap } from "lucide-react";
 import { readGamepadDirection, type ControllerProfile } from "../lib/controller-profile";
 import { playGamepadRumble } from "../lib/gamepad-haptics";
@@ -23,7 +24,8 @@ function drawOrbitBreaker(
   ctx: CanvasRenderingContext2D,
   state: MultiplayerState,
   trail: Array<{ x: number; y: number }>,
-  pulse: number
+  pulse: number,
+  quality: GraphicsPreset = "high"
 ) {
   const width = ORBIT_BREAKER_WIDTH, height = ORBIT_BREAKER_HEIGHT;
   const background = ctx.createLinearGradient(0, 0, width, height);
@@ -34,7 +36,8 @@ function drawOrbitBreaker(
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
 
-  for (let i = 0; i < 52; i += 1) {
+  const starStep = quality === "low" ? 4 : quality === "balanced" ? 2 : 1;
+  for (let i = 0; i < 52; i += starStep) {
     const x = ((i * 149 + 37) % width);
     const y = ((i * 83 + 19) % height);
     ctx.fillStyle = i % 5 === 0 ? "#8c9dff55" : "#a9c4e51f";
@@ -44,11 +47,12 @@ function drawOrbitBreaker(
   ctx.save();
   ctx.strokeStyle = "#7b8cff12";
   ctx.lineWidth = 1;
-  for (let x = 0; x < width; x += 40) {
+  const gridStep = quality === "low" ? 80 : 40;
+  for (let x = 0; x < width; x += gridStep) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
   }
   ctx.strokeStyle = "#8d7cff16";
-  for (let y = 0; y < height; y += 40) {
+  for (let y = 0; y < height; y += gridStep) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
   }
   ctx.restore();
@@ -61,7 +65,7 @@ function drawOrbitBreaker(
     const base = ROW_COLORS[Math.floor(index / 10) % ROW_COLORS.length];
     ctx.save();
     ctx.shadowColor = base;
-    ctx.shadowBlur = hp > 1 ? 13 : 8;
+    ctx.shadowBlur = quality === "low" ? 0 : quality === "balanced" ? (hp > 1 ? 7 : 4) : (hp > 1 ? 13 : 8);
     const gradient = ctx.createLinearGradient(x, y, x, y + 18);
     gradient.addColorStop(0, base);
     gradient.addColorStop(1, hp > 1 ? "#4f4e8f" : "#26344f");
@@ -86,7 +90,7 @@ function drawOrbitBreaker(
   const paddleY = 412;
   ctx.save();
   ctx.shadowColor = "#63dfff";
-  ctx.shadowBlur = 22;
+  ctx.shadowBlur = quality === "low" ? 0 : quality === "balanced" ? 10 : 22;
   const paddleGradient = ctx.createLinearGradient(paddleX, paddleY, paddleX + paddleWidth, paddleY + 10);
   paddleGradient.addColorStop(0, "#8b7cff");
   paddleGradient.addColorStop(0.5, "#73edff");
@@ -98,7 +102,7 @@ function drawOrbitBreaker(
   ctx.restore();
 
   const ball = state.ball ?? { x: 400, y: 390, radius: 8 };
-  trail.forEach((point, index) => {
+  trail.slice(quality === "low" ? -3 : quality === "balanced" ? -6 : undefined).forEach((point, index) => {
     const alpha = (index + 1) / Math.max(1, trail.length);
     ctx.fillStyle = `rgba(125, 224, 255, ${alpha * 0.2})`;
     ctx.beginPath();
@@ -107,7 +111,7 @@ function drawOrbitBreaker(
   });
   ctx.save();
   ctx.shadowColor = pulse > 0 ? "#ffdc84" : "#65e6ff";
-  ctx.shadowBlur = pulse > 0 ? 28 : 22;
+  ctx.shadowBlur = quality === "low" ? 0 : quality === "balanced" ? 10 : pulse > 0 ? 28 : 22;
   const ballGradient = ctx.createRadialGradient(
     Number(ball.x ?? 400) - 3, Number(ball.y ?? 390) - 3, 1,
     Number(ball.x ?? 400), Number(ball.y ?? 390), 9
@@ -134,6 +138,9 @@ export default function OrbitBreaker({
   multiplayerRole?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const graphicsQuality = useGraphicsQuality();
+  const graphicsPresetRef = useRef<GraphicsPreset>(graphicsQuality.profile.preset);
+  graphicsPresetRef.current = graphicsQuality.profile.preset;
   const touchDirection = useRef(0);
   const localStateRef = useRef<OrbitBreakerState>(createOrbitBreakerState());
   const pausedRef = useRef(false);
@@ -252,8 +259,9 @@ export default function OrbitBreaker({
 
       const ball = state.ball;
       trail.push({ x: ball.x, y: ball.y });
-      if (trail.length > 9) trail.shift();
-      drawOrbitBreaker(ctx, state, trail, pulseFrames);
+      const trailLimit = graphicsPresetRef.current === "low" ? 3 : graphicsPresetRef.current === "balanced" ? 6 : 9;
+      if (trail.length > trailLimit) trail.shift();
+      drawOrbitBreaker(ctx, state, trail, pulseFrames, graphicsPresetRef.current);
       if (pulseFrames > 0) pulseFrames -= 1;
 
       uiFrame += 1;
@@ -314,7 +322,7 @@ export default function OrbitBreaker({
           if (trail.length > 9) trail.shift();
         }
       }
-      drawOrbitBreaker(ctx, state ?? createOrbitBreakerState(), trail, 0);
+      drawOrbitBreaker(ctx, state ?? createOrbitBreakerState(), trail, 0, graphicsPresetRef.current);
       raf = window.requestAnimationFrame(draw);
     };
     const inputTimer = window.setInterval(() => {
@@ -359,7 +367,7 @@ export default function OrbitBreaker({
   const finishSession = multiplayerSessionId && (sync.sessionStatus === "finished" || sync.sessionStatus === "aborted");
   const finished = multiplayerSessionId ? finishSession : status !== "playing";
 
-  return <div className="neon-game orbit-game orbit-breaker-premium" data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
+  return <div className="neon-game orbit-game orbit-breaker-premium" data-graphics-quality={graphicsQuality.profile.preset} data-orbit-status={status} data-orbit-paused={paused ? "true" : "false"} data-paddle-x={paddleX}>
     <div className="neon-game-head">
       <button className="secondary-button" onClick={onExit}><ArrowLeft size={15}/> Back to library</button>
       <div className="orbit-title"><span className="eyebrow">{multiplayerSessionId ? `MULTIPLAYER · ${sync.connectionState.toUpperCase()}` : "GAMEWAVE ORIGINAL · ARCADE"}</span><h2>ORBIT BREAKER</h2><small>LEVEL {level} · NEON BRICK STORM</small></div>
