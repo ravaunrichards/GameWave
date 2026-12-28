@@ -1,0 +1,44 @@
+
+.gamewave-gift-panel{position:fixed;right:18px;bottom:88px;z-index:1450;width:min(390px,calc(100vw - 28px));max-height:min(78vh,720px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a78bfa55;border-radius:18px;background:linear-gradient(155deg,#171629f7,#0b1020f8);color:#f1efff;box-shadow:0 24px 70px #000b;backdrop-filter:blur(20px)}
+.gamewave-gift-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 17px 12px;border-bottom:1px solid #ffffff12}
+.gamewave-gift-header .eyebrow{font-size:8px;letter-spacing:1.3px;color:#bca2ff;font-weight:900}
+.gamewave-gift-header h3{margin:4px 0 3px;font-size:19px;letter-spacing:-.4px}
+.gamewave-gift-header small{font-size:10px;color:#9da6c0}
+.gamewave-gift-close{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff09;color:#cbd1e5}
+.gamewave-gift-field{display:grid;gap:5px;margin:10px 15px 0}
+.gamewave-gift-field>span{font-size:9px;font-weight:800;letter-spacing:.4px;color:#aeb7d0}
+.gamewave-gift-field input,.gamewave-gift-field select{width:100%;min-height:36px;padding:8px 10px;border:1px solid #ffffff1a;border-radius:9px;outline:none;background:#ffffff0a;color:#f3efff;font-size:11px}
+.gamewave-gift-field select option{background:#11152a;color:#f3efff}
+.gamewave-gift-catalogue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 15px;overflow:auto;min-height:110px;max-height:300px}
+.gamewave-gift-card{min-width:0;display:grid;justify-items:center;align-content:start;gap:5px;padding:9px 5px 8px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff07;color:#e9e5ff;text-align:center}
+.gamewave-gift-card.selected{border-color:#b99aff;background:linear-gradient(145deg,#a78bfa2b,#ffffff0a);box-shadow:inset 0 0 0 1px #b99aff22}
+.gamewave-gift-card-art{display:grid;place-items:center;width:46px;height:42px;border-radius:10px;background:radial-gradient(circle,#bca2ff26,#ffffff04);font-size:26px}
+.gamewave-gift-card-art img{max-width:38px;max-height:38px;object-fit:contain}
+.gamewave-gift-card b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+.gamewave-gift-card small{font-size:8px;color:#c3b4ff}
+.gamewave-gift-empty,.gamewave-gift-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:90px;color:#9da6c0;font-size:10px}
+.gamewave-gift-footer{display:grid;grid-template-columns:1fr auto;gap:9px;padding:12px 15px;border-top:1px solid #ffffff12;background:#090d1a55}
+.gamewave-gift-footer .gamewave-gift-field{margin:0}
+.gamewave-gift-total{display:grid;align-content:center;justify-items:end;gap:4px}
+.gamewave-gift-total span{font-size:9px;color:#9da6c0}
+.gamewave-gift-total b{color:#d8c7ff;font-size:13px}
+.gamewave-gift-send{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:7px;min-height:40px;border:1px solid #c4a5ff55;border-radius:10px;background:linear-gradient(110deg,#7457c9,#a47bf3);color:white;font-size:11px;font-weight:900;box-shadow:0 8px 24px #7457c944}
+.gamewave-gift-send:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+.gamewave-gift-notice{grid-column:1/-1;color:#bba8ff;font-size:9px;line-height:1.4}
+.gamewave-gift-disclosure{grid-column:1/-1;color:#737f9c;font-size:8px;line-height:1.4}
+.gamewave-gift-recent{display:grid;gap:4px;padding:9px 15px;border-top:1px solid #ffffff10;color:#929db8;font-size:8px}
+.gamewave-gift-recent b{font-size:8px;letter-spacing:.8px;color:#cbb8ff}
+.gamewave-gift-effect{position:fixed;z-index:1500;left:50%;top:18%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:min(340px,calc(100vw - 28px));padding:12px 14px;border:1px solid #c8a6ff88;border-radius:16px;background:linear-gradient(110deg,#1a1630ed,#091326f0);color:#fff;box-shadow:0 16px 55px #000a;pointer-events:none;animation:gamewave-gift-enter .45s cubic-bezier(.2,.9,.2,1) both}
+.gamewave-gift-effect::before{content:"";position:absolute;inset:-1px;border-radius:inherit;background:linear-gradient(115deg,#d5b5ff44,transparent 45%,#8be8ff22);opacity:.9;pointer-events:none}
+.gamewave-gift-effect-spark{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#ddc5ff;background:#a78bfa22}
+.gamewave-gift-effect-art{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border-radius:12px;background:radial-gradient(circle,#b49aff38,#ffffff05);overflow:hidden;font-size:34px}
+.gamewave-gift-effect-art img,.gamewave-gift-effect-art video{width:100%;height:100%;object-fit:contain}
+.gamewave-gift-effect-copy{display:grid;gap:4px;min-width:0}
+.gamewave-gift-effect-copy small{font-size:9px;color:#b2b8ce;line-height:1.35}
+.gamewave-gift-effect-copy b{font-size:14px;line-height:1.2}
+.gamewave-gift-effect-copy span{font-size:8px;letter-spacing:1px;color:#d6baff;font-weight:900}
+@keyframes gamewave-gift-enter{from{opacity:0;transform:translate(-50%,-14px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.broadcast-studio-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.broadcast-studio-actions .small-button{display:flex;align-items:center;gap:6px}
+@media(max-width:600px){.gamewave-gift-panel{right:8px;bottom:72px;width:calc(100vw - 16px);max-height:76vh}.gamewave-gift-catalogue{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px}.gamewave-gift-effect{top:12%}.broadcast-studio-actions{justify-content:flex-end}}
+@media(prefers-reduced-motion:reduce){.gamewave-gift-effect{animation:none}}
