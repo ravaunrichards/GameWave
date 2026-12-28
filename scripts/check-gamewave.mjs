@@ -793,7 +793,6 @@ assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB b
 
 const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
 const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
-const layoutStudio = readFileSync("src/components/LayoutStudio.tsx", "utf8");
 const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
 assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
 assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
