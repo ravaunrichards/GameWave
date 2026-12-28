@@ -123,7 +123,11 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
         setStatus("LiveKit connected. The host's composed gameplay program is publishing.");
       } else {
         const allowed = new Set(Array.isArray(credentials.publishSources) ? credentials.publishSources : []);
-        const guestTracks: { track: MediaStreamTrack; source: Track.Source; name: string }[] = [];
+        const guestTracks: {
+          track: MediaStreamTrack;
+          source: typeof Track.Source.Camera | typeof Track.Source.Microphone | typeof Track.Source.ScreenShare | typeof Track.Source.ScreenShareAudio;
+          name: string;
+        }[] = [];
         if (allowed.has("camera")) {
           for (const track of cameraAndMicStream?.getVideoTracks() ?? []) {
             if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.Camera, name: "guest-camera" });
