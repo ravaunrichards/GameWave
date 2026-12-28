@@ -369,6 +369,8 @@ assert.ok(broadcastFunction.includes("new AccessToken(apiKey, apiSecret"));
 assert.ok(broadcastFunction.includes("await accessToken.toJwt()"));
 assert.match(broadcastFunction, /canPublish: input\.publishSources\.length > 0/);
 assert.match(broadcastFunction, /canPublishSources: input\.publishSources/);
+assert.match(broadcastFunction, /GAMEWAVE_ALLOWED_ORIGIN.*https:\/\/gamewave-web\.onrender\.com/, "Broadcast CORS must default to the production GameWave origin");
+assert.match(stateRelay, /GAMEWAVE_ALLOWED_ORIGIN.*https:\/\/gamewave-web\.onrender\.com/, "Game session CORS must default to the production GameWave origin");
 assert.match(broadcastFunction, /canPublishData: false/);
 assert.ok(broadcastFunction.includes("canJoinBroadcast"));
 assert.ok(broadcastFunction.includes("new LiveKitAPI"));
