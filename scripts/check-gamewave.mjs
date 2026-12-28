@@ -801,7 +801,6 @@ const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx
 const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
 const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
 const failClosedPermissionMigration = readFileSync("supabase/migrations/021_gamewave_guest_permissions_fail_closed.sql", "utf8");
-const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
 assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
 assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
 assert.match(app, /cameraAndMicStream=/, "LiveKit must receive the local guest camera and microphone tracks");
