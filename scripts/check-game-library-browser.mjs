@@ -408,9 +408,23 @@ try {
     await stage.waitFor({ state: "visible", timeout: 10000 });
     assert.equal(await stage.locator(".game-launch-title b").textContent(), title, id + " must open its correctly named dedicated screen");
     assert.equal(await app.locator(".game-card").count(), 0, id + " must not leave the old library on screen");
-    const frame = stage.locator("iframe");
-    await frame.waitFor({ state: "attached", timeout: 10000 });
-    assert.ok((await frame.getAttribute("src")).includes("game=" + id.replace("migrated-","")), id + " must launch its own matching runtime");
+    if (id === "migrated-nightshift") {
+      // Nightshift's default launch is the original GameWave 3D experience,
+      // not the legacy iframe. Verify the 3D canvas first, then verify that
+      // the explicit Classic 2D action opens the matching legacy runtime.
+      const nightshift3d = stage.locator(".nightshift3d");
+      await nightshift3d.waitFor({ state: "visible", timeout: 10000 });
+      await nightshift3d.locator("canvas[aria-label='Interactive 3D night racing circuit']").waitFor({ state: "visible", timeout: 10000 });
+      await nightshift3d.getByRole("button", { name: "Classic 2D" }).click();
+      const frame = stage.locator("iframe");
+      await frame.waitFor({ state: "attached", timeout: 10000 });
+      assert.ok((await frame.getAttribute("src")).includes("game=nightshift"), "Nightshift Classic 2D must launch its matching legacy runtime");
+      console.log(JSON.stringify({ id, launched: true, defaultMode: "3d", classicMode: "2d-iframe" }));
+    } else {
+      const frame = stage.locator("iframe");
+      await frame.waitFor({ state: "attached", timeout: 10000 });
+      assert.ok((await frame.getAttribute("src")).includes("game=" + id.replace("migrated-","")), id + " must launch its own matching runtime");
+    }
     await stage.getByRole("button", { name: "Exit game" }).click();
     await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });
   }
