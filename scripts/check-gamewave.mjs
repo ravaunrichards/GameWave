@@ -983,14 +983,14 @@ console.log("PASS: 21 individual games, public TIKORA profile sync/cache contrac
 const gameCoverArtwork = readFileSync("src/components/GameCoverArtwork.tsx", "utf8");
 const gameCoverIds = ["neon-drift","orbit-breaker","migrated-memory","migrated-mines","migrated-merge","migrated-snake","migrated-simon","migrated-math","migrated-scramble","migrated-capitals","migrated-typing","migrated-runner","migrated-catch","migrated-pursuit","migrated-nightshift","migrated-moto","migrated-garden","migrated-forge","migrated-strikers","migrated-skybound","migrated-void","migrated-chess","migrated-cards"];
 for (const id of gameCoverIds) {
-  assert.match(gameCoverArtwork, new RegExp('"' + id + '"\\s*:'), "Each catalogue ID must have its own original cover scene: " + id);
+  assert.ok(gameCoverArtwork.includes('"' + id + '":'), "Each catalogue ID must have its own original cover scene: " + id);
 }
 assert.match(app, /navGroups/, "GameWave navigation must be organized into dropdown categories");
-assert.match(app, /aria-label=\\{"Play " \\+ game\\.name/, "Each game cover must expose an accessible direct Play action");
+assert.ok(app.includes('aria-label={"Play " + game.name'), "Each game cover must expose an accessible direct Play action");
 assert.match(app, /GameCoverArtwork/, "Each GameWave card must render title-matched original cover art");
 const gameLaunchSource = readFileSync("src/components/GameLaunchStage.tsx", "utf8");
 assert.match(gameLaunchSource, /isWindowed/, "The game player must support a comfortable windowed size");
 assert.match(gameLaunchSource, /Minimize to windowed size/, "The player must expose a windowed restore control");
-assert.match(readFileSync("src/styles.css", "utf8"), /\\.app-shell\\.game-active/, "The active game must be isolated from catalogue navigation");
+assert.ok(readFileSync("src/styles.css", "utf8").includes(".app-shell.game-active"), "The active game must be isolated from catalogue navigation");
 assert.equal(gameCoverIds.length, 23, "All 23 current GameWave games must have matched cover scenes");
 console.log("PASS: 23 original per-game covers, direct launch semantics, isolated gameplay and grouped page navigation.");
