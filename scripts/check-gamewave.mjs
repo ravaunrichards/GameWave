@@ -905,6 +905,9 @@ assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat fe
 assert.match(gameWaveChatPanel, /onMessagesChange/, "The authenticated Realtime chat panel must publish messages to the program stage");
 assert.match(app, /onMessagesChange=\{handleProgramChatMessages\}/, "The live room chat panel must pass its current message feed into the program state");
 assert.match(app, /chatMessages=\{programChatMessages\}/, "The program stage must receive current room chat messages");
+assert.match(app, /function selectBroadcastLayout/, "Broadcast Studio layout cards must update the saved compositor profile");
+assert.match(app, /publishLayoutProfile\(next\)/, "Selecting a broadcast layout must publish it to the outgoing stage");
+assert.match(app, /onClick=\{\(\) => selectBroadcastLayout\(mode\)\}/, "All five Broadcast Studio layout cards must be wired to the compositor");
 assert.match(programStage, /chatMessagesRef\.current/, "Chat updates must reach the canvas without recreating the publishing MediaStream");
 assert.match(programStage, /drawChatOverlay\(context, chatMessagesRef\.current/, "Only the selected visible layout may render the real room chat overlay");
 assert.match(layoutStudio, /Live moderated room messages/, "The layout editor must label chat as a live program feed");
