@@ -9,13 +9,6 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const errors = [];
 page.on("pageerror", error => errors.push(error.message));
 
-async function launchGame(gameId) {
-  await page.getByRole("button", { name: "Exit game" }).click().catch(() => undefined);
-  await page.locator(`[data-game-id="${gameId}"]`).click();
-  await page.getByRole("button", { name: /Launch game/ }).click();
-  await page.locator("[data-game-launch]").waitFor();
-}
-
 try {
   const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200);
@@ -32,6 +25,13 @@ try {
     await page.getByRole("button", { name: new RegExp("^" + mode) }).click();
     assert.equal(await nightshift.getAttribute("data-graphics-quality"), mode.toLowerCase(), mode + " must become the active Nightshift rendering profile");
     assert.equal(await page.getByRole("button", { name: new RegExp("^" + mode) }).getAttribute("aria-pressed"), "true");
+    const expectedScale = mode === "Low" ? 0.68 : mode === "Balanced" ? 0.84 : 1;
+    await page.waitForFunction(scale => {
+      const canvas = document.querySelector(".nightshift3d-stage canvas");
+      if (!canvas) return false;
+      const width = canvas.getBoundingClientRect().width;
+      return width > 0 && Math.abs(canvas.width / width - scale) < 0.04;
+    }, expectedScale);
   }
   await page.getByRole("button", { name: /^Auto/ }).click();
   assert.ok(["low", "balanced", "high"].includes(await nightshift.getAttribute("data-graphics-quality")));
