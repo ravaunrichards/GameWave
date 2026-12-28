@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Play, Square, Wifi, ChevronRight } from "lucide-react";
 import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
-import { startCameraAndMicrophone, startScreenCapture, type CaptureSession } from "./lib/capture";
+import { startCameraCapture, startMicrophoneCapture, startScreenCapture, type CaptureSession } from "./lib/capture";
 import NeonDrift from "./games/NeonDrift";
 import OrbitBreaker from "./games/OrbitBreaker";
 import NightshiftRacing3D from "./games/NightshiftRacing3D";
@@ -98,7 +98,12 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     setBroadcastRoomIsHost(isHost);
   }, []);
   const [screen, setScreen] = useState<CaptureSession | null>(null);
-  const [av, setAv] = useState<CaptureSession | null>(null);
+  const [cameraCapture, setCameraCapture] = useState<CaptureSession | null>(null);
+  const [microphoneCapture, setMicrophoneCapture] = useState<CaptureSession | null>(null);
+  const avStream = useMemo(() => new MediaStream([
+    ...(cameraCapture?.stream.getTracks() ?? []),
+    ...(microphoneCapture?.stream.getTracks() ?? [])
+  ].filter(track => track.readyState === "live")), [cameraCapture, microphoneCapture]);
   const [programStream, setProgramStream] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState("");
   const [broadcastConnected, setBroadcastConnected] = useState(false);
@@ -153,15 +158,34 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   }, [screen]);
 
   useEffect(() => () => { screen?.stop(); }, [screen]);
-  useEffect(() => () => { av?.stop(); }, [av]);
+  useEffect(() => () => { cameraCapture?.stop(); }, [cameraCapture]);
+  useEffect(() => () => { microphoneCapture?.stop(); }, [microphoneCapture]);
 
   async function beginScreen() {
     try { setNotice(""); const session = await startScreenCapture(); setScreen(old => { old?.stop(); return session; }); }
     catch (error) { setNotice(error instanceof Error ? error.message : "Unable to start screen capture."); }
   }
-  async function beginAV() {
-    try { setNotice(""); const session = await startCameraAndMicrophone(); setAv(old => { old?.stop(); return session; }); }
-    catch (error) { setNotice(error instanceof Error ? error.message : "Unable to access camera and microphone."); }
+  async function beginCamera() {
+    try {
+      setNotice("");
+      const session = await startCameraCapture();
+      setCameraCapture(session);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to access the camera.");
+    }
+  }
+  async function beginMicrophone() {
+    try {
+      setNotice("");
+      const session = await startMicrophoneCapture();
+      setMicrophoneCapture(session);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to access the microphone.");
+    }
+  }
+  function stopAV() {
+    setCameraCapture(null);
+    setMicrophoneCapture(null);
   }
 
   const nav: { id: Tab; label: string; icon: typeof Activity }[] = [
@@ -238,14 +262,14 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       {tab === "layouts" && <LayoutStudio/>}
       {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
       <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
-        <BroadcastProgramStage screen={screen?.stream ?? null} av={av?.stream ?? null} onProgramStream={setProgramStream}/>
-        <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={av?.stream ?? null} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange}/>
-        <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={av?.stream ?? null}/>
+        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} onProgramStream={setProgramStream}/>
+        <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange}/>
+        <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
       </div>
       <FloatingGameControls
         visible={playing && tab === "library"}
         screen={screen?.stream ?? null}
-        av={av?.stream ?? null}
+        av={avStream}
         broadcastConnected={broadcastConnected}
         canGoLive={Boolean(broadcastRoomId) && (!broadcastRoomIsHost || Boolean(programStream?.getVideoTracks().some(track => track.readyState === "live")))}
         controllerCount={gamepads.length}
@@ -260,8 +284,9 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         onToggleGuestCameras={() => setShowGuestCameras(value => !value)}
         onStartScreen={() => void beginScreen()}
         onStopScreen={() => { screen?.stop(); setScreen(null); }}
-        onStartAV={() => void beginAV()}
-        onStopAV={() => { av?.stop(); setAv(null); }}
+        onStartMic={() => void beginMicrophone()}
+        onStartCamera={() => void beginCamera()}
+        onStopAV={stopAV}
         onToggleBroadcast={() => issueBroadcastCommand(broadcastConnected ? "disconnect" : "connect")}
       />
       <footer className="footer"><span>GAMEWAVE <span className="muted">· Standalone foundation</span></span><span>Capabilities are permission-gated and platform-dependent.</span></footer>
