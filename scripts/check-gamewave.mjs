@@ -903,6 +903,7 @@ assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture m
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
 assert.match(gameWaveChatPanel, /onMessagesChange/, "The authenticated Realtime chat panel must publish messages to the program stage");
+assert.match(app, /onMessagesChange=\\{handleProgramChatMessages\\}/, "The live room chat panel must pass its current message feed into the program state");
 assert.match(app, /chatMessages=\{programChatMessages\}/, "The program stage must receive current room chat messages");
 assert.match(programStage, /chatMessagesRef\.current/, "Chat updates must reach the canvas without recreating the publishing MediaStream");
 assert.match(programStage, /drawChatOverlay\(context, chatMessagesRef\.current/, "Only the selected visible layout may render the real room chat overlay");
