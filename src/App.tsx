@@ -320,6 +320,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
            userId={activeProfile.userId}
            isHost={broadcastRoomIsHost}
            compact={tab !== "broadcast"}
+           onMessagesChange={handleProgramChatMessages}
          />
        </div>}
        {broadcastRoomId && activeProfile?.userId && <GameWaveRoomGifts roomId={broadcastRoomId} userId={activeProfile.userId} visible={showGifts} onClose={() => setShowGifts(false)} onBroadcastEvent={handleProgramGiftEvent}/>}
