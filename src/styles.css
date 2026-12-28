@@ -394,3 +394,15 @@
 .gamewave-chat-footer span:last-child{display:flex;align-items:center;gap:4px}
 .gamewave-chat-panel .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){.gamewave-chat-overlay{left:8px;bottom:8px;width:min(320px,calc(100vw - 16px))}.gamewave-chat-panel{max-height:45vh}.gamewave-chat-messages{max-height:180px}.gamewave-chat-footer{font-size:6px}}
+
+
+/* Free-position custom broadcast composer. */
+.layout-canvas.preset-custom{position:relative;display:block;min-height:430px;aspect-ratio:16/9;padding:0;overflow:hidden;touch-action:pan-y}
+.layout-canvas.preset-custom .layout-tile.custom-position{position:absolute;min-width:0;min-height:0;max-width:none;max-height:none}
+.layout-canvas.preset-custom .layout-tile-head{flex:0 0 auto;cursor:move;touch-action:none;user-select:none}
+.layout-canvas.preset-custom .layout-tile-content{min-height:0;overflow:hidden}
+.layout-canvas.preset-custom .layout-tile-content small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.layout-resize-handle{position:absolute;right:4px;bottom:4px;z-index:3;width:22px;height:22px;border:1px solid #e6d8ff99;border-radius:6px;background:#171326dd;cursor:nwse-resize;touch-action:none}
+.layout-resize-handle:before{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid #e6d8ff;border-bottom:2px solid #e6d8ff}
+.layout-resize-handle:focus-visible{outline:2px solid #c4a5ff;outline-offset:2px}
+@media(max-width:600px){.layout-canvas.preset-custom{min-height:300px}.layout-canvas.preset-custom .layout-tile-head{padding:4px}.layout-canvas.preset-custom .layout-tile-head small{font-size:5px;display:block}.layout-canvas.preset-custom .layout-tile-content{padding:3px;gap:3px}.layout-canvas.preset-custom .layout-tile-content svg{width:16px;height:16px}.layout-canvas.preset-custom .layout-tile-content b{font-size:6px}.layout-canvas.preset-custom .layout-tile-content small{font-size:5px}.layout-resize-handle{width:18px;height:18px}}

@@ -878,6 +878,12 @@ assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture m
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
 assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
+assert.match(layoutStudio, /beginPlacementEdit/, "Custom layouts must support pointer-driven panel movement and resizing");
+assert.match(layoutStudio, /layout-resize-handle/, "Custom layouts must expose a resize handle for each visible panel");
+assert.match(layoutStudio, /placements: \{ \.\.\.profile\.placements/, "Custom panel positions and sizes must be saved with each profile");
+assert.match(programStage, /profile\.placements\?\.camera/, "The outgoing video compositor must use the saved camera placement");
+assert.match(programStage, /profile\.placements\?\.players/, "The outgoing video compositor must use the saved guest-panel placement");
+assert.match(layoutProfile, /function isPlacement/, "Saved placements must be validated before publication");
 assert.match(layoutStudio, /\["immersive","Immersive"\].*\["pip","Picture-in-picture"\].*\["broadcast","Broadcast"\].*\["multiplayer","Multiplayer"\].*\["custom","Custom"\]/s, "Layout Studio must offer all five requested display modes");
 assert.match(programStage, /!profile\.hidden\.includes\("players"\)/, "Hidden guest panels must hide composed guest video");
 assert.match(programStage, /profile\.preset === "immersive"/, "Immersive mode must omit camera and guest overlays");

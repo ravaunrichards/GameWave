@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutProfile } from "../lib/layout-profile";
+import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutPlacement, type LayoutProfile, type LayoutTile } from "../lib/layout-profile";
 import type { RemoteParticipantMedia } from "../lib/remote-media";
 
 type Props = {
@@ -20,6 +20,35 @@ function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: nu
   const sourceX = (video.videoWidth - sourceWidth) / 2;
   const sourceY = (video.videoHeight - sourceHeight) / 2;
   ctx.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+}
+
+const defaultPlacements: Record<LayoutTile, LayoutPlacement> = {
+  game: { x: 0, y: 0, width: 100, height: 100 },
+  camera: { x: 74, y: 4, width: 23, height: 24 },
+  chat: { x: 75, y: 32, width: 22, height: 45 },
+  players: { x: 3, y: 68, width: 40, height: 27 },
+};
+
+function toCanvasRect(placement: LayoutPlacement) {
+  return {
+    x: WIDTH * placement.x / 100,
+    y: HEIGHT * placement.y / 100,
+    width: WIDTH * placement.width / 100,
+    height: HEIGHT * placement.height / 100,
+  };
+}
+
+function drawPositionedVideo(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, rect: ReturnType<typeof toCanvasRect>) {
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.48)";
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(rect.x - 4, rect.y - 4, rect.width + 8, rect.height + 8);
+  ctx.restore();
+  drawCover(ctx, video, rect.x, rect.y, rect.width, rect.height);
+  ctx.strokeStyle = "rgba(255,255,255,.92)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
 }
 
 function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: number, y: number) {
@@ -194,7 +223,15 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
       const immersive = profile.preset === "immersive";
       const cameraVisible = !immersive && !profile.hidden.includes("camera") && showCameraOverlayRef.current;
 
-      if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
+      if (profile.preset === "custom") {
+        const gameRect = toCanvasRect(profile.placements?.game ?? defaultPlacements.game);
+        if (screenReady) drawCover(context, screenVideo, gameRect.x, gameRect.y, gameRect.width, gameRect.height);
+        else if (cameraReady) drawCover(context, cameraVideo, gameRect.x, gameRect.y, gameRect.width, gameRect.height);
+        if (cameraVisible && cameraReady && screenReady) {
+          const cameraRect = toCanvasRect(profile.placements?.camera ?? defaultPlacements.camera);
+          drawPositionedVideo(context, cameraVideo, cameraRect);
+        }
+      } else if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
         const gutter = 12;
         const panelWidth = (WIDTH - gutter) / 2;
         drawCover(context, screenVideo, 0, 0, panelWidth, HEIGHT);
@@ -233,17 +270,33 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
           .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0)
         : [];
       const maxTiles = Math.min(guestVideos.length, 4);
-      const tileWidth = 210;
-      const tileHeight = 118;
-      const gap = 10;
-      const columns = 2;
-      for (let index = 0; index < maxTiles; index++) {
-        const [identity, video] = guestVideos[index];
-        const col = index % columns;
-        const row = Math.floor(index / columns);
-        const x = 24 + col * (tileWidth + gap);
-        const y = HEIGHT - 24 - tileHeight - row * (tileHeight + gap);
-        drawGuestTile(context, video, "GUEST · " + identity.slice(0, 8), x, y, tileWidth, tileHeight);
+      if (profile.preset === "custom" && maxTiles > 0) {
+        const playersRect = toCanvasRect(profile.placements?.players ?? defaultPlacements.players);
+        const columns = Math.min(2, maxTiles);
+        const rows = Math.ceil(maxTiles / columns);
+        const gap = 10;
+        const tileWidth = (playersRect.width - gap * (columns - 1)) / columns;
+        const tileHeight = (playersRect.height - gap * (rows - 1)) / rows;
+        for (let index = 0; index < maxTiles; index++) {
+          const [identity, video] = guestVideos[index];
+          const col = index % columns;
+          const row = Math.floor(index / columns);
+          drawGuestTile(context, video, "GUEST · " + identity.slice(0, 8),
+            playersRect.x + col * (tileWidth + gap), playersRect.y + row * (tileHeight + gap), tileWidth, tileHeight);
+        }
+      } else {
+        const tileWidth = 210;
+        const tileHeight = 118;
+        const gap = 10;
+        const columns = 2;
+        for (let index = 0; index < maxTiles; index++) {
+          const [identity, video] = guestVideos[index];
+          const col = index % columns;
+          const row = Math.floor(index / columns);
+          const x = 24 + col * (tileWidth + gap);
+          const y = HEIGHT - 24 - tileHeight - row * (tileHeight + gap);
+          drawGuestTile(context, video, "GUEST · " + identity.slice(0, 8), x, y, tileWidth, tileHeight);
+        }
       }
 
       frame = requestAnimationFrame(draw);
