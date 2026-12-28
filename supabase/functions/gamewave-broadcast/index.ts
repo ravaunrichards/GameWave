@@ -1,6 +1,6 @@
 import { AccessToken, LiveKitAPI } from "livekit-server-sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
 const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
@@ -30,7 +30,7 @@ function safeSession(session: { id: string; room_id: string; status: string; exp
 async function issueLiveKitToken(input: {
   userId: string;
   roomId: string;
-  canPublish: boolean;
+  publishSources: string[];
 }) {
   const serverUrl = Deno.env.get("LIVEKIT_URL")?.trim();
   const apiKey = Deno.env.get("LIVEKIT_API_KEY")?.trim();
@@ -48,7 +48,9 @@ async function issueLiveKitToken(input: {
   accessToken.addGrant({
     roomJoin: true,
     room: roomName,
-    canPublish: input.canPublish,
+    canPublish: input.publishSources.length > 0,
+    canPublishData: false,
+    canPublishSources: input.publishSources as ("camera" | "microphone" | "screen_share" | "screen_share_audio")[],
     canSubscribe: true
   });
   return {
@@ -56,7 +58,8 @@ async function issueLiveKitToken(input: {
     serverUrl,
     roomName,
     token: await accessToken.toJwt(),
-    canPublish: input.canPublish,
+    canPublish: input.publishSources.length > 0,
+    publishSources: input.publishSources,
     canSubscribe: true
   };
 }
@@ -90,7 +93,7 @@ Deno.serve(async request => {
 
   if (!isBroadcastAction(body.action)) return response({ error: "invalid_action" }, 400);
   if (!isUuid(body.roomId)) return response({ error: "invalid_room_id" }, 400);
-  if (body.action === "remove_participant" && !isUuid(body.targetUserId)) {
+  if ((body.action === "remove_participant" || body.action === "sync_member_permissions") && !isUuid(body.targetUserId)) {
     return response({ error: "invalid_target_user_id" }, 400);
   }
   if (body.action === "end" && !isUuid(body.broadcastSessionId)) {
@@ -142,12 +145,26 @@ Deno.serve(async request => {
       .maybeSingle();
     if (activeError) return response({ error: "broadcast_session_lookup_failed" }, 500);
     if (!active) return response({ error: "broadcast_not_live" }, 404);
+    let publishSources: string[];
+    if (isHost) {
+      publishSources = allowedPublishSources("host", null);
+    } else {
+      const { data: permissions, error: permissionError } = await service
+        .from("gamewave_room_media_permissions")
+        .select("allow_camera,allow_microphone,allow_screen_share")
+        .eq("room_id", body.roomId)
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      if (permissionError) return response({ error: "media_permissions_lookup_failed" }, 500);
+      publishSources = allowedPublishSources(membership.role, permissions ?? null);
+    }
+
     let credentials;
     try {
       credentials = await issueLiveKitToken({
         userId: authData.user.id,
         roomId: body.roomId,
-        canPublish: isHost
+        publishSources
       });
     } catch (error) {
       if (error instanceof Error && error.message === "livekit_not_configured") {
@@ -161,6 +178,57 @@ Deno.serve(async request => {
       publishReady: isHost,
       ...credentials
     });
+  }
+
+  if (body.action === "sync_member_permissions") {
+    if (!isHost) return response({ error: "active_host_membership_required" }, 403);
+    if (body.targetUserId === authData.user.id) return response({ error: "cannot_edit_host_permissions" }, 400);
+
+    const { data: targetMember, error: targetMemberError } = await service
+      .from("gamewave_room_members")
+      .select("role,state")
+      .eq("room_id", body.roomId)
+      .eq("user_id", body.targetUserId!)
+      .maybeSingle();
+    if (targetMemberError) return response({ error: "target_membership_lookup_failed" }, 500);
+    if (!targetMember || !["player", "spectator"].includes(targetMember.role)) {
+      return response({ error: "target_participant_not_found" }, 404);
+    }
+
+    const { data: permissions, error: permissionError } = await service
+      .from("gamewave_room_media_permissions")
+      .select("allow_camera,allow_microphone,allow_screen_share")
+      .eq("room_id", body.roomId)
+      .eq("user_id", body.targetUserId!)
+      .maybeSingle();
+    if (permissionError) return response({ error: "media_permissions_lookup_failed" }, 500);
+    const publishSources = allowedPublishSources(targetMember.role, permissions ?? null);
+
+    const livekitUrl = Deno.env.get("LIVEKIT_URL")?.trim();
+    const livekitKey = Deno.env.get("LIVEKIT_API_KEY")?.trim();
+    const livekitSecret = Deno.env.get("LIVEKIT_API_SECRET")?.trim();
+    if (!livekitUrl || !livekitKey || !livekitSecret) {
+      return response({ updated: false, connected: false, providerConfigured: false });
+    }
+    try {
+      const host = livekitUrl.replace(/^wss:/i, "https:");
+      const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
+      await livekit.room.updateParticipant("gamewave-" + body.roomId, body.targetUserId!, {
+        permission: {
+          canPublish: publishSources.length > 0,
+          canSubscribe: true,
+          canPublishData: false,
+          canPublishSources: publishSources as ("camera" | "microphone" | "screen_share" | "screen_share_audio")[]
+        }
+      });
+      return response({ updated: true, connected: true, providerConfigured: true, publishSources });
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : "";
+      if (message.includes("not found") || message.includes("not_found")) {
+        return response({ updated: false, connected: false, providerConfigured: true, publishSources });
+      }
+      return response({ error: "livekit_permission_update_failed" }, 502);
+    }
   }
 
   if (!isHost) return response({ error: "active_host_membership_required" }, 403);
