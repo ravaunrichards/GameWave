@@ -3,7 +3,7 @@
   "project": "Tikora",
   "naming": "NNN_gamewave_descriptive_title.sql",
   "nativeSupabaseCompatibility": "The clean numbered source files are materialized as <14-digit-version>_<filename>.sql in an isolated Supabase CLI workdir. Do not run Supabase CLI migration commands directly against this source folder.",
-  "historyPolicy": "The original 18 standalone migration versions remain source provenance only and are consolidated into TIKORA global migration 203. Subsequent GameWave modules are mapped to the matching TIKORA global migrations; module 019 is TIKORA migration 231. Never apply this source folder to a separate GameWave project. The original 18 GameWave migrations remain historical source provenance consolidated into TIKORA migration 203. Source module 019 maps to TIKORA global migration 231; source module 020 maps to TIKORA global migration 232. Never apply these source files to a separate GameWave Supabase project.",
+  "historyPolicy": "The original 18 GameWave migrations remain historical source provenance consolidated into TIKORA global migration 203. Source module 019 maps to TIKORA global migration 231 (20261228024000); source module 020 maps to TIKORA global migration 232 (20261228035000). These source files must only be applied through the single TIKORA migration manifest and never to a separate GameWave Supabase project.",
   "integrationPolicy": "All GameWave schema, functions, realtime publication and authorization run inside the one existing TIKORA Supabase project. The TIKORA global migration manifest is authoritative; GameWave source migrations are reference history only.",
   "entries": [
     {
