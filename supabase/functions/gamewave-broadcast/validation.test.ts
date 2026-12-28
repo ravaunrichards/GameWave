@@ -1,4 +1,4 @@
-import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { allowedPublishSources, canJoinBroadcast, canSubmitGameInput, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -37,4 +37,29 @@ Deno.test("allows connected room members to subscribe but never assumes publish 
   assert(!canJoinBroadcast({ memberRole: "player", memberState: "disconnected" }), "disconnected player must be denied");
   assert(!canJoinBroadcast({ memberRole: "outsider", memberState: "connected" }), "non-member must be denied");
   assert(!canJoinBroadcast({ memberRole: undefined, memberState: "connected" }), "missing role must be denied");
+});
+
+
+Deno.test("guest broadcast tokens are restricted to host-granted media sources", () => {
+  assert(
+    allowedPublishSources("host", null).join(",") === "camera,microphone,screen_share,screen_share_audio",
+    "host can publish the composed stream and source media"
+  );
+  assert(
+    allowedPublishSources("player", { allow_camera: true, allow_microphone: false, allow_screen_share: false }).join(",") === "camera",
+    "player camera grant must not imply microphone or screen-share access"
+  );
+  assert(
+    allowedPublishSources("player", { allow_camera: false, allow_microphone: true, allow_screen_share: true }).join(",") === "microphone,screen_share,screen_share_audio",
+    "screen-share grant includes its audio track but not camera"
+  );
+  assert(allowedPublishSources("spectator", null).length === 0, "spectators default to subscribe-only");
+  assert(allowedPublishSources("outsider", { allow_camera: true }).length === 0, "non-members must never publish");
+});
+
+Deno.test("game input is denied to spectators and explicitly restricted players", () => {
+  assert(canSubmitGameInput("player", true), "players retain the default gameplay permission");
+  assert(!canSubmitGameInput("player", false), "host can revoke player input");
+  assert(!canSubmitGameInput("spectator", true), "spectators never receive game input");
+  assert(canSubmitGameInput("host", false), "host controls are not subject to guest input grants");
 });
