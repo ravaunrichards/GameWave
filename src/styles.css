@@ -306,7 +306,18 @@
 /* Broadcast runtime remains mounted off-canvas while users play, so tab navigation
    cannot tear down capture, the composed MediaStream, LiveKit or an active recording. */
 .broadcast-runtime-active{display:grid;gap:16px;width:100%;min-width:0}
-.broadcast-runtime-parked{position:fixed!important;left:-12000px!important;top:0!important;width:1280px!important;max-width:none!important;opacity:0!important;pointer-events:none!important;z-index:-1!important;display:grid!important;gap:16px!important}
+.broadcast-runtime-parked{position:fixed!important;right:12px!important;top:76px!important;left:auto!important;width:min(320px,calc(100vw - 24px))!important;max-width:320px!important;opacity:1!important;pointer-events:auto!important;z-index:900!important;display:grid!important;gap:0!important}
+.broadcast-runtime-parked>section[aria-labelledby="program-stage-title"]{position:fixed!important;left:-12000px!important;top:0!important;width:1280px!important;opacity:0!important;pointer-events:none!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"]{margin:0!important;padding:10px!important;max-height:190px!important;overflow:hidden!important;border:1px solid #a78bfa55!important;background:#101426f5!important;box-shadow:0 12px 30px #0008}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"][data-remote-count="0"]{display:none!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] .section-heading{margin:0 0 7px!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] .section-heading h3{font-size:11px!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] p{display:none}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] div[aria-label="Remote live broadcast media"]{min-height:55px!important;max-height:125px!important;overflow:auto!important;padding:4px!important;gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] video{width:100%!important;max-height:118px!important;object-fit:cover!important;border-radius:7px}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] button{font-size:8px!important;padding:6px 8px!important}
+.broadcast-runtime-parked>section:not([aria-labelledby="program-stage-title"]):not([aria-labelledby="livekit-broadcast-title"]){display:none!important}
+.broadcast-runtime-guests-hidden>section[aria-labelledby="livekit-broadcast-title"]{display:none!important}
 .guest-permission-controls{display:grid;gap:8px;min-width:220px;max-width:100%;margin:8px 0;padding:9px;border:1px solid #a78bfa44;border-radius:10px;background:#171426;color:#eef0fa}
 .guest-permission-controls legend{display:flex;align-items:center;gap:6px;padding:0 5px;color:#cbb5ff;font-size:9px;font-weight:800;letter-spacing:.6px}
 .guest-permission-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #ffffff0c}
