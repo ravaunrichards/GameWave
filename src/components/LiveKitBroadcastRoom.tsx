@@ -8,6 +8,8 @@ type Props = {
   roomId: string | null;
   isHost: boolean;
   programStream: MediaStream | null;
+  cameraAndMicStream: MediaStream | null;
+  screenStream: MediaStream | null;
 };
 
 type JoinResponse = {
@@ -17,9 +19,10 @@ type JoinResponse = {
   roomName?: string;
   token?: string;
   canPublish?: boolean;
+  publishSources?: string[];
 };
 
-export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: Props) {
+export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
   const publishedTracksRef = useRef<MediaStreamTrack[]>([]);
@@ -95,8 +98,8 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
       });
 
       await room.connect(credentials.serverUrl, credentials.token);
-      if (credentials.canPublish) {
-        if (!programStream) throw new Error("The composed program stream is unavailable.");
+      if (isHost) {
+        if (!credentials.canPublish || !programStream) throw new Error("The host broadcast token or composed program stream is unavailable.");
         const tracks = programStream.getTracks().filter(track => track.readyState === "live");
         if (!tracks.some(track => track.kind === "video")) throw new Error("A live video track is required to publish.");
         for (let index = 0; index < tracks.length; index++) {
@@ -113,9 +116,47 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream }: 
             throw error;
           }
         }
-        setStatus("LiveKit connected. Your composed program is publishing; viewers can subscribe.");
+        setStatus("LiveKit connected. The host's composed gameplay program is publishing.");
       } else {
-        setStatus("Connected as a viewer. Waiting for the host's live program.");
+        const allowed = new Set(Array.isArray(credentials.publishSources) ? credentials.publishSources : []);
+        const guestTracks: { track: MediaStreamTrack; source: Track.Source; name: string }[] = [];
+        if (allowed.has("camera")) {
+          for (const track of cameraAndMicStream?.getVideoTracks() ?? []) {
+            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.Camera, name: "guest-camera" });
+          }
+        }
+        if (allowed.has("microphone")) {
+          for (const track of cameraAndMicStream?.getAudioTracks() ?? []) {
+            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.Microphone, name: "guest-microphone" });
+          }
+        }
+        if (allowed.has("screen_share")) {
+          for (const track of screenStream?.getVideoTracks() ?? []) {
+            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.ScreenShare, name: "guest-screen" });
+          }
+        }
+        if (allowed.has("screen_share_audio")) {
+          for (const track of screenStream?.getAudioTracks() ?? []) {
+            if (track.readyState === "live") guestTracks.push({ track, source: Track.Source.ScreenShareAudio, name: "guest-screen-audio" });
+          }
+        }
+        if (credentials.canPublish) {
+          for (const candidate of guestTracks) {
+            const track = candidate.track.clone();
+            try {
+              await room.localParticipant.publishTrack(track, { name: candidate.name, source: candidate.source });
+              publishedTracksRef.current.push(track);
+            } catch (error) {
+              track.stop();
+              throw error;
+            }
+          }
+        }
+        setStatus(guestTracks.length
+          ? "Connected. Only host-authorized guest media sources are being published."
+          : credentials.canPublish
+            ? "Connected. Your host permissions are active; enable an approved camera, microphone or screen source and reconnect to publish."
+            : "Connected as a viewer. No guest publishing permissions have been granted.");
       }
       setConnected(true);
       setRemoteCount(room.remoteParticipants.size);
