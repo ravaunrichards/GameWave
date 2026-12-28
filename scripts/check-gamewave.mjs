@@ -828,7 +828,9 @@ assert.match(cloudPreferenceHook, /from\("gamewave_profiles"\)/, "Cloud settings
 assert.match(cloudPreferenceHook, /preferences: \{ \.\.\.existing, gamewave: nextGamewave \}/, "Cloud settings must preserve unrelated profile preferences");
 assert.match(cloudPreferenceHook, /\.eq\("user_id", userId\)/, "Cloud settings must be scoped to the authenticated user");
 assert.match(cloudPreferenceHook, /onConflict: "user_id"/, "Cloud settings must upsert only the current profile row");
-assert.match(app, /useCloudGameWavePreferences\(standaloneSession\?\.user\.id/);
+assert.match(app, /useCloudGameWavePreferences\(activeProfile\?\.userId/);
+assert.match(app, /const userId = activeProfile\?\.userId/, "Embedded and standalone preferences must use the active profile identity");
+assert.doesNotMatch(app, /useCloudGameWavePreferences\(standaloneSession/, "Embedded preference sync must not depend on standalone auth");
 assert.match(app, /cloudPreferences\.save\(\{ controller: controller\.profile \}\)/);
 assert.match(app, /cloudPreferences\.save\(\{ layout: profile \}\)/);
 assert.match(app, /cloudPreferencesRestoredUser/);
