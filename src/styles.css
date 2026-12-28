@@ -271,3 +271,34 @@
 .gamewave-auth-panel input:focus{outline:2px solid rgba(155,130,255,.75);outline-offset:2px}
 .gamewave-auth-panel button{justify-self:start;margin-top:8px}
 @media(max-width:600px){.gamewave-auth-panel{padding:18px}.gamewave-auth-panel button{width:100%}}
+
+/* Shared adaptive graphics controls for every GameWave game launch. */
+.graphics-quality-control{position:relative;display:flex;align-items:center}
+.graphics-quality-trigger{white-space:nowrap}
+.graphics-quality-menu{position:absolute;z-index:40;top:calc(100% + 10px);right:0;width:min(360px,calc(100vw - 24px));padding:14px;border:1px solid rgba(171,154,255,.34);border-radius:15px;background:rgba(10,15,28,.98);box-shadow:0 24px 70px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.08);backdrop-filter:blur(22px);color:#f3f4ff}
+.graphics-quality-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.graphics-quality-menu-head>div{display:grid;gap:3px}
+.graphics-quality-menu-head b{font-size:13px}
+.graphics-quality-menu-head small{font-size:10px;color:#9ca7c0}
+.graphics-quality-reset{display:grid;place-items:center;width:30px;height:30px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff0a;color:#d8d2ff;cursor:pointer}
+.graphics-quality-options{display:grid;gap:6px}
+.graphics-quality-options button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 11px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff06;color:#edf0ff;text-align:left;cursor:pointer}
+.graphics-quality-options button.selected{border-color:#ae9cff88;background:linear-gradient(110deg,#7256d52c,#ffffff08);box-shadow:inset 0 0 0 1px #a58bff28}
+.graphics-quality-options button>span{display:grid;gap:3px;min-width:0}
+.graphics-quality-options button b{font-size:11px}
+.graphics-quality-options button small{font-size:9px;line-height:1.35;color:#aab3c9}
+.graphics-quality-options button>svg{flex:none;color:#c6b5ff}
+.graphics-quality-current{display:flex;justify-content:space-between;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid #ffffff16;font-size:10px;color:#aab4ca}
+.graphics-quality-current span{display:flex;gap:5px;align-items:center}
+.graphics-quality-current b{color:#f4f1ff;font-variant-numeric:tabular-nums}
+.graphics-quality-menu>p{margin:9px 0 0;color:#8f9ab2;font-size:9px;line-height:1.5}
+.nightshift3d-quality-status{display:grid;gap:4px;min-width:170px;padding:7px 9px;border:1px solid #ffffff18;border-radius:8px;background:#ffffff06}
+.nightshift3d-quality-status span{font-size:9px;color:#b9c7d8}
+.nightshift3d-quality-status b{font-size:11px;color:#f0d29a}
+.nightshift3d-quality-status small{font-size:8px;line-height:1.35;color:#8493a7}
+@media(max-width:560px){
+ .graphics-quality-trigger{width:36px;min-width:36px;padding:0;justify-content:center;gap:0}
+ .graphics-quality-trigger>span,.graphics-quality-trigger>svg:last-child{display:none}
+ .graphics-quality-menu{right:-44px;top:calc(100% + 8px);width:min(350px,calc(100vw - 16px))}
+ .graphics-quality-current{font-size:9px}
+}
