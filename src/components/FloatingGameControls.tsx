@@ -27,6 +27,13 @@ type Props = {
   broadcastConnected: boolean;
   canGoLive: boolean;
   controllerCount: number;
+  nativeCaptureAvailable: boolean;
+  nativeCaptureActive: boolean;
+  nativeCaptureBusy: boolean;
+  nativeCaptureRoomId: string | null;
+  nativeCaptureError: string;
+  onStartNativeCapture: () => void;
+  onStopNativeCapture: () => void;
   showGuestCameras: boolean;
   onToggleGuestCameras: () => void;
   onStartScreen: () => void;
@@ -37,7 +44,7 @@ type Props = {
 };
 
 export default function FloatingGameControls(props: Props) {
-  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, showGuestCameras, onToggleGuestCameras, onStartScreen, onStopScreen, onStartAV, onStopAV, onToggleBroadcast } = props;
+  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, nativeCaptureAvailable, nativeCaptureActive, nativeCaptureBusy, nativeCaptureRoomId, nativeCaptureError, onStartNativeCapture, onStopNativeCapture, showGuestCameras, onToggleGuestCameras, onStartScreen, onStopScreen, onStartAV, onStopAV, onToggleBroadcast } = props;
   const [expanded, setExpanded] = useState(true);
   const [autoHide, setAutoHide] = useState(false);
   const [position, setPosition] = useState<Position>(readPosition);
@@ -150,6 +157,9 @@ export default function FloatingGameControls(props: Props) {
         <button type="button" onClick={() => setGameAudioEnabled(value => !value)} disabled={!screen?.getAudioTracks().length}>
           {gameAudioEnabled ? <Volume2 size={17}/> : <VolumeX size={17}/>}<span>{gameAudioEnabled ? "Game audio" : "Audio muted"}</span>
         </button>
+        {nativeCaptureAvailable && <button type="button" onClick={nativeCaptureActive ? onStopNativeCapture : onStartNativeCapture} disabled={!nativeCaptureRoomId || nativeCaptureBusy}>
+          <MonitorUp size={17}/><span>{nativeCaptureBusy ? "Android capture…" : nativeCaptureActive ? "Stop Android capture" : "Android game capture"}</span>
+        </button>}
         <button type="button" onClick={onToggleBroadcast} disabled={!canGoLive && !broadcastConnected}>
           <Radio size={17}/><span>{broadcastConnected ? "End broadcast" : "Go live"}</span>
         </button>
@@ -164,6 +174,7 @@ export default function FloatingGameControls(props: Props) {
         <button type="button" onClick={() => { setPosition(current => ({ left: current.left < window.innerWidth / 2 ? Math.max(8, window.innerWidth - 292) : 8, top: current.top })); touch(); }}>{position.left < window.innerWidth / 2 ? "Dock right" : "Dock left"}</button>
         {av && <button type="button" onClick={() => { onStopAV(); setMicEnabled(true); setCameraEnabled(true); }}><X size={13}/> Stop A/V</button>}
       </footer>
+      {nativeCaptureError && <small className="gamewave-native-capture-error" role="status" aria-live="polite">{nativeCaptureError}</small>}
       <small className="gamewave-control-hint">Shortcuts: Ctrl + Shift + G opens controls · Ctrl + Shift + M toggles mic · Esc collapses</small>
     </section> : <button type="button" className="gamewave-control-launcher" onClick={() => { setExpanded(true); touch(); }} aria-label="Open GameWave control center"><Gamepad2 size={19}/><span>GameWave</span><ChevronUp size={15}/></button>}
     </div>
