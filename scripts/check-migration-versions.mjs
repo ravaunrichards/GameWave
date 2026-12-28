@@ -17,7 +17,7 @@ for (let index = 0; index < entries.length; index += 1) {
   if (index > 0) assert.ok(entry.version > entries[index - 1].version, "Supabase migration versions must increase at " + entry.file);
 }
 
-assert.equal(entries.length, 19, "Expected 18 historical GameWave migrations plus the TIKORA-shared permissions module");
+assert.equal(entries.length, 20, "Expected 18 historical GameWave migrations plus TIKORA-shared permissions and room-chat modules");
 assert.equal(entries[0].version, "20261225025537", "Standalone migration history must preserve original applied versions");
-assert.equal(entries.at(-1).version, "20261228024000", "Latest source module must map to TIKORA global migration 231");
-console.log("Verified " + entries.length + " GameWave source modules; the 18 original migration versions remain historical and module 019 maps to TIKORA global migration 231.");
+assert.equal(entries.at(-1).version, "20261228035000", "Latest source module must map to TIKORA global migration 232");
+console.log("Verified " + entries.length + " GameWave source modules; 019 maps to TIKORA migration 231 and 020 maps to TIKORA migration 232.");
