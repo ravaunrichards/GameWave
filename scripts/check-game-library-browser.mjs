@@ -350,10 +350,22 @@ try {
       const touchLeft = orbit.getByRole("button", { name: "Move left" });
       const beforeTouch = Number(await orbit.getAttribute("data-paddle-x"));
       await touchLeft.dispatchEvent("pointerdown", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
-      await app.waitForTimeout(350);
-      await touchLeft.dispatchEvent("pointerup", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      try {
+        await app.waitForFunction(
+          before => {
+            const game = document.querySelector(".orbit-breaker-premium");
+            return game?.getAttribute("data-touch-direction") === "-1" &&
+              Number(game.getAttribute("data-paddle-x")) < before;
+          },
+          beforeTouch,
+          { timeout: 1800 },
+        );
+      } finally {
+        await touchLeft.dispatchEvent("pointerup", { pointerId: 9, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
+      }
       const afterTouch = Number(await orbit.getAttribute("data-paddle-x"));
       assert.ok(afterTouch < beforeTouch, "Orbit Breaker mobile touch input must move the paddle to the left");
+      await app.waitForFunction(() => document.querySelector(".orbit-breaker-premium")?.getAttribute("data-touch-direction") === "0");
       console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardPaddleMoved: true, pauseResume: true, touchPaddleMoved: true }));
     } else {
       console.log(JSON.stringify({ id, launched: true, canvas: size }));
