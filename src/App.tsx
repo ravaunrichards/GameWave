@@ -126,6 +126,16 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       setNotice(error instanceof Error ? error.message : "Android gameplay capture could not stop.");
     });
   }, [broadcastRoomId, nativeCapture.stop]);
+  const previousNativeRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previousRoomId = previousNativeRoomRef.current;
+    if (nativeCapture.active && previousRoomId && previousRoomId !== broadcastRoomId) {
+      void nativeCapture.stop(previousRoomId).catch(error => {
+        setNotice(error instanceof Error ? error.message : "Android capture could not stop after leaving its room.");
+      });
+    }
+    previousNativeRoomRef.current = broadcastRoomId;
+  }, [broadcastRoomId, nativeCapture.active, nativeCapture.stop]);
   const [notice, setNotice] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
