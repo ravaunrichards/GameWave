@@ -1,89 +1,240 @@
-# GameWave
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { MessageCircle, Send, ShieldCheck, Trash2, Wifi, WifiOff } from "lucide-react";
+import { gameWaveSupabase } from "../lib/supabase";
 
-GameWave is a feature inside TIKORA, not a separate platform or backend. The
-TIKORA application is the single source of truth for identity, authentication,
-database, storage, realtime, and provider configuration.
+type RoomChatMessage = {
+  id: string;
+  room_id: string;
+  sender_user_id: string;
+  sender_display_name: string;
+  body: string;
+  created_at: string;
+};
 
-## Shared platform requirements
+type Props = {
+  roomId: string;
+  userId: string;
+  isHost: boolean;
+  compact?: boolean;
+};
 
-- Use the one existing TIKORA Supabase project for every GameWave operation.
-- Bind the already-created TIKORA Supabase client with
-  `the verified in-memory TIKORA auth bridge` before mounting GameWave.
-- Do not create a GameWave Supabase client, project, auth session, URL, key,
-  migration ledger, or separate user identity.
-- Use TIKORA's existing LiveKit project and protected server-side credentials.
-- Keep GameWave feature tables and access policies namespaced inside TIKORA's
-  shared project, with RLS and server-side authorization.
-- TIKORA's global migration manifest is authoritative. GameWave SQL is
-  integrated into that sequence only after review; do not push this repository's
-  migration folder to a separate Supabase project.
+function normalizeMessage(value: unknown): RoomChatMessage | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  if (typeof row.id !== "string" || typeof row.room_id !== "string" ||
+      typeof row.sender_user_id !== "string" || typeof row.body !== "string" ||
+      typeof row.created_at !== "string") return null;
+  return {
+    id: row.id,
+    room_id: row.room_id,
+    sender_user_id: row.sender_user_id,
+    sender_display_name: typeof row.sender_display_name === "string" && row.sender_display_name.trim()
+      ? row.sender_display_name.trim().slice(0, 80) : "Player",
+    body: row.body.slice(0, 500),
+    created_at: row.created_at
+  };
+}
 
-## Repository role
+function errorText(error: unknown): string {
+  const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const message = typeof value.message === "string" ? value.message : "";
+  if (/chat_rate_limited/i.test(message)) return "You’re sending messages too quickly. Wait a few seconds.";
+  if (/room_chat_permission_denied/i.test(message)) return "The host has disabled your chat access.";
+  if (/active_gamewave_room_membership_required/i.test(message)) return "Join the active room before using chat.";
+  return message || "Chat is temporarily unavailable.";
+}
 
-This repository is the independently developed source package for the
-integrated TIKORA GameWave feature. Standalone development means developing
-and testing this feature in isolation; it does not mean provisioning a second
-Supabase project or separate authentication system.
+export default function GameWaveChatPanel({ roomId, userId, isHost, compact = false }: Props) {
+  const [messages, setMessages] = useState<RoomChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [connected, setConnected] = useState(false);
+  const [notice, setNotice] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
 
-## Product goals
+  useEffect(() => {
+    mountedRef.current = true;
+    setMessages([]);
+    setLoading(true);
+    setNotice("");
+    if (!gameWaveSupabase) {
+      setLoading(false);
+      setNotice("TIKORA connection unavailable. Sign in to use room chat.");
+      return () => { mountedRef.current = false; };
+    }
 
-- Premium game lobby and playable first-party game runtime.
-- Browser Gamepad discovery, configurable mappings, touch and keyboard controls.
-- Multiplayer rooms with host, player, and spectator roles.
-- Broadcast workspace with screen capture, camera/microphone capture, host program composition, source-scoped LiveKit publishing, and local recording.
-- Saved player preferences and accessible layouts.
-- Backend boundary for identity, rooms, sessions, game state, moderation, and persistence.
+    let active = true;
+    const client = gameWaveSupabase;
+    const addMessage = (raw: unknown) => {
+      const message = normalizeMessage(raw);
+      if (!message || message.room_id !== roomId || !active) return;
+      setMessages(previous => {
+        const next = previous.filter(item => item.id !== message.id);
+        next.push(message);
+        next.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+        return next.slice(-80);
+      });
+    };
+    const channel = client.channel("gamewave-room-chat:" + roomId)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "gamewave_room_chat_messages",
+        filter: "room_id=eq." + roomId
+      }, payload => addMessage(payload.new))
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "gamewave_room_chat_messages",
+        filter: "room_id=eq." + roomId
+      }, payload => {
+        const updated = payload.new as { id?: string; moderated_at?: string | null } | null;
+        if (updated?.id && updated.moderated_at) {
+          setMessages(previous => previous.filter(item => item.id !== updated.id));
+        } else if (payload.new) {
+          addMessage(payload.new);
+        }
+      })
+      .subscribe(status => {
+        if (!active) return;
+        setConnected(status === "SUBSCRIBED");
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setNotice("Live updates disconnected. Reconnecting…");
+        } else if (status === "SUBSCRIBED") {
+          setNotice("");
+        }
+      });
 
-## Device compatibility and 3D validation
+    void (async () => {
+      try {
+        const { data, error } = await client
+          .from("gamewave_room_chat_messages")
+          .select("id,room_id,sender_user_id,sender_display_name,body,created_at")
+          .eq("room_id", roomId)
+          .is("moderated_at", null)
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (error) throw error;
+        if (!active) return;
+        const rows = (Array.isArray(data) ? data : [])
+          .map(normalizeMessage)
+          .filter((item): item is RoomChatMessage => Boolean(item))
+          .reverse();
+        setMessages(previous => {
+          const byId = new Map<string, RoomChatMessage>();
+          for (const item of [...previous, ...rows]) byId.set(item.id, item);
+          return [...byId.values()]
+            .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+            .slice(-80);
+        });
+        setLoading(false);
+      } catch (error) {
+        if (!active) return;
+        setNotice(errorText(error));
+        setLoading(false);
+      }
+    })();
 
-- Device capability report: `/benchmarks/device-compatibility.html`.
-- Matched Three.js/Babylon.js benchmark: `/benchmarks/3d-engine.html`.
-- Game launch exposes unified **Auto / Low / Balanced / High** graphics profiles. Auto uses device capability hints at startup and measured frame rate during play; native GameWave canvas and WebGL games adapt render resolution or visual workload without changing game physics or controller input.
-- Follow `docs/3D_DEVICE_BENCHMARK_RUNBOOK.md`; exact model, OS, browser and physical testing are required before certification.
+    return () => {
+      active = false;
+      mountedRef.current = false;
+      setConnected(false);
+      void client.removeChannel(channel);
+    };
+  }, [roomId, userId]);
 
-## Development
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length]);
 
-Install dependencies with `npm install`, then run `npm run dev`. Standalone GameWave authenticates directly against the existing TIKORA Supabase
-project and Auth tenant using `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_PUBLISHABLE_KEY` (with the legacy anon-key fallback only where
-needed). Embedded GameWave receives the active TIKORA access token, project URL
-and publishable key through the source- and origin-verified parent bridge; it
-does not persist a second auth session or receive a refresh token. These are two
-runtime modes against the same TIKORA project—not separate GameWave backends,
-projects or identities. No GameWave-specific Supabase URL/key variables are used.
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body || body.length > 500 || sending || !gameWaveSupabase) return;
+    setSending(true);
+    setNotice("");
+    try {
+      const { data, error } = await gameWaveSupabase.rpc("gamewave_send_room_chat_message", {
+        p_room_id: roomId,
+        p_body: body
+      });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row) {
+        const message = normalizeMessage(row);
+        if (message) setMessages(previous => previous.some(item => item.id === message.id)
+          ? previous : [...previous, message].slice(-80));
+      }
+      setDraft("");
+    } catch (error) {
+      setNotice(errorText(error));
+    } finally {
+      if (mountedRef.current) setSending(false);
+    }
+  }
 
-The LiveKit server URL, API key, and API secret must be the same TIKORA values
-and remain server-side. Never put them in Vite variables, browser code, or
-source control.
+  async function moderate(messageId: string) {
+    if (!isHost || !gameWaveSupabase) return;
+    try {
+      const { error } = await gameWaveSupabase.rpc("gamewave_moderate_room_chat_message", {
+        p_room_id: roomId,
+        p_message_id: messageId
+      });
+      if (error) throw error;
+      setMessages(previous => previous.filter(item => item.id !== messageId));
+    } catch (error) {
+      setNotice(errorText(error));
+    }
+  }
 
-## Security
+  return <section className={compact ? "gamewave-chat-panel gamewave-chat-compact" : "gamewave-chat-panel"} aria-label="GameWave room chat">
+    <header className="gamewave-chat-header">
+      <div className="gamewave-chat-heading">
+        <span className="gamewave-chat-icon"><MessageCircle size={16}/></span>
+        <div><b>ROOM CHAT</b><small>Members in this GameWave room</small></div>
+      </div>
+      <span className={connected ? "gamewave-chat-live" : "gamewave-chat-offline"} title={connected ? "Realtime connected" : "Connecting to realtime"}>
+        {connected ? <Wifi size={13}/> : <WifiOff size={13}/>}
+        {connected ? "LIVE" : "CONNECTING"}
+      </span>
+    </header>
 
-Never commit credentials. Keep service-role keys and LiveKit secrets server-side.
-Room membership, role checks, game state validation, and broadcast authorization
-must be enforced by a trusted TIKORA backend.
+    <div className="gamewave-chat-messages" ref={listRef} role="log" aria-live="polite" aria-relevant="additions text">
+      {loading && <div className="gamewave-chat-empty">Loading room messages…</div>}
+      {!loading && messages.length === 0 && <div className="gamewave-chat-empty"><MessageCircle size={23}/><b>Start the conversation</b><span>Chat with the players and spectators in this room.</span></div>}
+      {messages.map(message => <article className={message.sender_user_id === userId ? "gamewave-chat-message own" : "gamewave-chat-message"} key={message.id}>
+        <div className="gamewave-chat-message-meta">
+          <b>{message.sender_display_name}</b>
+          <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+          {isHost && <button type="button" onClick={() => void moderate(message.id)} aria-label="Remove chat message" title="Remove message"><Trash2 size={12}/></button>}
+        </div>
+        <p>{message.body}</p>
+      </article>)}
+      <div ref={bottomRef}/>
+    </div>
 
-## Delivery status
-
-See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase
-implementation and verification status.
-
-## Host-controlled guest media and gameplay continuity
-
-- Host can grant or revoke camera, microphone, screen-share, and game-input access independently for each player or spectator in a room.
-- The shared TIKORA database stores these grants in `gamewave_room_media_permissions`; browser clients can read permitted rows but cannot write permission records directly.
-- LiveKit join tokens are source-scoped. Spectators receive subscribe-only access unless the host explicitly grants camera/microphone/screen media; game input is never granted to spectators.
-- Host permission changes are synchronized to connected LiveKit participants, while authoritative GameWave simulation rejects input from players whose game-input permission has been revoked.
-- The composed program stage, LiveKit connection, and local recorder remain mounted while the user changes from the Broadcast tab to gameplay. A draggable floating control centre exposes microphone, camera, screen share, game-audio and broadcast controls without navigating away from the game.
-- The floating control position is saved locally and can be restored. Shortcuts: Ctrl+Shift+G opens or collapses the panel; Ctrl+Shift+M toggles microphone.
-- Source module `019_gamewave_room_media_permissions.sql` maps to canonical TIKORA migration `231_GameWave_Room_Media_Permissions.sql`. The TIKORA manifest remains authoritative; never apply the GameWave source folder to another Supabase project.
-
-## Current capability boundaries
-
-- Screen/window capture uses browser/OS consent. A browser cannot silently capture arbitrary third-party applications or inject controls into games that do not expose an integration.
-- GameWave's local MediaRecorder recording is client-side; durable cloud recording/replay requires a separate storage/retention implementation and explicit recording consent.
-- LiveKit participant cameras and screen shares are included as actual guest video tiles in the composed host program when the participant has a host-authorized source and a live subscribed track; subscribed guest microphone/audio tracks are included in the program audio. Up to four participant video feeds are tiled. Chat and guest-roster tiles in Layout Studio are local visual previews only; they are deliberately not painted as fake data in the outgoing program. Live chat, gifting, alerts and persistent server-synced layout profiles still require their respective TIKORA service/data integrations.
-- Device-family detection is not certification. Embedded GameWave Android screen capture uses the TIKORA native MediaProjection bridge on Android 10+ after explicit OS consent; the parent validates room membership and host-granted screen-share permission, and the token can publish screen video only. Ordinary web, iOS and unsupported host environments continue to use browser/OS-supported capture only.
-
-## Real-time GameWave room chat
-
-GameWave room chat uses the canonical TIKORA `gamewave_room_chat_messages` table and Supabase Realtime. Messages are sent only through the authenticated, rate-limited RPC. Connected members can read active room history; the host can mute/unmute each participant and remove messages. Moderation uses an audited soft-hide update so connected subscribers remove the message from their view in real time; the original row remains available to audit and is excluded from normal chat history. Chat is available in the Broadcast Studio and from the optional in-game floating control; it is hidden during gameplay until the player opens it.
+    {notice && <div className="gamewave-chat-notice" role="status" aria-live="polite">{notice}</div>}
+    <form className="gamewave-chat-compose" onSubmit={send}>
+      <label className="sr-only" htmlFor={"gamewave-chat-input-" + roomId}>Message to room</label>
+      <input
+        id={"gamewave-chat-input-" + roomId}
+        value={draft}
+        onChange={event => setDraft(event.target.value.slice(0, 500))}
+        maxLength={500}
+        placeholder="Message your room…"
+        disabled={loading || sending || !userId}
+        autoComplete="off"
+      />
+      <button type="submit" disabled={loading || sending || !draft.trim()} aria-label="Send room message">
+        <Send size={15}/>
+      </button>
+    </form>
+    <footer className="gamewave-chat-footer">
+      <span>500 characters max · rate limited</span>
+      {isHost && <span><ShieldCheck size={11}/> Host moderation enabled</span>}
+    </footer>
+  </section>;
+}
