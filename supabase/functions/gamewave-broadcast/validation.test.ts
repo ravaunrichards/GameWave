@@ -1,4 +1,4 @@
-import { allowedPublishSources, canJoinBroadcast, canSubmitGameInput, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { allowedPublishSources, canJoinBroadcast, canSubmitGameInput, isBroadcastAction, isConnectedHost, isUuid, participantIdentityMatchesUser } from "./validation.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
