@@ -38,13 +38,14 @@ type Props = {
   onToggleGuestCameras: () => void;
   onStartScreen: () => void;
   onStopScreen: () => void;
-  onStartAV: () => void;
+  onStartMic: () => void;
+  onStartCamera: () => void;
   onStopAV: () => void;
   onToggleBroadcast: () => void;
 };
 
 export default function FloatingGameControls(props: Props) {
-  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, nativeCaptureAvailable, nativeCaptureActive, nativeCaptureBusy, nativeCaptureRoomId, nativeCaptureError, onStartNativeCapture, onStopNativeCapture, showGuestCameras, onToggleGuestCameras, onStartScreen, onStopScreen, onStartAV, onStopAV, onToggleBroadcast } = props;
+  const { visible, screen, av, broadcastConnected, canGoLive, controllerCount, nativeCaptureAvailable, nativeCaptureActive, nativeCaptureBusy, nativeCaptureRoomId, nativeCaptureError, onStartNativeCapture, onStopNativeCapture, showGuestCameras, onToggleGuestCameras, onStartScreen, onStopScreen, onStartMic, onStartCamera, onStopAV, onToggleBroadcast } = props;
   const [expanded, setExpanded] = useState(true);
   const [autoHide, setAutoHide] = useState(false);
   const [position, setPosition] = useState<Position>(readPosition);
@@ -105,12 +106,22 @@ export default function FloatingGameControls(props: Props) {
 
   function touch() { setActivity(Date.now()); }
   function toggleMic() {
-    if (!av?.getAudioTracks().length) { if (!av) onStartAV(); return; }
+    const tracks = av?.getAudioTracks() ?? [];
+    if (!tracks.some(track => track.readyState === "live")) {
+      setMicEnabled(true);
+      onStartMic();
+      return;
+    }
     setMicEnabled(value => !value);
     touch();
   }
   function toggleCamera() {
-    if (!av?.getVideoTracks().length) { if (!av) onStartAV(); return; }
+    const tracks = av?.getVideoTracks() ?? [];
+    if (!tracks.some(track => track.readyState === "live")) {
+      setCameraEnabled(true);
+      onStartCamera();
+      return;
+    }
     setCameraEnabled(value => !value);
     touch();
   }
