@@ -76,6 +76,9 @@ const required = [
   "src/lib/layout-profile.ts",
   "src/components/BroadcastSessionControl.tsx",
   "src/components/LiveKitBroadcastRoom.tsx",
+  "src/components/GuestMediaPermissions.tsx",
+  "src/components/FloatingGameControls.tsx",
+  "supabase/migrations/019_gamewave_room_media_permissions.sql",
   "supabase/functions/gamewave-broadcast/index.ts",
   "supabase/functions/gamewave-broadcast/deno.json",
   "deno.json",
@@ -345,8 +348,8 @@ assert.match(programStage, /Mute shared audio/);
 assert.match(app, /BroadcastSessionControl/);
 assert.match(app, /LiveKitBroadcastRoom/);
 assert.match(liveKitUi, /room\.connect\(credentials\.serverUrl, credentials\.token\)/);
-assert.match(liveKitUi, /publishTrack\(track/);
-assert.match(liveKitUi, /sourceTrack\.clone\(\)/);
+assert.match(liveKitUi, /publishTrack\(clone/);
+assert.match(liveKitUi, /candidate\.track\.clone\(\)/);
 assert.match(liveKitUi, /publishedTracksRef\.current\.forEach\(track => track\.stop\(\)\)/);
 assert.match(liveKitUi, /RoomEvent\.TrackSubscribed/);
 assert.match(liveKitUi, /Join live broadcast/);
@@ -364,7 +367,9 @@ assert.ok(broadcastFunction.includes('.select("role,state")'));
 assert.ok(broadcastFunction.includes("gamewave_broadcast_sessions"));
 assert.ok(broadcastFunction.includes("new AccessToken(apiKey, apiSecret"));
 assert.ok(broadcastFunction.includes("await accessToken.toJwt()"));
-assert.ok(broadcastFunction.includes("canPublish: input.canPublish"));
+assert.match(broadcastFunction, /canPublish: input\.publishSources\.length > 0/);
+assert.match(broadcastFunction, /canPublishSources: input\.publishSources/);
+assert.match(broadcastFunction, /canPublishData: false/);
 assert.ok(broadcastFunction.includes("canJoinBroadcast"));
 assert.ok(broadcastFunction.includes("new LiveKitAPI"));
 assert.ok(broadcastFunction.includes("livekit.room.deleteRoom"));
@@ -406,7 +411,6 @@ assert.match(layoutProfile, /gamewave:layout-profile-change/);
 assert.match(programStage, /readActiveLayoutProfile/);
 assert.match(programStage, /profile\.preset === "split"/);
 assert.match(programStage, /profile\.preset === "community"/);
-assert.match(programStage, /drawPanel\(context/);
 
 console.log(`GameWave integrity checks passed (${required.length} required files).`);
 
@@ -785,4 +789,76 @@ assert.ok(engineLab.includes("ResizeObserver"), "Benchmark must handle viewport 
 assert.ok(readFileSync("docs/3D_DEVICE_BENCHMARK_RUNBOOK.md", "utf8").includes("at least three times"), "Device benchmark runbook must require repeated measurements");
 assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB benchmark fixture must exist");
 
+
+const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
+const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
+const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
+assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
+assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
+assert.match(app, /cameraAndMicStream=/, "LiveKit must receive the local guest camera and microphone tracks");
+assert.match(liveKitUi, /Track\.Source\.Camera/);
+assert.match(liveKitUi, /Track\.Source\.ScreenShareAudio/);
+assert.match(liveKitUi, /publishSources/, "Guest publication must be restricted by the token's source list");
+assert.match(broadcastFunction, /canPublishSources/, "Server-issued tokens must scope publishable media sources");
+assert.match(broadcastFunction, /sync_member_permissions/, "Host permission changes must be synchronized to connected LiveKit participants");
+assert.match(broadcastFunction, /room\.listParticipants\(/, "Host revocation and removal must enumerate every participant session");
+assert.match(broadcastFunction, /participantIdentityMatchesUser\(/, "Companion native publisher identities must be bound to their user ID");
+assert.match(broadcastValidation, /participantIdentityMatchesUser/, "Identity matching must be separately unit tested");
+assert.match(broadcastFunction, /canPublishData:\s*false/, "Room data publishing must remain disabled for guest media-only grants");
+assert.match(stateRelay, /allow_game_input/, "Authoritative simulation must enforce the host's player input permission");
+assert.match(multiplayerUi, /GuestMediaPermissions/, "Host UI must offer per-member permission controls");
+assert.match(guestPermissionUi, /gamewave_set_room_media_permissions/, "Permission UI must persist changes through the protected RPC");
+assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must request immediate LiveKit permission synchronization");
+assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\.toLowerCase\(\) === "g"/, "Floating control center must provide a keyboard shortcut");
+assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
+assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
+assert.match(floatingControls, /gamewave-host-camera-pip/, "Host camera must remain visible in a gameplay picture-in-picture preview");
+
+const captureHelpers = readFileSync("src/lib/capture.ts", "utf8");
+const cloudPreferenceHook = readFileSync("src/hooks/useCloudGameWavePreferences.ts", "utf8");
+assert.match(captureHelpers, /startCameraCapture[\s\S]{0,360}video: true, audio: false/, "Camera-only permission must not request the microphone");
+assert.match(captureHelpers, /startMicrophoneCapture[\s\S]{0,360}video: false, audio: true/, "Microphone-only permission must not request the camera");
+assert.match(app, /startCameraCapture/);
+assert.match(app, /startMicrophoneCapture/);
+assert.doesNotMatch(app, /startCameraAndMicrophone/, "Gameplay floating actions must not request both devices together");
+assert.match(floatingControls, /onStartMic\(\)/);
+assert.match(floatingControls, /onStartCamera\(\)/);
+
+assert.match(cloudPreferenceHook, /from\("gamewave_profiles"\)/, "Cloud settings must reuse the existing TIKORA GameWave profile row");
+assert.match(cloudPreferenceHook, /preferences: \{ \.\.\.existing, gamewave: nextGamewave \}/, "Cloud settings must preserve unrelated profile preferences");
+assert.match(cloudPreferenceHook, /\.eq\("user_id", userId\)/, "Cloud settings must be scoped to the authenticated user");
+assert.match(cloudPreferenceHook, /onConflict: "user_id"/, "Cloud settings must upsert only the current profile row");
+assert.match(app, /useCloudGameWavePreferences\(activeProfile\?\.userId/);
+assert.match(app, /const userId = activeProfile\?\.userId/, "Embedded and standalone preferences must use the active profile identity");
+assert.doesNotMatch(app, /useCloudGameWavePreferences\(standaloneSession/, "Embedded preference sync must not depend on standalone auth");
+assert.match(app, /cloudPreferences\.save\(\{ controller: controller\.profile \}\)/);
+assert.match(app, /cloudPreferences\.save\(\{ layout: profile \}\)/);
+assert.match(app, /cloudPreferencesRestoredUser/);
+
+
+assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
+assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
+assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
+assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
+assert.match(programStage, /remoteVideoElementsRef/, "Real subscribed guest video must be available to the program compositor");
+assert.match(programStage, /drawGuestTile\(context/, "Authorized guest video must be included in the outgoing composed stream");
+assert.match(programStage, /remoteAudioClonesRef\.current/, "Authorized guest audio must be mixed into the outgoing program stream");
+assert.match(programStage, /output\.addTrack\(clone\)/, "Guest audio tracks must be attached to the composed output");
+assert.match(liveKitUi, /collectRemoteParticipantMedia\(room\)/, "LiveKit must publish actual subscribed remote tracks to the compositor");
+assert.match(liveKitUi, /publication\.isSubscribed/, "Unsubscribed remote tracks must be excluded from the media snapshot");
+
+assert.match(liveKitUi, /async function reconcilePublishedTracks/, "LiveKit must reconcile additions and removals after connect");
+assert.match(liveKitUi, /stream\.addEventListener\("addtrack"/, "Newly enabled guest or host media tracks must publish during a live session");
+assert.match(liveKitUi, /stream\.addEventListener\("removetrack"/, "Removed media tracks must be unpublished during a live session");
+assert.match(liveKitUi, /unpublishTrack\(published\)/, "Ended media tracks must be unpublished from LiveKit");
+assert.match(liveKitUi, /publishedGuestTracksRef/, "Guest media track publication must be independently tracked");
+assert.match(liveKitUi, /publishedProgramTracksRef/, "Composed host program tracks must be independently tracked");
+
+
+assert.match(mediaPermissionMigration, /enable row level security/i);
+assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
+assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
+assert.match(mediaPermissionMigration, /gamewave\.member_media_permissions_updated|room\.member_media_permissions_updated/);
+
+console.log("PASS: media permissions, source-scoped publishing, uninterrupted gameplay broadcasts, and floating controls.");
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");

@@ -85,9 +85,9 @@ export default function BroadcastSessionControl({ roomId, isHost }: Props) {
       <div><span className="eyebrow">SERVER-SIDE SESSION</span><h3 id="broadcast-auth-title">Broadcast authorization</h3></div>
       <span className="secure-pill"><ShieldCheck size={14}/> Host protected</span>
     </div>
-    {!configured && <p className="muted">Connect the standalone GameWave Supabase project to enable server-side broadcast authorization.</p>}
+    {!configured && <p className="muted">GameWave uses the existing TIKORA Supabase project. Open GameWave through TIKORA or configure the same shared TIKORA project values for standalone access.</p>}
     {configured && loading && <p className="muted">Checking GameWave sign-in…</p>}
-    {configured && !loading && !session && <p className="muted">Sign in to GameWave in the Multiplayer hub before preparing a broadcast session.</p>}
+    {configured && !loading && !session && <p className="muted">Sign in to TIKORA and join a GameWave room in the Multiplayer hub before preparing a broadcast session.</p>}
     {session && !roomId && <p className="muted">Create or join a GameWave room in Multiplayer to prepare its broadcast session.</p>}
     {session && roomId && !isHost && <p className="muted">Only the active room host can prepare or end broadcast authorization.</p>}
     {session && roomId && isHost && <>

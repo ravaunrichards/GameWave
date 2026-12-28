@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutProfile } from "../lib/layout-profile";
+import type { RemoteParticipantMedia } from "../lib/remote-media";
 
 type Props = {
   screen: MediaStream | null;
   av: MediaStream | null;
+  remoteMedia: RemoteParticipantMedia[];
   onProgramStream: (stream: MediaStream | null) => void;
 };
 
@@ -18,23 +20,6 @@ function drawCover(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, x: nu
   const sourceX = (video.videoWidth - sourceWidth) / 2;
   const sourceY = (video.videoHeight - sourceHeight) / 2;
   ctx.drawImage(video, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
-}
-
-function drawPanel(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, title: string, detail: string) {
-  ctx.save();
-  ctx.fillStyle = "rgba(8, 13, 27, .94)";
-  ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = "rgba(183, 151, 255, .72)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, width - 2, height - 2);
-  ctx.fillStyle = "#e8ddff";
-  ctx.textAlign = "left";
-  ctx.font = "700 20px system-ui, sans-serif";
-  ctx.fillText(title, x + 20, y + 34);
-  ctx.fillStyle = "#a8b4cc";
-  ctx.font = "16px system-ui, sans-serif";
-  ctx.fillText(detail, x + 20, y + 62, Math.max(30, width - 40));
-  ctx.restore();
 }
 
 function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: number, y: number) {
@@ -54,8 +39,26 @@ function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: 
   ctx.strokeRect(x, insetY, insetWidth, insetHeight);
 }
 
-export default function BroadcastProgramStage({ screen, av, onProgramStream }: Props) {
+function drawGuestTile(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, label: string, x: number, y: number, width: number, height: number) {
+  drawCover(ctx, video, x, y, width, height);
+  ctx.fillStyle = "rgba(4,8,18,.82)";
+  ctx.fillRect(x, y + height - 25, width, 25);
+  ctx.fillStyle = "#f4f1ff";
+  ctx.font = "700 12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(label.slice(0, 28), x + 8, y + height - 8);
+  ctx.strokeStyle = "rgba(196,166,255,.9)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+}
+
+export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const remoteVideoContainerRef = useRef<HTMLDivElement>(null);
+  const remoteVideoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
+  const remoteAudioClonesRef = useRef<Map<string, MediaStreamTrack>>(new Map());
+  const programOutputRef = useRef<MediaStream | null>(null);
+  const [programReady, setProgramReady] = useState(false);
   const [status, setStatus] = useState("Waiting for a screen or camera source.");
   const [showCameraOverlay, setShowCameraOverlay] = useState(true);
   const [includeMicrophone, setIncludeMicrophone] = useState(true);
@@ -124,9 +127,13 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       if (!sourceVideoTracks.some(track => track.readyState === "live")) {
         output?.getTracks().forEach(track => track.stop());
         clonedAudio.forEach(track => track.stop());
+        for (const clone of remoteAudioClonesRef.current.values()) clone.stop();
+        remoteAudioClonesRef.current.clear();
         programAudioTracksRef.current = [];
         microphoneTracksRef.current = [];
         sharedAudioTracksRef.current = [];
+        programOutputRef.current = null;
+        setProgramReady(false);
         onProgramStream(null);
         setStatus("All video sources ended. Start a new screen or camera source.");
       }
@@ -140,6 +147,8 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       if (!hasVideoSource) throw new Error("Start screen capture or camera video to create a program output.");
       if (typeof canvas.captureStream !== "function") throw new Error("Canvas capture is not supported by this browser.");
       output = canvas.captureStream(30);
+      programOutputRef.current = output;
+      setProgramReady(true);
       const microphoneClones: MediaStreamTrack[] = [];
       const sharedAudioClones: MediaStreamTrack[] = [];
       for (const track of av?.getAudioTracks() ?? []) {
@@ -183,8 +192,6 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
       const profile = layoutProfileRef.current;
       const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
-      const chatVisible = !profile.hidden.includes("chat");
-      const playersVisible = !profile.hidden.includes("players");
 
       if (profile.preset === "split" && screenReady && cameraReady && cameraVisible) {
         const gutter = 12;
@@ -194,17 +201,11 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
         context.fillStyle = "#080d18";
         context.fillRect(panelWidth, 0, gutter, HEIGHT);
       } else if (profile.preset === "community" && screenReady) {
-        const mainWidth = 900;
-        const sideX = 916;
-        drawCover(context, screenVideo, 0, 0, mainWidth, HEIGHT);
-        if (cameraVisible && cameraReady) drawCover(context, cameraVideo, sideX, 0, WIDTH - sideX, 260);
-        else drawPanel(context, sideX, 0, WIDTH - sideX, 260, "CAMERA", "Camera panel is hidden or unavailable.");
-        let nextY = 276;
-        if (playersVisible) {
-          drawPanel(context, sideX, nextY, WIDTH - sideX, chatVisible ? 190 : HEIGHT - nextY, "PLAYERS", "Room participants appear in this panel.");
-          nextY += 206;
-        }
-        if (chatVisible) drawPanel(context, sideX, nextY, WIDTH - sideX, HEIGHT - nextY, "LIVE CHAT", "Chat messages appear here when the host app connects its chat feed.");
+        // Until the real TIKORA chat and roster feeds are connected, never paint
+        // placeholder panels into the outgoing broadcast. Keep real gameplay and
+        // the actual host camera as the only composed video sources.
+        drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
+        if (cameraVisible && cameraReady) drawPip(context, cameraVideo, 320, 28);
       } else {
         if (screenReady) drawCover(context, screenVideo, 0, 0, WIDTH, HEIGHT);
         else if (cameraReady) drawCover(context, cameraVideo, 0, 0, WIDTH, HEIGHT);
@@ -221,18 +222,24 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
           const pipWidth = profile.preset === "pip" ? 420 : 320;
           drawPip(context, cameraVideo, pipWidth, profile.preset === "pip" ? 28 : HEIGHT - pipWidth * 9 / 16 - 28);
         }
-        if (chatVisible || playersVisible) {
-          const panelWidth = 270;
-          const panelHeight = 76;
-          const panels = Number(chatVisible) + Number(playersVisible);
-          const startX = WIDTH - 28 - panelWidth;
-          let y = HEIGHT - 28 - panels * (panelHeight + 8);
-          if (playersVisible) {
-            drawPanel(context, startX, y, panelWidth, panelHeight, "PLAYERS", "Room roster panel");
-            y += panelHeight + 8;
-          }
-          if (chatVisible) drawPanel(context, startX, y, panelWidth, panelHeight, "LIVE CHAT", "Chat feed panel");
-        }
+      }
+
+      // Real host-authorized guest camera and screen tracks are composed only
+      // when their subscribed media is live; no simulated roster/chat panels.
+      const guestVideos = Array.from(remoteVideoElementsRef.current.entries())
+        .filter(([, video]) => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0);
+      const maxTiles = Math.min(guestVideos.length, 4);
+      const tileWidth = 210;
+      const tileHeight = 118;
+      const gap = 10;
+      const columns = 2;
+      for (let index = 0; index < maxTiles; index++) {
+        const [identity, video] = guestVideos[index];
+        const col = index % columns;
+        const row = Math.floor(index / columns);
+        const x = 24 + col * (tileWidth + gap);
+        const y = HEIGHT - 24 - tileHeight - row * (tileHeight + gap);
+        drawGuestTile(context, video, "GUEST · " + identity.slice(0, 8), x, y, tileWidth, tileHeight);
       }
 
       frame = requestAnimationFrame(draw);
@@ -254,16 +261,78 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       programAudioTracksRef.current = [];
       microphoneTracksRef.current = [];
       sharedAudioTracksRef.current = [];
+      for (const clone of remoteAudioClonesRef.current.values()) clone.stop();
+      remoteAudioClonesRef.current.clear();
       output?.getVideoTracks().forEach(track => track.stop());
+      programOutputRef.current = null;
+      setProgramReady(false);
       onProgramStream(null);
     };
   }, [screen, av, onProgramStream]);
+
+  useEffect(() => {
+    const container = remoteVideoContainerRef.current;
+    if (!container) return;
+    const activeIdentities = new Set<string>();
+    for (const participant of remoteMedia) {
+      const liveVideos = participant.videoTracks.filter(track => track.readyState === "live");
+      if (!liveVideos.length) continue;
+      activeIdentities.add(participant.identity);
+      const signature = liveVideos.map(track => track.id).join("|");
+      let video = remoteVideoElementsRef.current.get(participant.identity);
+      if (!video) {
+        video = document.createElement("video");
+        video.autoplay = true;
+        video.muted = true;
+        video.playsInline = true;
+        video.dataset.participant = participant.identity;
+        container.appendChild(video);
+        remoteVideoElementsRef.current.set(participant.identity, video);
+      }
+      if (video.dataset.trackSignature !== signature) {
+        video.dataset.trackSignature = signature;
+        video.srcObject = new MediaStream(liveVideos);
+        void video.play().catch(() => undefined);
+      }
+    }
+    for (const [identity, video] of remoteVideoElementsRef.current) {
+      if (activeIdentities.has(identity)) continue;
+      video.pause();
+      video.srcObject = null;
+      video.remove();
+      remoteVideoElementsRef.current.delete(identity);
+    }
+  }, [remoteMedia]);
+
+  useEffect(() => {
+    const output = programOutputRef.current;
+    if (!output || !programReady) return;
+    const desired = new Map<string, MediaStreamTrack>();
+    for (const participant of remoteMedia) {
+      for (const track of participant.audioTracks) {
+        if (track.readyState === "live") desired.set(participant.identity + ":" + track.id, track);
+      }
+    }
+    for (const [key, clone] of remoteAudioClonesRef.current) {
+      if (desired.has(key)) continue;
+      output.removeTrack(clone);
+      clone.stop();
+      remoteAudioClonesRef.current.delete(key);
+    }
+    for (const [key, source] of desired) {
+      if (remoteAudioClonesRef.current.has(key)) continue;
+      const clone = source.clone();
+      clone.enabled = true;
+      output.addTrack(clone);
+      remoteAudioClonesRef.current.set(key, clone);
+    }
+  }, [remoteMedia, programReady]);
 
   return <section aria-labelledby="program-stage-title" style={{ marginTop: 24, padding: 20, border: "1px solid var(--border, #334155)", borderRadius: 14 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
       <div>
         <h3 id="program-stage-title" style={{ margin: 0 }}>Composed program stage</h3>
-        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Your saved layout controls screen, camera, chat and participant regions in the actual canvas stream. Audio remains independently muteable.</p>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Your composed stream includes gameplay, host camera and host-authorized guest video/audio tracks. Chat is not yet connected to this program output.</p>
       </div>
       <span role="status" aria-live="polite">{status}</span>
     </div>
@@ -273,5 +342,6 @@ export default function BroadcastProgramStage({ screen, av, onProgramStream }: P
       <button type="button" aria-pressed={includeSharedAudio} onClick={() => setIncludeSharedAudio(value => !value)} disabled={!screen?.getAudioTracks().some(track => track.readyState === "live")}>{includeSharedAudio ? "Mute shared audio" : "Unmute shared audio"}</button>
     </div>
     <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="Composed broadcast program preview" style={{ display: "block", width: "100%", aspectRatio: "16 / 9", background: "#080d18", borderRadius: 10 }} />
+    <div ref={remoteVideoContainerRef} aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, width: 2, height: 2, overflow: "hidden", pointerEvents: "none" }} />
   </section>;
 }

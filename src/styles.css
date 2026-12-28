@@ -302,3 +302,57 @@
  .graphics-quality-menu{right:-44px;top:calc(100% + 8px);width:min(350px,calc(100vw - 16px))}
  .graphics-quality-current{font-size:9px}
 }
+
+/* Broadcast runtime remains mounted off-canvas while users play, so tab navigation
+   cannot tear down capture, the composed MediaStream, LiveKit or an active recording. */
+.broadcast-runtime-active{display:grid;gap:16px;width:100%;min-width:0}
+.broadcast-runtime-parked{position:fixed!important;right:12px!important;top:76px!important;left:auto!important;width:min(320px,calc(100vw - 24px))!important;max-width:320px!important;opacity:1!important;pointer-events:auto!important;z-index:900!important;display:grid!important;gap:0!important}
+.broadcast-runtime-parked>section[aria-labelledby="program-stage-title"]{position:fixed!important;left:-12000px!important;top:0!important;width:1280px!important;opacity:0!important;pointer-events:none!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"]{margin:0!important;padding:10px!important;max-height:190px!important;overflow:hidden!important;border:1px solid #a78bfa55!important;background:#101426f5!important;box-shadow:0 12px 30px #0008}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"][data-remote-count="0"]{display:none!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] .section-heading{margin:0 0 7px!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] .section-heading h3{font-size:11px!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] p{display:none}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] div[aria-label="Remote live broadcast media"]{min-height:55px!important;max-height:125px!important;overflow:auto!important;padding:4px!important;gap:5px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] video{width:100%!important;max-height:118px!important;object-fit:cover!important;border-radius:7px}
+.broadcast-runtime-parked>section[aria-labelledby="livekit-broadcast-title"] button{font-size:8px!important;padding:6px 8px!important}
+.broadcast-runtime-parked>section:not([aria-labelledby="program-stage-title"]):not([aria-labelledby="livekit-broadcast-title"]){display:none!important}
+.broadcast-runtime-guests-hidden>section[aria-labelledby="livekit-broadcast-title"]{display:none!important}
+.guest-permission-controls{display:grid;gap:8px;min-width:220px;max-width:100%;margin:8px 0;padding:9px;border:1px solid #a78bfa44;border-radius:10px;background:#171426;color:#eef0fa}
+.guest-permission-controls legend{display:flex;align-items:center;gap:6px;padding:0 5px;color:#cbb5ff;font-size:9px;font-weight:800;letter-spacing:.6px}
+.guest-permission-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #ffffff0c}
+.guest-permission-toggle span{display:grid;gap:3px}
+.guest-permission-toggle b{font-size:10px}
+.guest-permission-toggle small,.guest-permission-status{font-size:8px;color:#929ab2}
+.guest-permission-toggle input{accent-color:#a78bfa;width:16px;height:16px}
+.guest-permission-status{line-height:1.45}
+.gamewave-floating-controls{position:fixed;z-index:1200;width:min(292px,calc(100vw - 24px));color:#f4f1ff;filter:drop-shadow(0 18px 45px #0009);touch-action:pan-y}
+.gamewave-control-panel{overflow:hidden;border:1px solid #a78bfa55;border-radius:16px;background:linear-gradient(150deg,#171528f5,#0b1020f7);backdrop-filter:blur(18px);box-shadow:0 14px 36px #0008}
+.gamewave-control-header{display:flex;align-items:center;gap:8px;padding:10px 11px;border-bottom:1px solid #ffffff12}
+.gamewave-control-header>div{flex:1;min-width:0}
+.gamewave-control-header b,.gamewave-control-header small{display:block}
+.gamewave-control-header b{font-size:9px;letter-spacing:1.2px;color:#e6d9ff}
+.gamewave-control-header small{margin-top:3px;font-size:8px;color:#8f98b3}
+.gamewave-drag-handle,.gamewave-control-icon{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border:1px solid #ffffff18;border-radius:8px;background:#ffffff0b;color:#bfa8ff;touch-action:none}
+.gamewave-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}
+.gamewave-control-grid>button,.gamewave-controller-status{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;border:1px solid #ffffff14;border-radius:10px;background:#ffffff08;color:#dce1f2;text-align:left}
+.gamewave-control-grid>button:disabled{opacity:.38;cursor:not-allowed}
+.gamewave-control-grid>button svg,.gamewave-controller-status svg{flex:0 0 auto;color:#bd9aff}
+.gamewave-control-grid>button span,.gamewave-controller-status span{font-size:9px;font-weight:700}
+.gamewave-control-footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border-top:1px solid #ffffff12}
+.gamewave-control-footer label,.gamewave-control-footer button{display:flex;align-items:center;gap:5px;color:#aab3c9;font-size:8px}
+.gamewave-control-footer label{margin-right:auto}
+.gamewave-control-footer input{accent-color:#a78bfa}
+.gamewave-control-footer button{border:0;background:none;padding:4px}
+.gamewave-control-hint{display:block;padding:0 10px 10px;color:#78839e;font-size:7px;line-height:1.4}
+.gamewave-control-launcher{display:flex;align-items:center;gap:9px;padding:11px 14px;border:1px solid #b69aff88;border-radius:24px;background:#18152cf2;color:#e9e2ff;box-shadow:0 10px 28px #0008}
+.gamewave-control-launcher span{font-size:10px;font-weight:800;letter-spacing:.6px}
+@media(max-width:600px){.gamewave-floating-controls{width:min(270px,calc(100vw - 16px))}.gamewave-control-grid{gap:5px;padding:8px}.gamewave-control-grid>button,.gamewave-controller-status{min-height:40px;padding:6px}.broadcast-runtime-active{gap:12px}.guest-permission-controls{min-width:100%}}
+
+.gamewave-host-camera-pip{position:fixed;right:16px;bottom:16px;z-index:1100;width:min(144px,32vw);aspect-ratio:16/9;overflow:hidden;border:1px solid #c4a6ff99;border-radius:12px;background:#080b15;box-shadow:0 10px 28px #0009;pointer-events:none}
+.gamewave-host-camera-pip video{display:block;width:100%;height:100%;object-fit:cover}
+.gamewave-host-camera-pip span{position:absolute;right:6px;bottom:5px;padding:3px 5px;border-radius:5px;background:#090d1ccc;color:#f2eaff;font-size:7px;font-weight:900;letter-spacing:.8px}
+@media(max-width:600px){.gamewave-host-camera-pip{right:10px;bottom:10px;width:112px;border-radius:9px}}
+
+.gamewave-native-capture-error{display:block;padding:0 10px 8px;color:#ffba9d;font-size:8px;line-height:1.45}
+@media(prefers-reduced-motion:reduce){.gamewave-control-panel,.gamewave-host-camera-pip{scroll-behavior:auto;transition:none}}

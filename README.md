@@ -30,7 +30,7 @@ Supabase project or separate authentication system.
 - Premium game lobby and playable first-party game runtime.
 - Browser Gamepad discovery, configurable mappings, touch and keyboard controls.
 - Multiplayer rooms with host, player, and spectator roles.
-- Broadcast workspace for screen capture, camera, microphone, chat, and stream controls.
+- Broadcast workspace with screen capture, camera/microphone capture, host program composition, source-scoped LiveKit publishing, and local recording.
 - Saved player preferences and accessible layouts.
 - Backend boundary for identity, rooms, sessions, game state, moderation, and persistence.
 
@@ -66,3 +66,20 @@ must be enforced by a trusted TIKORA backend.
 
 See [docs/DELIVERY_CHECKLIST.md](docs/DELIVERY_CHECKLIST.md) for phase-by-phase
 implementation and verification status.
+
+## Host-controlled guest media and gameplay continuity
+
+- Host can grant or revoke camera, microphone, screen-share, and game-input access independently for each player or spectator in a room.
+- The shared TIKORA database stores these grants in `gamewave_room_media_permissions`; browser clients can read permitted rows but cannot write permission records directly.
+- LiveKit join tokens are source-scoped. Spectators receive subscribe-only access unless the host explicitly grants camera/microphone/screen media; game input is never granted to spectators.
+- Host permission changes are synchronized to connected LiveKit participants, while authoritative GameWave simulation rejects input from players whose game-input permission has been revoked.
+- The composed program stage, LiveKit connection, and local recorder remain mounted while the user changes from the Broadcast tab to gameplay. A draggable floating control centre exposes microphone, camera, screen share, game-audio and broadcast controls without navigating away from the game.
+- The floating control position is saved locally and can be restored. Shortcuts: Ctrl+Shift+G opens or collapses the panel; Ctrl+Shift+M toggles microphone.
+- Source module `019_gamewave_room_media_permissions.sql` maps to canonical TIKORA migration `231_GameWave_Room_Media_Permissions.sql`. The TIKORA manifest remains authoritative; never apply the GameWave source folder to another Supabase project.
+
+## Current capability boundaries
+
+- Screen/window capture uses browser/OS consent. A browser cannot silently capture arbitrary third-party applications or inject controls into games that do not expose an integration.
+- GameWave's local MediaRecorder recording is client-side; durable cloud recording/replay requires a separate storage/retention implementation and explicit recording consent.
+- LiveKit participant cameras and screen shares are included as actual guest video tiles in the composed host program when the participant has a host-authorized source and a live subscribed track; subscribed guest microphone/audio tracks are included in the program audio. Up to four participant video feeds are tiled. Chat and guest-roster tiles in Layout Studio are local visual previews only; they are deliberately not painted as fake data in the outgoing program. Live chat, gifting, alerts and persistent server-synced layout profiles still require their respective TIKORA service/data integrations.
+- Device-family detection is not certification. Embedded GameWave Android screen capture uses the TIKORA native MediaProjection bridge on Android 10+ after explicit OS consent; the parent validates room membership and host-granted screen-share permission, and the token can publish screen video only. Ordinary web, iOS and unsupported host environments continue to use browser/OS-supported capture only.

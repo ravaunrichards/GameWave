@@ -1,4 +1,4 @@
-import { canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { allowedPublishSources, canJoinBroadcast, canSubmitGameInput, isBroadcastAction, isConnectedHost, isUuid, participantIdentityMatchesUser } from "./validation.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -17,6 +17,7 @@ Deno.test("allows only implemented broadcast lifecycle actions", () => {
   assert(isBroadcastAction("end"), "end should pass");
   assert(isBroadcastAction("join"), "join should pass");
   assert(isBroadcastAction("remove_participant"), "remove_participant should pass");
+  assert(isBroadcastAction("sync_member_permissions"), "sync_member_permissions should pass");
   assert(!isBroadcastAction("publish"), "unknown publish action must fail closed");
   assert(!isBroadcastAction("delete"), "unknown actions must fail closed");
 });
@@ -37,4 +38,37 @@ Deno.test("allows connected room members to subscribe but never assumes publish 
   assert(!canJoinBroadcast({ memberRole: "player", memberState: "disconnected" }), "disconnected player must be denied");
   assert(!canJoinBroadcast({ memberRole: "outsider", memberState: "connected" }), "non-member must be denied");
   assert(!canJoinBroadcast({ memberRole: undefined, memberState: "connected" }), "missing role must be denied");
+});
+
+
+Deno.test("guest broadcast tokens are restricted to host-granted media sources", () => {
+  assert(
+    allowedPublishSources("host", null).join(",") === "camera,microphone,screen_share,screen_share_audio",
+    "host can publish the composed stream and source media"
+  );
+  assert(
+    allowedPublishSources("player", { allow_camera: true, allow_microphone: false, allow_screen_share: false }).join(",") === "camera",
+    "player camera grant must not imply microphone or screen-share access"
+  );
+  assert(
+    allowedPublishSources("player", { allow_camera: false, allow_microphone: true, allow_screen_share: true }).join(",") === "microphone,screen_share,screen_share_audio",
+    "screen-share grant includes its audio track but not camera"
+  );
+  assert(allowedPublishSources("spectator", null).length === 0, "spectators default to subscribe-only");
+  assert(allowedPublishSources("outsider", { allow_camera: true }).length === 0, "non-members must never publish");
+});
+
+Deno.test("game input is denied to spectators and explicitly restricted players", () => {
+  assert(canSubmitGameInput("player", true), "players retain the default gameplay permission");
+  assert(!canSubmitGameInput("player", false), "host can revoke player input");
+  assert(!canSubmitGameInput("spectator", true), "spectators never receive game input");
+  assert(canSubmitGameInput("host", false), "host controls are not subject to guest input grants");
+});
+
+Deno.test("host permission revocation and removal match every LiveKit session for one user only", () => {
+  assert(participantIdentityMatchesUser("user-1", "user-1"), "base participant identity should match");
+  assert(participantIdentityMatchesUser("user-1-connection", "user-1"), "native companion identity should match");
+  assert(participantIdentityMatchesUser("user-1-native-connection", "user-1"), "additional publisher connection should match");
+  assert(!participantIdentityMatchesUser("user-10-connection", "user-1"), "prefix collision must not revoke another user's media");
+  assert(!participantIdentityMatchesUser(undefined, "user-1"), "missing identity must not match");
 });

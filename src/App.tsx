@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Play, Square, Wifi, ChevronRight } from "lucide-react";
+import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Mic, Play, Square, Wifi, ChevronRight } from "lucide-react";
 import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
-import { startCameraAndMicrophone, startScreenCapture, type CaptureSession } from "./lib/capture";
+import { startCameraCapture, startMicrophoneCapture, startScreenCapture, type CaptureSession } from "./lib/capture";
 import NeonDrift from "./games/NeonDrift";
 import OrbitBreaker from "./games/OrbitBreaker";
 import NightshiftRacing3D from "./games/NightshiftRacing3D";
 import ControllerSettings from "./components/ControllerSettings";
 import { useControllerProfile } from "./hooks/useControllerProfile";
+import { useCloudGameWavePreferences } from "./hooks/useCloudGameWavePreferences";
+import { layoutProfileEvent, publishLayoutProfile } from "./lib/layout-profile";
+import type { LayoutProfile } from "./lib/layout-profile";
 import MultiplayerHub from "./components/MultiplayerHub";
 import BroadcastRecorder from "./components/BroadcastRecorder";
 import BroadcastProgramStage from "./components/BroadcastProgramStage";
@@ -15,8 +18,11 @@ import BroadcastSessionControl from "./components/BroadcastSessionControl";
 import LiveKitBroadcastRoom from "./components/LiveKitBroadcastRoom";
 import LayoutStudio from "./components/LayoutStudio";
 import GameLaunchStage from "./components/GameLaunchStage";
+import FloatingGameControls from "./components/FloatingGameControls";
 import { useGameWaveAuth } from "./hooks/useGameWaveAuth";
 import { useTikoraProfileBridge } from "./hooks/useTikoraProfileBridge";
+import { useTikoraNativeGameWaveCapture } from "./hooks/useTikoraNativeGameWaveCapture";
+import type { RemoteParticipantMedia } from "./lib/remote-media";
 
 type Tab = "overview" | "library" | "multiplayer" | "broadcast" | "layouts" | "settings";
 type LayoutMode = "immersive" | "pip" | "broadcast" | "multiplayer" | "custom";
@@ -57,6 +63,7 @@ const migratedGames: GameCatalogEntry[] = [
 
 export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const tikoraProfile = useTikoraProfileBridge(embedded);
+  const nativeCapture = useTikoraNativeGameWaveCapture(embedded);
   const { session: standaloneSession, loading: standaloneAuthLoading, configured: standaloneAuthConfigured, signInWithPassword, signOut } = useGameWaveAuth(!embedded);
   const standaloneMetadata = standaloneSession?.user.user_metadata ?? {};
   const standaloneProfile = standaloneSession ? {
@@ -95,15 +102,85 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     setBroadcastRoomIsHost(isHost);
   }, []);
   const [screen, setScreen] = useState<CaptureSession | null>(null);
-  const [av, setAv] = useState<CaptureSession | null>(null);
+  const [cameraCapture, setCameraCapture] = useState<CaptureSession | null>(null);
+  const [microphoneCapture, setMicrophoneCapture] = useState<CaptureSession | null>(null);
+  const avStream = useMemo(() => new MediaStream([
+    ...(cameraCapture?.stream.getTracks() ?? []),
+    ...(microphoneCapture?.stream.getTracks() ?? [])
+  ].filter(track => track.readyState === "live")), [cameraCapture, microphoneCapture]);
   const [programStream, setProgramStream] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState("");
+  const [broadcastConnected, setBroadcastConnected] = useState(false);
+  const [showGuestCameras, setShowGuestCameras] = useState(true);
+  const [remoteMedia, setRemoteMedia] = useState<RemoteParticipantMedia[]>([]);
+  const [broadcastCommand, setBroadcastCommand] = useState<"connect" | "disconnect" | null>(null);
+  const [broadcastCommandId, setBroadcastCommandId] = useState(0);
+  const issueBroadcastCommand = useCallback((command: "connect" | "disconnect") => {
+    setBroadcastCommand(command);
+    setBroadcastCommandId(value => value + 1);
+  }, []);
+  const handleBroadcastConnectedChange = useCallback((connected: boolean) => {
+    setBroadcastConnected(connected);
+  }, []);
+  const handleRemoteMediaChange = useCallback((participants: RemoteParticipantMedia[]) => {
+    setRemoteMedia(participants);
+  }, []);
+  const handleNativeCaptureStart = useCallback(() => {
+    if (!broadcastRoomId) {
+      setNotice("Join a GameWave multiplayer room before sharing your Android screen.");
+      return;
+    }
+    void nativeCapture.start(broadcastRoomId).catch(error => {
+      setNotice(error instanceof Error ? error.message : "Android gameplay capture could not start.");
+    });
+  }, [broadcastRoomId, nativeCapture.start]);
+  const handleNativeCaptureStop = useCallback(() => {
+    if (!broadcastRoomId) return;
+    void nativeCapture.stop(broadcastRoomId).catch(error => {
+      setNotice(error instanceof Error ? error.message : "Android gameplay capture could not stop.");
+    });
+  }, [broadcastRoomId, nativeCapture.stop]);
+  const previousNativeRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    const previousRoomId = previousNativeRoomRef.current;
+    if (nativeCapture.active && previousRoomId && previousRoomId !== broadcastRoomId) {
+      void nativeCapture.stop(previousRoomId).catch(error => {
+        setNotice(error instanceof Error ? error.message : "Android capture could not stop after leaving its room.");
+      });
+    }
+    previousNativeRoomRef.current = broadcastRoomId;
+  }, [broadcastRoomId, nativeCapture.active, nativeCapture.stop]);
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const previewRef = useRef<HTMLVideoElement>(null);
   const gamepads = useGamepads();
   const controller = useControllerProfile();
+  const cloudPreferences = useCloudGameWavePreferences(activeProfile?.userId ?? null);
+  const [cloudPreferencesRestoredUser, setCloudPreferencesRestoredUser] = useState<string | null>(null);
+  useEffect(() => {
+    const userId = activeProfile?.userId;
+    if (!userId || !cloudPreferences.loaded || !cloudPreferences.snapshot || cloudPreferencesRestoredUser === userId) return;
+    controller.update(cloudPreferences.snapshot.controller);
+    publishLayoutProfile(cloudPreferences.snapshot.layout);
+    setCloudPreferencesRestoredUser(userId);
+  }, [activeProfile?.userId, cloudPreferences.loaded, cloudPreferences.snapshot, cloudPreferencesRestoredUser, controller.update]);
+  useEffect(() => {
+    const userId = activeProfile?.userId;
+    if (!userId || cloudPreferencesRestoredUser !== userId || !cloudPreferences.loaded) return;
+    void cloudPreferences.save({ controller: controller.profile });
+  }, [activeProfile?.userId, cloudPreferencesRestoredUser, cloudPreferences.loaded, controller.profile, cloudPreferences.save]);
+  useEffect(() => {
+    const userId = standaloneSession?.user.id;
+    if (!userId || cloudPreferencesRestoredUser !== userId || !cloudPreferences.loaded) return;
+    const onLayoutChange = (event: Event) => {
+      const profile = (event as CustomEvent<LayoutProfile>).detail;
+      void cloudPreferences.save({ layout: profile });
+    };
+    window.addEventListener(layoutProfileEvent, onLayoutChange);
+    return () => window.removeEventListener(layoutProfileEvent, onLayoutChange);
+  }, [activeProfile?.userId, cloudPreferencesRestoredUser, cloudPreferences.loaded, cloudPreferences.save]);
+
   const capabilities = useMemo(() => readCapabilities(), []);
   const game = [...games, ...migratedGames].find(item => item.id === selectedGame) ?? games[0];
 
@@ -114,15 +191,34 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   }, [screen]);
 
   useEffect(() => () => { screen?.stop(); }, [screen]);
-  useEffect(() => () => { av?.stop(); }, [av]);
+  useEffect(() => () => { cameraCapture?.stop(); }, [cameraCapture]);
+  useEffect(() => () => { microphoneCapture?.stop(); }, [microphoneCapture]);
 
   async function beginScreen() {
     try { setNotice(""); const session = await startScreenCapture(); setScreen(old => { old?.stop(); return session; }); }
     catch (error) { setNotice(error instanceof Error ? error.message : "Unable to start screen capture."); }
   }
-  async function beginAV() {
-    try { setNotice(""); const session = await startCameraAndMicrophone(); setAv(old => { old?.stop(); return session; }); }
-    catch (error) { setNotice(error instanceof Error ? error.message : "Unable to access camera and microphone."); }
+  async function beginCamera() {
+    try {
+      setNotice("");
+      const session = await startCameraCapture();
+      setCameraCapture(session);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to access the camera.");
+    }
+  }
+  async function beginMicrophone() {
+    try {
+      setNotice("");
+      const session = await startMicrophoneCapture();
+      setMicrophoneCapture(session);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to access the microphone.");
+    }
+  }
+  function stopAV() {
+    setCameraCapture(null);
+    setMicrophoneCapture(null);
   }
 
   const nav: { id: Tab; label: string; icon: typeof Activity }[] = [
@@ -195,9 +291,37 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         </GameLaunchStage>}
       </section>}
       {tab === "multiplayer" && <MultiplayerHub onSessionChange={handleMultiplayerSession} onBroadcastRoomChange={handleBroadcastRoomChange}/>}
-      {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Local device capture controls. Starting capture does not publish a stream or transmit media.</p></div><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginAV}><span className="source-icon"><Video/></span><span><b>Camera & microphone</b><small>{av ? "Local devices active" : "Request device permission"}</small></span>{av ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Capture stays local in this foundation. No broadcast starts until a streaming provider and server-side authorization are configured.</span></div>{av && <button className="secondary-button full-width" onClick={() => { av.stop(); setAv(null); }}><Square size={15}/> Stop camera & mic</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream}/><BroadcastProgramStage screen={screen?.stream ?? null} av={av?.stream ?? null} onProgramStream={setProgramStream}/><BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={av?.stream ?? null}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => setLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
+      {tab === "broadcast" && <section className="page"><div className="section-heading"><div><span className="eyebrow">CREATOR CONTROL ROOM</span><h3>Broadcast studio</h3><p className="muted">Manage your local capture sources. Media only enters the live broadcast after the host explicitly connects the authorized LiveKit session.</p></div><span className="status-live"><span className="pulse-dot"/> LOCAL STUDIO</span></div><div className="studio-grid"><div className="preview-panel"><div className="preview-head"><b>STAGE PREVIEW</b><span>{screen ? "SCREEN CAPTURE ACTIVE" : "AWAITING SOURCE"}</span></div><div className="preview-stage">{screen ? <video ref={previewRef} autoPlay muted playsInline/> : <div className="empty-preview"><MonitorUp size={42}/><b>Your stage, your rules.</b><span>Start a screen capture to preview your gameplay here.</span></div>}</div><div className="preview-foot"><span><span className={screen ? "pulse-dot" : "idle-dot"}/>{screen ? "Capture active locally" : "No active source"}</span><button className="small-button" onClick={() => { screen?.stop(); setScreen(null); }}>Stop capture</button></div></div><div className="source-panel"><h4>MEDIA SOURCES</h4><button className="source-row" onClick={beginScreen}><span className="source-icon"><MonitorUp/></span><span><b>Share screen</b><small>Choose a screen, window, or tab; enable audio if offered</small></span>{screen ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginCamera}><span className="source-icon"><Video/></span><span><b>Camera</b><small>{cameraCapture ? "Camera active" : "Request camera permission only"}</small></span>{cameraCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><button className="source-row" onClick={beginMicrophone}><span className="source-icon"><Mic/></span><span><b>Microphone</b><small>{microphoneCapture ? "Microphone active" : "Request microphone permission only"}</small></span>{microphoneCapture ? <span className="active-label">ACTIVE</span> : <ChevronRight/>}</button><div className="source-note"><ShieldCheck size={17}/><span>Browser or Android capture requires explicit device consent. Starting a source alone does not start the broadcast; the host must explicitly go live.</span></div>{avStream.getTracks().some(track => track.readyState === "live") && <button className="secondary-button full-width" onClick={stopAV}><Square size={15}/> Stop camera & microphone</button>}</div></div><BroadcastSessionControl roomId={broadcastRoomId} isHost={broadcastRoomIsHost}/><div className="section-heading"><div><span className="eyebrow">STAGE COMPOSITION</span><h3>Choose a layout</h3></div></div><div className="layout-grid">{(["immersive","pip","broadcast","multiplayer","custom"] as LayoutMode[]).map(mode => <button key={mode} className={layout === mode ? "layout-card selected" : "layout-card"} onClick={() => setLayout(mode)}><div className={"layout-preview " + mode}><i/><i/><i/></div><b>{mode === "pip" ? "Picture in picture" : mode[0].toUpperCase()+mode.slice(1)}</b><small>{mode === "immersive" ? "Gameplay first" : mode === "pip" ? "Gameplay with camera overlay" : mode === "broadcast" ? "Creator-focused stage" : mode === "multiplayer" ? "Multi-player composition" : "Arrange your own stage"}</small></button>)}</div></section>}
       {tab === "layouts" && <LayoutStudio/>}
-      {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
+      {tab === "settings" && <section className="page"><div className="section-heading"><div><span className="eyebrow">YOUR EXPERIENCE</span><h3>Preferences & devices</h3></div></div><div className="settings-panel"><h4>Connected controllers</h4>{gamepads.length ? gamepads.map(pad => <div className="device-row" key={pad.index}><Gamepad2/><div><b>{pad.id}</b><small>Index {pad.index} · {pad.mapping} mapping · {pad.buttonsPressed} buttons pressed</small></div><span className="active-label">CONNECTED</span></div>) : <p className="muted">No controller detected. Connect a USB or Bluetooth gamepad and press any button. Browser support varies by device.</p>}<div className="divider"/><ControllerSettings profile={controller.profile} update={controller.update} reset={controller.reset} gamepads={gamepads}/><div className="device-row"><ShieldCheck/><div><b>Cross-device preferences</b><small>{cloudPreferences.status}</small></div><span className={cloudPreferencesRestoredUser === activeProfile?.userId && activeProfile?.userId ? "active-label" : "muted"}>{cloudPreferencesRestoredUser === activeProfile?.userId && activeProfile?.userId ? "SYNCED" : "LOCAL"}</span></div>{!embedded && standaloneSession && <><div className="divider"/><div className="device-row"><ShieldCheck/><div><b>TIKORA account connected</b><small>{standaloneSession.user.email ?? standaloneSession.user.id}</small></div><button className="secondary-button" onClick={async () => { const error = await signOut(); setNotice(error ?? "Signed out of your TIKORA account."); }}>Sign out</button></div></>}<div className="divider"/><h4>Platform capabilities</h4>{Object.entries(capabilities).map(([key,value]) => <div className="capability-row" key={key}><span>{key.replace(/([A-Z])/g," $1")}</span><span className={value === true || value === "available" ? "active-label" : "muted"}>{String(value)}</span></div>)}</div></section>}
+      <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
+        <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} onProgramStream={setProgramStream}/>
+        <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange} onRemoteMediaChange={handleRemoteMediaChange}/>
+        <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
+      </div>
+      <FloatingGameControls
+        visible={playing && tab === "library"}
+        screen={screen?.stream ?? null}
+        av={avStream}
+        broadcastConnected={broadcastConnected}
+        canGoLive={Boolean(broadcastRoomId) && (!broadcastRoomIsHost || Boolean(programStream?.getVideoTracks().some(track => track.readyState === "live")))}
+        controllerCount={gamepads.length}
+        nativeCaptureAvailable={nativeCapture.available}
+        nativeCaptureActive={nativeCapture.active}
+        nativeCaptureBusy={nativeCapture.busy}
+        nativeCaptureRoomId={broadcastRoomId}
+        nativeCaptureError={nativeCapture.error}
+        onStartNativeCapture={handleNativeCaptureStart}
+        onStopNativeCapture={handleNativeCaptureStop}
+        showGuestCameras={showGuestCameras}
+        onToggleGuestCameras={() => setShowGuestCameras(value => !value)}
+        onStartScreen={() => void beginScreen()}
+        onStopScreen={() => { screen?.stop(); setScreen(null); }}
+        onStartMic={() => void beginMicrophone()}
+        onStartCamera={() => void beginCamera()}
+        onStopAV={stopAV}
+        onToggleBroadcast={() => issueBroadcastCommand(broadcastConnected ? "disconnect" : "connect")}
+      />
       <footer className="footer"><span>GAMEWAVE <span className="muted">· Standalone foundation</span></span><span>Capabilities are permission-gated and platform-dependent.</span></footer>
     </main>
   </div>;

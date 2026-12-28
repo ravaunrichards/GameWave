@@ -14,8 +14,8 @@ const labels: Record<Tile, string> = { game: "Gameplay", camera: "Camera", chat:
 const descriptions: Record<Tile, string> = {
   game: "Primary gameplay canvas",
   camera: "Creator camera overlay",
-  chat: "Live community chat panel",
-  players: "Guest and participant panel",
+  chat: "Chat layout placeholder (not connected to a live feed)",
+  players: "Guest layout preview (not a live roster)",
 };
 const icons = { game: Gamepad2, camera: Camera, chat: MessageSquare, players: Users };
 
@@ -84,7 +84,7 @@ export default function LayoutStudio() {
 
   return <section className="page layout-studio">
     <div className="section-heading">
-      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Arrange your broadcast panels, choose a composition, and save reusable local profiles.</p></div>
+      <div><span className="eyebrow">PERSONALIZE YOUR STAGE</span><h3>Layout editor</h3><p className="muted">Arrange and save a local stage preview. Gameplay and the host camera are the current composed video sources; chat and guest roster are not yet overlaid into the outgoing stream.</p></div>
       <span className="status-live">LOCAL PROFILE STORAGE</span>
     </div>
     <div className="layout-editor-grid">
@@ -110,13 +110,13 @@ export default function LayoutStudio() {
         <button className="secondary-button full-width" onClick={reset}><RotateCcw size={14}/> Restore defaults</button>
       </aside>
       <div className="layout-editor-preview">
-        <div className="layout-editor-toolbar"><div><b>LIVE STAGE PREVIEW</b><small>Drag panels to change their order</small></div><span>{visible.length} PANELS ACTIVE</span></div>
+        <div className="layout-editor-toolbar"><div><b>LAYOUT PREVIEW</b><small>Preview panel order; not yet composed into outgoing video</small></div><span>{visible.length} PANELS ACTIVE</span></div>
         <div className={"layout-canvas preset-" + profile.preset}>
           {visible.map(tile => {
             const Icon = icons[tile];
             return <div key={tile} draggable onDragStart={() => setDragging(tile)} onDragOver={event => event.preventDefault()} onDrop={() => move(tile)} onDragEnd={() => setDragging(null)} className={"layout-tile tile-" + tile + (dragging === tile ? " dragging" : "")}>
               <div className="layout-tile-head"><span><Icon size={14}/>{labels[tile]}</span><small>DRAG TO REORDER</small></div>
-              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Community chat</b><small>Messages appear during a live session</small></> : <><Users size={26}/><b>Guest panel</b><small>Host and connected players</small></>}</div>
+              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Chat layout preview</b><small>Visual placeholder only; no live chat feed is connected</small></> : <><Users size={26}/><b>Guest layout preview</b><small>Layout preview only; actual participant feeds are separate LiveKit media</small></>}</div>
             </div>;
           })}
         </div>
