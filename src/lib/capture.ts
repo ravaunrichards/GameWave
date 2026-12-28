@@ -18,3 +18,18 @@ export async function startCameraAndMicrophone(): Promise<CaptureSession> {
   const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
   return { stream, stop: () => stream.getTracks().forEach(track => track.stop()) };
 }
+export async function startCameraCapture(): Promise<CaptureSession> {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Camera access is unavailable in this browser context.");
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  return { stream, stop: () => stream.getTracks().forEach(track => track.stop()) };
+}
+
+export async function startMicrophoneCapture(): Promise<CaptureSession> {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Microphone access is unavailable in this browser context.");
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+  return { stream, stop: () => stream.getTracks().forEach(track => track.stop()) };
+}
