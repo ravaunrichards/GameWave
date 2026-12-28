@@ -224,12 +224,17 @@ Deno.serve(async request => {
         screen_share: TrackSource.SCREEN_SHARE,
         screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO
       }[source])).filter((source): source is TrackSource => source !== undefined);
-      await livekit.room.updateParticipant("gamewave-" + body.roomId, body.targetUserId!, {
-        canPublish: sources.length > 0,
-        canSubscribe: true,
-        canPublishData: false,
-        canPublishSources: sources
-      });
+      await livekit.room.updateParticipant(
+        "gamewave-" + body.roomId,
+        body.targetUserId!,
+        undefined,
+        {
+          canPublish: sources.length > 0,
+          canSubscribe: true,
+          canPublishData: false,
+          canPublishSources: sources
+        }
+      );
       return response({ updated: true, connected: true, providerConfigured: true, publishSources });
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";
