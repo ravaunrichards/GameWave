@@ -324,9 +324,10 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: 
             {[1,5,10,20,50,100].map(value => <option value={value} key={value}>{value}×</option>)}
           </select></label>
           <div className="gamewave-gift-total"><span>Total</span><b>{total.toLocaleString()} coins</b></div>
-          <button type="button" className="gamewave-gift-send" disabled={!selectedGift || !recipientId || sending || !recipients.length} onClick={() => void sendGift()}>
+          <button type="button" className="gamewave-gift-send" disabled={!selectedGift || !recipientId || sending || !recipients.length || balance === null || total > balance} onClick={() => void sendGift()}>
             {sending ? <LoaderCircle size={15}/> : <Send size={15}/>} {sending ? "Processing securely…" : "Send gift"}
           </button>
+          {balance !== null && selectedGift && total > balance && <small className="gamewave-gift-notice" role="status">Insufficient TIKORA coins for this gift quantity.</small>}
           {notice && <small className="gamewave-gift-notice" role="status" aria-live="polite">{notice}</small>}
           <small className="gamewave-gift-disclosure">Uses your existing TIKORA coin wallet. Gift coins are not cash or a guaranteed creator payout.</small>
         </div>
