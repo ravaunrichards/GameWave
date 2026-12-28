@@ -324,8 +324,15 @@ try {
       const before = Number(await neon.getAttribute("data-player-x"));
       await neon.locator(".neon-drift-canvas").click({ position: { x: 400, y: 370 } });
       await app.keyboard.down("ArrowRight");
-      await app.waitForTimeout(450);
-      await app.keyboard.up("ArrowRight");
+      try {
+        await app.waitForFunction(
+          start => Number(document.querySelector(".neon-drift-premium")?.getAttribute("data-player-x")) > start,
+          before,
+          { timeout: 3000 },
+        );
+      } finally {
+        await app.keyboard.up("ArrowRight");
+      }
       const after = Number(await neon.getAttribute("data-player-x"));
       assert.ok(after > before, "Neon Drift keyboard input must move the ship to the right");
       await app.keyboard.press("p");
