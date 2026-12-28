@@ -1,5 +1,5 @@
-import { stepOrbitBreaker, createOrbitBreakerState } from "../../../src/games/orbit-breaker-core.js";
-import { stepNeonDriftState, createNeonDriftState } from "../../../src/games/neon-drift-core.js";
+import { stepOrbitBreaker, createOrbitBreakerState } from "./src/games/orbit-breaker-core.js";
+import { stepNeonDriftState, createNeonDriftState } from "./src/games/neon-drift-core.js";
 export function validateStateShape(value: unknown): string | null {
   let visited = 0;
   const forbiddenKeys = new Set(["__proto__", "prototype", "constructor"]);
