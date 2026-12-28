@@ -76,6 +76,9 @@ const required = [
   "src/lib/layout-profile.ts",
   "src/components/BroadcastSessionControl.tsx",
   "src/components/LiveKitBroadcastRoom.tsx",
+  "src/components/GuestMediaPermissions.tsx",
+  "src/components/FloatingGameControls.tsx",
+  "supabase/migrations/019_gamewave_room_media_permissions.sql",
   "supabase/functions/gamewave-broadcast/index.ts",
   "supabase/functions/gamewave-broadcast/deno.json",
   "deno.json",
@@ -785,4 +788,29 @@ assert.ok(engineLab.includes("ResizeObserver"), "Benchmark must handle viewport 
 assert.ok(readFileSync("docs/3D_DEVICE_BENCHMARK_RUNBOOK.md", "utf8").includes("at least three times"), "Device benchmark runbook must require repeated measurements");
 assert.ok(existsSync("public/benchmarks/glb-fixture.js"), "Shared original GLB benchmark fixture must exist");
 
+
+const guestPermissionUi = readFileSync("src/components/GuestMediaPermissions.tsx", "utf8");
+const floatingControls = readFileSync("src/components/FloatingGameControls.tsx", "utf8");
+const mediaPermissionMigration = readFileSync("supabase/migrations/019_gamewave_room_media_permissions.sql", "utf8");
+assert.match(app, /broadcast-runtime-parked/, "Broadcast runtime must remain mounted while gameplay is selected");
+assert.match(app, /<FloatingGameControls/, "Gameplay must expose the floating control centre");
+assert.match(app, /cameraAndMicStream=/, "LiveKit must receive the local guest camera and microphone tracks");
+assert.match(liveKitUi, /Track\.Source\.Camera/);
+assert.match(liveKitUi, /Track\.Source\.ScreenShareAudio/);
+assert.match(liveKitUi, /publishSources/, "Guest publication must be restricted by the token's source list");
+assert.match(broadcastFunction, /canPublishSources/, "Server-issued tokens must scope publishable media sources");
+assert.match(broadcastFunction, /sync_member_permissions/, "Host permission changes must be synchronized to connected LiveKit participants");
+assert.match(broadcastFunction, /canPublishData:\s*false/, "Room data publishing must remain disabled for guest media-only grants");
+assert.match(stateRelay, /allow_game_input/, "Authoritative simulation must enforce the host's player input permission");
+assert.match(multiplayerUi, /GuestMediaPermissions/, "Host UI must offer per-member permission controls");
+assert.match(guestPermissionUi, /gamewave_set_room_media_permissions/, "Permission UI must persist changes through the protected RPC");
+assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must request immediate LiveKit permission synchronization");
+assert.match(floatingControls, /Ctrl\+Shift\+G/, "Floating control center must provide a keyboard shortcut");
+assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
+assert.match(mediaPermissionMigration, /enable row level security/i);
+assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
+assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
+assert.match(mediaPermissionMigration, /gamewave\.member_media_permissions_updated|room\.member_media_permissions_updated/);
+
+console.log("PASS: media permissions, source-scoped publishing, uninterrupted gameplay broadcasts, and floating controls.");
 console.log("PASS: 21 individual games, public TIKORA profile sync/cache contract, premium 3D card styling, and isolated 3D engine benchmark harness checks.");
