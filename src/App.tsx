@@ -298,6 +298,10 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     { id: "creator-studio", label: "Creator studio", items: nav.filter(item => item.id === "broadcast" || item.id === "layouts") },
     { id: "system", label: "System", items: nav.filter(item => item.id === "settings") }
   ];
+  useEffect(() => {
+    const activeGroup = navGroups.find(group => group.items.some(item => item.id === tab));
+    if (activeGroup) setExpandedNavGroup(activeGroup.id);
+  }, [tab]);
 
   return <div className={"app-shell" + (embedded ? " embedded-app" : "") + (tab === "library" && playing ? " game-active" : "")}>
     <aside className="sidebar">
@@ -341,7 +345,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       </section>}
       {tab === "library" && <section className="page">
         {!playing ? <>
-          <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Select any game to view its details and launch it.</p></div></div>
+          <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Tap any game cover to launch it in its own dedicated play screen.</p></div></div>
           <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(true); setLaunchInstance(value => value + 1); }} selected={selectedGame === item.id}/>)}</div>
         </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} showGraphicsQuality={!game.sourceGameId || (selectedGame === "migrated-nightshift" && !nightshiftClassic)} key={launchInstance}>
           {game.sourceGameId
