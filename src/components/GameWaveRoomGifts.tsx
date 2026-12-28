@@ -76,6 +76,29 @@ function mediaKind(value: string | null): "video" | "image" | "unsupported" {
   return "unsupported";
 }
 
+async function loadAllGiftRows(table: "gifts" | "gift_assets"): Promise<Record<string, unknown>[]> {
+  if (!gameWaveSupabase) throw new Error("TIKORA gift services are unavailable.");
+  const pageSize = 500;
+  const maximumRows = 10000;
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; from < maximumRows; from += pageSize) {
+    const query = table === "gifts"
+      ? gameWaveSupabase.from("gifts")
+          .select("id,name,emoji,coin_cost,tier,category,display_order,animation_key")
+          .eq("active", true)
+          .order("display_order", { ascending: true })
+      : gameWaveSupabase.from("gift_assets")
+          .select("gift_id,asset_type,asset_url,preview_url")
+          .eq("status", "published");
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) throw error;
+    const page = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+  throw new Error("The active TIKORA gift catalogue exceeded the safe pagination limit.");
+}
+
 function normalizeEvent(value: unknown): GameWaveGiftEvent | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
@@ -169,29 +192,20 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
 
     void (async () => {
       try {
-        const [recipientResult, giftResult, assetResult, walletResult] = await Promise.all([
+        const [recipientResult, giftRows, assetRows, walletResult] = await Promise.all([
           gameWaveSupabase!.rpc("gamewave_list_room_gift_recipients", { p_room_id: roomId }),
-          gameWaveSupabase!.from("gifts")
-            .select("id,name,emoji,coin_cost,tier,category,display_order,animation_key")
-            .eq("active", true)
-            .order("display_order", { ascending: true })
-            .limit(120),
-          gameWaveSupabase!.from("gift_assets")
-            .select("gift_id,asset_type,asset_url,preview_url")
-            .eq("status", "published")
-            .limit(500),
+          loadAllGiftRows("gifts"),
+          loadAllGiftRows("gift_assets"),
           gameWaveSupabase!.from("wallets")
             .select("coins")
             .eq("user_id", userId)
             .maybeSingle()
         ]);
         if (recipientResult.error) throw recipientResult.error;
-        if (giftResult.error) throw giftResult.error;
-        if (assetResult.error) throw assetResult.error;
         if (!active) return;
 
         const assetByGift = new Map<string, GiftAsset>();
-        for (const raw of Array.isArray(assetResult.data) ? assetResult.data : []) {
+        for (const raw of assetRows) {
           const item = raw as Record<string, unknown>;
           const assetUrl = safeAssetUrl(item.asset_url);
           if (!assetUrl || typeof item.gift_id !== "string") continue;
@@ -207,7 +221,7 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
         }
 
         const members = (Array.isArray(recipientResult.data) ? recipientResult.data : []) as Recipient[];
-        const gifts = (Array.isArray(giftResult.data) ? giftResult.data : []).map(raw => {
+        const gifts = giftRows.map(raw => {
           const item = raw as Record<string, unknown>;
           return {
             id: String(item.id),
