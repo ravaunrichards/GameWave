@@ -145,6 +145,9 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
     if (room) void room.disconnect();
     publishedTracksRef.current.forEach(track => track.stop());
     publishedTracksRef.current = [];
+    publishedProgramTracksRef.current.clear();
+    publishedGuestTracksRef.current.clear();
+    allowedGuestSourcesRef.current.clear();
   }, []);
 
   async function connect() {
@@ -278,6 +281,9 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       connectedRoomIdRef.current = null;
       publishedTracksRef.current.forEach(track => track.stop());
       publishedTracksRef.current = [];
+      publishedProgramTracksRef.current.clear();
+      publishedGuestTracksRef.current.clear();
+      allowedGuestSourcesRef.current.clear();
       remoteRef.current?.replaceChildren();
       setConnected(false);
       onConnectedChange?.(false);
