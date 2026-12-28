@@ -32,8 +32,8 @@ const labels: Record<Tile, string> = { game: "Gameplay", camera: "Camera", chat:
 const descriptions: Record<Tile, string> = {
   game: "Primary gameplay source",
   camera: "Host camera overlay",
-  chat: "Preview only until the live chat composition adapter is connected",
-  players: "Real subscribed guest video; the preview uses labelled placeholders",
+  chat: "Live moderated room messages in the outgoing program; editor shows a layout preview",
+  players: "Real host-authorized subscribed guest video feeds",
 };
 const icons = { game: Gamepad2, camera: Camera, chat: MessageSquare, players: Users };
 
@@ -181,12 +181,12 @@ export default function LayoutStudio() {
               <div className="layout-tile-head" onPointerDown={profile.preset === "custom" ? event => beginPlacementEdit(event, tile, "move") : undefined}>
                 <span><Icon size={14}/>{labels[tile]}</span><small>{profile.preset === "custom" ? "DRAG TO MOVE" : "DRAG TO REORDER"}</small>
               </div>
-              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Chat layout preview</b><small>Visual placeholder only; no live chat feed is connected</small></> : <><Users size={26}/><b>Guest layout preview</b><small>Real subscribed participant video uses this panel's saved size and position</small></>}</div>
+              <div className="layout-tile-content">{tile === "game" ? <><MonitorPlay size={38}/><b>Gameplay source</b><small>Game or screen capture appears here</small></> : tile === "camera" ? <><Camera size={30}/><b>Camera source</b><small>Camera preview appears here</small></> : tile === "chat" ? <><MessageSquare size={24}/><b>Chat layout preview</b><small>Editor preview; live messages render in the outgoing program</small></> : <><Users size={26}/><b>Guest layout preview</b><small>Real subscribed participant video uses this panel's saved size and position</small></>}</div>
               {profile.preset === "custom" && <button type="button" className="layout-resize-handle" aria-label={"Resize " + labels[tile]} onPointerDown={event => beginPlacementEdit(event, tile, "resize")} />}
             </div>;
           })}
         </div>
-        <p className="layout-editor-note">Custom positions and sizes are saved with the selected profile and feed the outgoing game, camera and permitted guest-video compositor. Chat stays preview-only until a live chat overlay renderer is connected.</p>
+        <p className="layout-editor-note">Custom positions and sizes are saved with the selected profile and feed the outgoing game, camera and permitted guest-video compositor. Chat's editor tile is a layout preview; its outgoing program panel renders the actual moderated Realtime messages.</p>
       </div>
     </div>
   </section>;
