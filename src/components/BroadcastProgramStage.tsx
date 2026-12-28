@@ -303,7 +303,6 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
       const screenReady = !!screen && screenVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && screenVideo.videoWidth > 0;
       const cameraReady = !!av?.getVideoTracks().some(track => track.readyState === "live") && cameraVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && cameraVideo.videoWidth > 0;
       const profile = layoutProfileRef.current;
-      const immersive = profile.preset === "immersive";
       const cameraVisible = !profile.hidden.includes("camera") && showCameraOverlayRef.current;
 
       if (profile.preset === "custom") {
