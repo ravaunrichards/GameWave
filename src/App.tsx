@@ -100,6 +100,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [screen, setScreen] = useState<CaptureSession | null>(null);
   const [av, setAv] = useState<CaptureSession | null>(null);
   const [programStream, setProgramStream] = useState<MediaStream | null>(null);
+  const [notice, setNotice] = useState("");
   const [broadcastConnected, setBroadcastConnected] = useState(false);
   const [showGuestCameras, setShowGuestCameras] = useState(true);
   const [broadcastCommand, setBroadcastCommand] = useState<"connect" | "disconnect" | null>(null);
@@ -136,7 +137,6 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     }
     previousNativeRoomRef.current = broadcastRoomId;
   }, [broadcastRoomId, nativeCapture.active, nativeCapture.stop]);
-  const [notice, setNotice] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
