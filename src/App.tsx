@@ -173,7 +173,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     void cloudPreferences.save({ controller: controller.profile });
   }, [activeProfile?.userId, cloudPreferencesRestoredUser, cloudPreferences.loaded, controller.profile, cloudPreferences.save]);
   useEffect(() => {
-    const userId = standaloneSession?.user.id;
+    const userId = activeProfile?.userId;
     if (!userId || cloudPreferencesRestoredUser !== userId || !cloudPreferences.loaded) return;
     const onLayoutChange = (event: Event) => {
       const profile = (event as CustomEvent<LayoutProfile>).detail;
