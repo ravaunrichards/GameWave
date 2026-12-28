@@ -138,6 +138,13 @@
       "file": "022_gamewave_room_gifts.sql",
       "gitBlobSha1": "4bb64bed0bbf75607201e83e640f3e4eb0e08066",
       "releaseNote": "TIKORA wallet-backed realtime GameWave room gifts"
+    },
+    {
+      "sequence": 23,
+      "version": "20261228070000",
+      "file": "023_gamewave_private_cloud_replays.sql",
+      "gitBlobSha1": "0830ac1593c9e598e7519e75255d4047ae256e7a",
+      "releaseNote": "Private host-owned GameWave cloud replays in TIKORA Storage"
     }
   ]
 }

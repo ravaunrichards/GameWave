@@ -371,7 +371,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
        <div className={(tab === "broadcast" ? "broadcast-runtime broadcast-runtime-active" : "broadcast-runtime broadcast-runtime-parked") + (!showGuestCameras ? " broadcast-runtime-guests-hidden" : "")} aria-hidden={tab !== "broadcast" && (!broadcastConnected || !showGuestCameras)}>
         <BroadcastProgramStage screen={screen?.stream ?? null} av={avStream} remoteMedia={remoteMedia} giftEvent={programGiftEvent} chatMessages={programChatMessages} showGuestCameras={showGuestCameras} onProgramStream={setProgramStream}/>
         <LiveKitBroadcastRoom roomId={broadcastRoomId} isHost={broadcastRoomIsHost} programStream={programStream} cameraAndMicStream={avStream} screenStream={screen?.stream ?? null} command={broadcastCommand} commandId={broadcastCommandId} onConnectedChange={handleBroadcastConnectedChange} onRemoteMediaChange={handleRemoteMediaChange}/>
-        <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream}/>
+        <BroadcastRecorder program={programStream} screen={screen?.stream ?? null} av={avStream} roomId={broadcastRoomId} userId={activeProfile?.userId ?? null} isHost={broadcastRoomIsHost}/>
       </div>
       <FloatingGameControls
         visible={playing && tab === "library"}

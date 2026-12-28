@@ -109,3 +109,13 @@ Orbit Breaker captures the active pointer while either virtual steering button i
 - Canonical TIKORA migration 234 (`20261228060000`) adds a dedicated GameWave room gift event and creator gross-earnings ledger; GameWave source module 022 is a provenance mirror only.
 - The protected RPC validates connected sender/recipient membership, atomically debits the TIKORA coin balance, records an idempotent wallet transaction, and publishes a realtime room event.
 - Creator earnings are gross coin gifts, not cash payouts or guaranteed settlements.
+
+
+## Private GameWave cloud replays
+
+- Local recording remains available as a browser download.
+- When the authenticated room host has stopped a recording, it can be saved into the private `gamewave-replays` bucket in the existing TIKORA Supabase project.
+- Replay metadata is stored in `gamewave_recordings` and bound to the GameWave room host. The browser uses only the existing TIKORA publishable client and authenticated session.
+- Cloud replay uploads are limited to 50 MB per file and WebM/MP4. Playback uses 15-minute signed URLs; no public object URL is generated.
+- Upload metadata begins in `uploading` and becomes `ready` only after the object upload and metadata confirmation. Incomplete uploads are visible to their owner for cleanup.
+- This browser recording path is not LiveKit Egress and does not promise server-side continuous recording. Physical-device, multi-account, and interruption/recovery QA is still required.
