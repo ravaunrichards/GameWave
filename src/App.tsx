@@ -328,6 +328,8 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         onStopNativeCapture={handleNativeCaptureStop}
         showGuestCameras={showGuestCameras}
         onToggleGuestCameras={() => setShowGuestCameras(value => !value)}
+        showChat={showLiveChat}
+        onToggleChat={() => setShowLiveChat(value => !value)}
         onStartScreen={() => void beginScreen()}
         onStopScreen={() => { screen?.stop(); setScreen(null); }}
         onStartMic={() => void beginMicrophone()}
