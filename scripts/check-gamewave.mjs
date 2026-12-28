@@ -810,6 +810,7 @@ assert.match(guestPermissionUi, /sync_member_permissions/, "Permission UI must r
 assert.match(floatingControls, /event\.ctrlKey && event\.shiftKey && event\.key\.toLowerCase\(\) === "g"/, "Floating control center must provide a keyboard shortcut");
 assert.match(floatingControls, /onToggleBroadcast/, "Floating control center must connect and disconnect live broadcast");
 assert.match(floatingControls, /onToggleGuestCameras/, "The in-game control centre must show and hide remote guest feeds");
+assert.match(floatingControls, /gamewave-host-camera-pip/, "Host camera must remain visible in a gameplay picture-in-picture preview");
 assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture must be independently hideable");
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.match(mediaPermissionMigration, /enable row level security/i);
