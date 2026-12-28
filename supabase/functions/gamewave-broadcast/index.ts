@@ -1,6 +1,6 @@
 import { AccessToken, LiveKitAPI, TrackSource } from "livekit-server-sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid } from "./validation.ts";
+import { allowedPublishSources, canJoinBroadcast, isBroadcastAction, isConnectedHost, isUuid, participantIdentityMatchesUser } from "./validation.ts";
 
 const allowedOrigin = Deno.env.get("GAMEWAVE_ALLOWED_ORIGIN") ?? "http://localhost:5173";
 const corsHeaders = {
@@ -224,18 +224,34 @@ Deno.serve(async request => {
         screen_share: TrackSource.SCREEN_SHARE,
         screen_share_audio: TrackSource.SCREEN_SHARE_AUDIO
       }[source])).filter((source): source is TrackSource => source !== undefined);
-      await livekit.room.updateParticipant(
-        "gamewave-" + body.roomId,
-        body.targetUserId!,
-        undefined,
-        {
-          canPublish: sources.length > 0,
-          canSubscribe: true,
-          canPublishData: false,
-          canPublishSources: sources
-        }
+      const roomName = "gamewave-" + body.roomId;
+      const participants = await livekit.room.listParticipants(roomName);
+      const userParticipants = participants.filter(participant =>
+        participantIdentityMatchesUser(participant.identity, body.targetUserId!)
       );
-      return response({ updated: true, connected: true, providerConfigured: true, publishSources });
+      if (!userParticipants.length) {
+        return response({ updated: false, connected: false, providerConfigured: true, publishSources });
+      }
+      for (const participant of userParticipants) {
+        await livekit.room.updateParticipant(
+          roomName,
+          participant.identity,
+          undefined,
+          {
+            canPublish: sources.length > 0,
+            canSubscribe: true,
+            canPublishData: false,
+            canPublishSources: sources
+          }
+        );
+      }
+      return response({
+        updated: true,
+        connected: true,
+        participantConnections: userParticipants.length,
+        providerConfigured: true,
+        publishSources
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       if (message.includes("not found") || message.includes("not_found")) {
@@ -279,7 +295,14 @@ Deno.serve(async request => {
     try {
       const host = livekitUrl.replace(/^wss:/i, "https:");
       const livekit = new LiveKitAPI({ host, apiKey: livekitKey, secret: livekitSecret });
-      await livekit.room.removeParticipant("gamewave-" + body.roomId, body.targetUserId!);
+      const roomName = "gamewave-" + body.roomId;
+      const participants = await livekit.room.listParticipants(roomName);
+      const userParticipants = participants.filter(participant =>
+        participantIdentityMatchesUser(participant.identity, body.targetUserId!)
+      );
+      for (const participant of userParticipants) {
+        await livekit.room.removeParticipant(roomName, participant.identity);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       if (!message.includes("not found") && !message.includes("not_found")) {
