@@ -32,7 +32,8 @@ function collectRemoteParticipantMedia(room: Room): RemoteParticipantMedia[] {
     const videoTracks: MediaStreamTrack[] = [];
     const audioTracks: MediaStreamTrack[] = [];
     for (const publication of participant.trackPublications.values()) {
-      const nativeTrack = publication.track?.mediaStreamTrack;
+      if (!publication.isSubscribed || !publication.track) continue;
+      const nativeTrack = publication.track.mediaStreamTrack;
       if (!nativeTrack || nativeTrack.readyState !== "live") continue;
       if (nativeTrack.kind === "video") videoTracks.push(nativeTrack);
       else if (nativeTrack.kind === "audio") audioTracks.push(nativeTrack);
