@@ -10,6 +10,9 @@ type Props = {
   programStream: MediaStream | null;
   cameraAndMicStream: MediaStream | null;
   screenStream: MediaStream | null;
+  command?: "connect" | "disconnect" | null;
+  commandId?: number;
+  onConnectedChange?: (connected: boolean) => void;
 };
 
 type JoinResponse = {
@@ -22,7 +25,7 @@ type JoinResponse = {
   publishSources?: string[];
 };
 
-export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream }: Props) {
+export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, cameraAndMicStream, screenStream, command = null, commandId = 0, onConnectedChange }: Props) {
   const { session } = useGameWaveAuth();
   const roomRef = useRef<Room | null>(null);
   const publishedTracksRef = useRef<MediaStreamTrack[]>([]);
@@ -89,6 +92,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       room.on(RoomEvent.ParticipantDisconnected, () => setRemoteCount(room.remoteParticipants.size));
       room.on(RoomEvent.Disconnected, () => {
         setConnected(false);
+        onConnectedChange?.(false);
         setRemoteCount(0);
         remoteRef.current?.replaceChildren();
         publishedTracksRef.current.forEach(track => track.stop());
@@ -159,6 +163,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
             : "Connected as a viewer. No guest publishing permissions have been granted.");
       }
       setConnected(true);
+      onConnectedChange?.(true);
       setRemoteCount(room.remoteParticipants.size);
     } catch (error) {
       const room = roomRef.current;
@@ -167,6 +172,7 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       publishedTracksRef.current.forEach(track => track.stop());
       publishedTracksRef.current = [];
       setConnected(false);
+      onConnectedChange?.(false);
       setStatus(error instanceof Error ? error.message : "LiveKit connection failed.");
     } finally {
       setBusy(false);
@@ -182,12 +188,19 @@ export default function LiveKitBroadcastRoom({ roomId, isHost, programStream, ca
       publishedTracksRef.current = [];
       remoteRef.current?.replaceChildren();
       setConnected(false);
+      onConnectedChange?.(false);
       setRemoteCount(0);
       setStatus("Disconnected. Local capture remains under your control.");
     } finally {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (!commandId) return;
+    if (command === "connect") void connect();
+    if (command === "disconnect") void disconnect();
+  }, [command, commandId]);
 
   return <section className="settings-panel" aria-labelledby="livekit-broadcast-title" style={{ marginTop: 20 }}>
     <div className="section-heading">
