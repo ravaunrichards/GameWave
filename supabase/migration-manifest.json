@@ -136,7 +136,7 @@
       "sequence": 22,
       "version": "20261228060000",
       "file": "022_gamewave_room_gifts.sql",
-      "gitBlobSha1": "ded2607dc89f881a7bde98c2f127c194eb20ceee",
+      "gitBlobSha1": "4bb64bed0bbf75607201e83e640f3e4eb0e08066",
       "releaseNote": "TIKORA wallet-backed realtime GameWave room gifts"
     }
   ]
