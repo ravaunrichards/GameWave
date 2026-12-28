@@ -686,6 +686,9 @@ assert.match(worldStrikers, /S\.cpuCool = \[1\.25, 0\.9, 0\.68\]\[d\]/, "CPU sho
 const orbitComponent = readFileSync("src/games/OrbitBreaker.tsx", "utf8");
 assert.match(orbitComponent, /stepOrbitBreaker/);
 assert.match(orbitComponent, /advanceOrbitBreakerLevel/);
+assert.match(orbitComponent, /setPointerCapture\(event\.pointerId\)/, "Orbit Breaker must capture the pointer for continuous touch steering");
+assert.match(orbitComponent, /data-touch-direction=\{touchDirectionValue\}/, "Orbit Breaker must expose live touch direction for browser QA");
+
 assert.match(orbitComponent, /Pause game/);
 assert.match(orbitComponent, /Next level/);
 assert.match(orbitComponent, /readGamepadDirection/);
