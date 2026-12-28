@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle, Send, Sparkles, X } from "lucide-react";
 import { gameWaveSupabase } from "../lib/supabase";
+import { createOrReusePendingRoomGiftOperation, isDefinitiveRoomGiftRpcRejection } from "../lib/gamewave-gift-idempotency.js";
+import type { PendingRoomGiftOperation } from "../lib/gamewave-gift-idempotency.js";
 import "./gamewave-gifts.css";
 
 type Recipient = {
@@ -74,6 +76,29 @@ function mediaKind(value: string | null): "video" | "image" | "unsupported" {
   return "unsupported";
 }
 
+async function loadAllGiftRows(table: "gifts" | "gift_assets"): Promise<Record<string, unknown>[]> {
+  if (!gameWaveSupabase) throw new Error("TIKORA gift services are unavailable.");
+  const pageSize = 500;
+  const maximumRows = 10000;
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; from < maximumRows; from += pageSize) {
+    const query = table === "gifts"
+      ? gameWaveSupabase.from("gifts")
+          .select("id,name,emoji,coin_cost,tier,category,display_order,animation_key")
+          .eq("active", true)
+          .order("display_order", { ascending: true })
+      : gameWaveSupabase.from("gift_assets")
+          .select("gift_id,asset_type,asset_url,preview_url")
+          .eq("status", "published");
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) throw error;
+    const page = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+  throw new Error("The active TIKORA gift catalogue exceeded the safe pagination limit.");
+}
+
 function normalizeEvent(value: unknown): GameWaveGiftEvent | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
@@ -114,7 +139,35 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
   const [notice, setNotice] = useState("");
   const [activeEvent, setActiveEvent] = useState<GameWaveGiftEvent | null>(null);
   const [recentEvents, setRecentEvents] = useState<GameWaveGiftEvent[]>([]);
+  const [pendingGiftOperation, setPendingGiftOperation] = useState<PendingRoomGiftOperation | null>(null);
+  const pendingGiftOperationRef = useRef<PendingRoomGiftOperation | null>(null);
   const mountedRef = useRef(false);
+  const pendingStorageKey = `tikora.gamewave.pending-room-gift.v1:${userId}:${roomId}`;
+
+  useEffect(() => {
+    pendingGiftOperationRef.current = null;
+    setPendingGiftOperation(null);
+    if (!userId || !roomId || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(pendingStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<PendingRoomGiftOperation>;
+      if (parsed.userId !== userId || parsed.roomId !== roomId ||
+          typeof parsed.idempotencyKey !== "string" || parsed.idempotencyKey.length < 16 ||
+          typeof parsed.recipientId !== "string" || typeof parsed.giftId !== "string" ||
+          !Number.isInteger(parsed.quantity) || (parsed.quantity ?? 0) < 1 || (parsed.quantity ?? 0) > 100 ||
+          typeof parsed.giftName !== "string" || !Number.isFinite(parsed.unitCoinCost) ||
+          typeof parsed.recipientDisplayName !== "string") {
+        window.sessionStorage.removeItem(pendingStorageKey);
+        return;
+      }
+      const restored = parsed as PendingRoomGiftOperation;
+      pendingGiftOperationRef.current = restored;
+      setPendingGiftOperation(restored);
+    } catch {
+      // Storage may be unavailable or contain malformed data; never block the gift tray.
+    }
+  }, [pendingStorageKey, roomId, userId]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -139,29 +192,20 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
 
     void (async () => {
       try {
-        const [recipientResult, giftResult, assetResult, walletResult] = await Promise.all([
+        const [recipientResult, giftRows, assetRows, walletResult] = await Promise.all([
           gameWaveSupabase!.rpc("gamewave_list_room_gift_recipients", { p_room_id: roomId }),
-          gameWaveSupabase!.from("gifts")
-            .select("id,name,emoji,coin_cost,tier,category,display_order,animation_key")
-            .eq("active", true)
-            .order("display_order", { ascending: true })
-            .limit(120),
-          gameWaveSupabase!.from("gift_assets")
-            .select("gift_id,asset_type,asset_url,preview_url")
-            .eq("status", "published")
-            .limit(500),
+          loadAllGiftRows("gifts"),
+          loadAllGiftRows("gift_assets"),
           gameWaveSupabase!.from("wallets")
             .select("coins")
             .eq("user_id", userId)
             .maybeSingle()
         ]);
         if (recipientResult.error) throw recipientResult.error;
-        if (giftResult.error) throw giftResult.error;
-        if (assetResult.error) throw assetResult.error;
         if (!active) return;
 
         const assetByGift = new Map<string, GiftAsset>();
-        for (const raw of Array.isArray(assetResult.data) ? assetResult.data : []) {
+        for (const raw of assetRows) {
           const item = raw as Record<string, unknown>;
           const assetUrl = safeAssetUrl(item.asset_url);
           if (!assetUrl || typeof item.gift_id !== "string") continue;
@@ -177,7 +221,7 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
         }
 
         const members = (Array.isArray(recipientResult.data) ? recipientResult.data : []) as Recipient[];
-        const gifts = (Array.isArray(giftResult.data) ? giftResult.data : []).map(raw => {
+        const gifts = giftRows.map(raw => {
           const item = raw as Record<string, unknown>;
           return {
             id: String(item.id),
@@ -192,10 +236,20 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
           } satisfies CatalogGift;
         });
 
-        setRecipients(members.filter(item => item.user_id !== userId));
-        setRecipientId(members.find(item => item.user_id !== userId)?.user_id ?? "");
+        const eligibleRecipients = members.filter(item => item.user_id !== userId);
+        setRecipients(eligibleRecipients);
         setCatalog(gifts);
-        setGiftId(gifts[0]?.id ?? "");
+        const pending = pendingGiftOperationRef.current;
+        if (pending && pending.userId === userId && pending.roomId === roomId &&
+            eligibleRecipients.some(item => item.user_id === pending.recipientId) &&
+            gifts.some(item => item.id === pending.giftId)) {
+          setRecipientId(pending.recipientId);
+          setGiftId(pending.giftId);
+          setQuantity(pending.quantity);
+        } else {
+          setRecipientId(eligibleRecipients[0]?.user_id ?? "");
+          setGiftId(gifts[0]?.id ?? "");
+        }
         setBalance(walletResult.error ? null : Number(walletResult.data?.coins ?? 0));
         setLoading(false);
       } catch (error) {
@@ -255,27 +309,80 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
   const total = (selectedGift?.coin_cost ?? 0) * quantity;
 
   async function sendGift() {
-    if (!gameWaveSupabase || !selectedGift || !recipientId || !roomId || sending || loading) return;
+    if (!gameWaveSupabase || !roomId || !userId || sending || loading) return;
+    const pending = pendingGiftOperationRef.current;
+    const operationGift = pending
+      ? catalog.find(item => item.id === pending.giftId) ?? {
+          id: pending.giftId, name: pending.giftName, emoji: "🎁", coin_cost: pending.unitCoinCost,
+          tier: "Pending", category: "Pending", display_order: 0, animation_key: "gift-pop",
+        }
+      : selectedGift;
+    const operationRecipient = pending
+      ? recipients.find(item => item.user_id === pending.recipientId) ?? {
+          user_id: pending.recipientId, role: "spectator" as const,
+          display_name: pending.recipientDisplayName, avatar_url: null,
+        }
+      : recipients.find(item => item.user_id === recipientId) ?? null;
+    if (!operationGift || !operationRecipient) {
+      setNotice("Choose a connected room member and a gift before sending.");
+      return;
+    }
+
     setSending(true);
     setNotice("");
+    let operation: PendingRoomGiftOperation | null = pending;
     try {
-      const idempotencyKey = crypto.randomUUID();
+      if (!operation) {
+        operation = createOrReusePendingRoomGiftOperation(
+          null,
+          { roomId, userId, recipientId: operationRecipient.user_id, giftId: operationGift.id, quantity },
+          { giftName: operationGift.name, unitCoinCost: operationGift.coin_cost, recipientDisplayName: operationRecipient.display_name },
+          () => crypto.randomUUID(),
+        );
+        pendingGiftOperationRef.current = operation;
+        setPendingGiftOperation(operation);
+        try {
+          window.sessionStorage.setItem(pendingStorageKey, JSON.stringify(operation));
+        } catch {
+          // In-memory retry safety still applies if browser storage is unavailable.
+        }
+      } else {
+        setRecipientId(operation.recipientId);
+        setGiftId(operation.giftId);
+        setQuantity(operation.quantity);
+      }
+
       const { data, error } = await gameWaveSupabase.rpc("gamewave_send_room_gift", {
-        p_room_id: roomId,
-        p_recipient_user_id: recipientId,
-        p_gift_id: selectedGift.id,
-        p_quantity: quantity,
-        p_idempotency_key: idempotencyKey
+        p_room_id: operation.roomId,
+        p_recipient_user_id: operation.recipientId,
+        p_gift_id: operation.giftId,
+        p_quantity: operation.quantity,
+        p_idempotency_key: operation.idempotencyKey
       });
-      if (error) throw error;
+      if (error) {
+        if (isDefinitiveRoomGiftRpcRejection(error)) {
+          pendingGiftOperationRef.current = null;
+          setPendingGiftOperation(null);
+          try { window.sessionStorage.removeItem(pendingStorageKey); } catch { /* non-fatal */ }
+        }
+        throw error;
+      }
+
       const result = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
       if (!result || typeof result.event_id !== "string" || !Number.isFinite(Number(result.coins_remaining))) {
-        throw new Error("TIKORA did not confirm the gift transaction. It has not been shown as sent.");
+        throw new Error("TIKORA did not confirm the gift transaction. Retry confirmation to safely reuse the same transaction key.");
       }
+
       setBalance(Number(result.coins_remaining));
-      setNotice(`Sent ${selectedGift.name} × ${quantity} · ${Number(result.coins_spent).toLocaleString()} coins`);
+      setNotice(`Sent ${operation.giftName} × ${operation.quantity} · ${Number(result.coins_spent).toLocaleString()} coins`);
+      pendingGiftOperationRef.current = null;
+      setPendingGiftOperation(null);
+      try { window.sessionStorage.removeItem(pendingStorageKey); } catch { /* non-fatal */ }
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The gift could not be sent. Please try again.");
+      const message = error instanceof Error ? error.message : "The gift could not be confirmed.";
+      setNotice(pendingGiftOperationRef.current
+        ? message + " The transaction may already have completed. Retry confirmation to reuse the original key safely."
+        : message + " No charge was committed by the server response.");
     } finally {
       if (mountedRef.current) setSending(false);
     }
@@ -307,14 +414,14 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
         <button type="button" className="gamewave-gift-close" onClick={onClose} aria-label="Close gifts"><X size={17}/></button>
       </header>
       {loading ? <div className="gamewave-gift-loading"><LoaderCircle size={18}/> Loading gifts and room members…</div> : <>
-        <label className="gamewave-gift-field"><span>Send to</span><select value={recipientId} onChange={event => setRecipientId(event.target.value)} disabled={!recipients.length || sending}>
+        <label className="gamewave-gift-field"><span>Send to</span><select value={recipientId} onChange={event => setRecipientId(event.target.value)} disabled={!recipients.length || sending || Boolean(pendingGiftOperation)}>
           {recipients.length ? recipients.map(item => <option key={item.user_id} value={item.user_id}>{item.display_name} · {item.role}</option>) : <option value="">No other connected participants</option>}
         </select></label>
-        <label className="gamewave-gift-field"><span>Find a gift</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search gift catalogue…" maxLength={80}/></label>
+        <label className="gamewave-gift-field"><span>Find a gift</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search gift catalogue…" maxLength={80} disabled={Boolean(pendingGiftOperation)}/></label>
         <div className="gamewave-gift-catalogue">
           {filteredGifts.map(item => {
             const preview = safeAssetUrl(item.asset?.preview_url || item.asset?.asset_url);
-            return <button type="button" key={item.id} className={giftId === item.id ? "gamewave-gift-card selected" : "gamewave-gift-card"} onClick={() => setGiftId(item.id)}>
+            return <button type="button" key={item.id} className={giftId === item.id ? "gamewave-gift-card selected" : "gamewave-gift-card"} onClick={() => setGiftId(item.id)} disabled={Boolean(pendingGiftOperation)}>
               <span className="gamewave-gift-card-art">{preview && mediaKind(preview) === "image" ? <img src={preview} alt="" loading="lazy"/> : item.emoji}</span>
               <b>{item.name}</b><small>{item.coin_cost.toLocaleString()} coins</small>
             </button>;
@@ -322,14 +429,15 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, on
           {!filteredGifts.length && <div className="gamewave-gift-empty">No gifts match this search.</div>}
         </div>
         <div className="gamewave-gift-footer">
-          <label className="gamewave-gift-field"><span>Quantity</span><select value={quantity} onChange={event => setQuantity(Math.max(1,Math.min(100,Number(event.target.value)||1)))} disabled={sending}>
+          <label className="gamewave-gift-field"><span>Quantity</span><select value={quantity} onChange={event => setQuantity(Math.max(1,Math.min(100,Number(event.target.value)||1)))} disabled={sending || Boolean(pendingGiftOperation)}>
             {[1,5,10,20,50,100].map(value => <option value={value} key={value}>{value}×</option>)}
           </select></label>
           <div className="gamewave-gift-total"><span>Total</span><b>{total.toLocaleString()} coins</b></div>
-          <button type="button" className="gamewave-gift-send" disabled={!selectedGift || !recipientId || sending || !recipients.length || balance === null || total > balance} onClick={() => void sendGift()}>
-            {sending ? <LoaderCircle size={15}/> : <Send size={15}/>} {sending ? "Processing securely…" : "Send gift"}
+          <button type="button" className="gamewave-gift-send" disabled={sending || loading || (pendingGiftOperation ? pendingGiftOperation.userId !== userId || pendingGiftOperation.roomId !== roomId : !recipients.length || !selectedGift || !recipientId || balance === null || total > balance)} onClick={() => void sendGift()}>
+            {sending ? <LoaderCircle size={15}/> : <Send size={15}/>} {sending ? "Processing securely…" : pendingGiftOperation ? "Retry gift confirmation" : "Send gift"}
           </button>
           {balance !== null && selectedGift && total > balance && <small className="gamewave-gift-notice" role="status">Insufficient TIKORA coins for this gift quantity.</small>}
+          {pendingGiftOperation && <small className="gamewave-gift-notice" role="status">A previous gift is awaiting confirmation. Retry sends the same request using the same idempotency key, preventing a duplicate coin charge.</small>}
           {notice && <small className="gamewave-gift-notice" role="status" aria-live="polite">{notice}</small>}
           <small className="gamewave-gift-disclosure">Uses your existing TIKORA coin wallet. Gift coins are not cash or a guaranteed creator payout.</small>
         </div>
