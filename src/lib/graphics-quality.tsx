@@ -170,9 +170,7 @@ export function GraphicsQualityProvider({ children }: { children: ReactNode }) {
     const preset = mode === "auto" ? autoPreset : mode;
     const base = PRESETS[preset];
     const reason = mode === "auto"
-      ? fps === null
-        ? "Starting with a device-aware profile; tuning after frame samples."
-        : "Adjusts gradually from measured frame rate while the game is visible."
+      ? "Device-aware start, then gradual adjustment from measured frame rate while the game is visible."
       : "Manually selected; automatic changes are paused.";
     return { ...base, mode, preset, reason };
   }, [mode, autoPreset]);
