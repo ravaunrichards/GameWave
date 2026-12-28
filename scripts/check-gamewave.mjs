@@ -925,7 +925,7 @@ assert.match(layoutStudio, /\["immersive","Immersive"\].*\["pip","Picture-in-pic
 assert.match(programStage, /!profile\.hidden\.includes\("players"\)/, "Hidden guest panels must hide composed guest video");
 assert.match(layoutProfile, /hidden: \["camera", "chat", "players"\]/, "The default Immersive profile must hide camera, chat and guest panels until the host enables them");
 assert.match(programStage, /const cameraVisible = !profile\.hidden\.includes\("camera"\)/, "Host camera visibility must be controlled by the saved tile preference");
-assert.match(programStage, /const playersVisible = !profile\.hidden\.includes\("players"\)/, "Guest video visibility must be controlled by the saved tile preference");
+assert.ok(programStage.includes('const playersVisible = showGuestCameras && !profile.hidden.includes("players");'), "Guest video visibility must honor both the floating guest-feed control and saved tile preference");
 assert.match(programStage, /remoteVideoElementsRef/, "Real subscribed guest video must be available to the program compositor");
 assert.match(programStage, /drawGuestTile\(context/, "Authorized guest video must be included in the outgoing composed stream");
 assert.match(programStage, /remoteAudioClonesRef\.current/, "Authorized guest audio must be mixed into the outgoing program stream");
