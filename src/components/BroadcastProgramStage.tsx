@@ -257,6 +257,8 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
       programAudioTracksRef.current = [];
       microphoneTracksRef.current = [];
       sharedAudioTracksRef.current = [];
+      for (const clone of remoteAudioClonesRef.current.values()) clone.stop();
+      remoteAudioClonesRef.current.clear();
       output?.getVideoTracks().forEach(track => track.stop());
       programOutputRef.current = null;
       setProgramReady(false);
