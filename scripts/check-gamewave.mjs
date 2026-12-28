@@ -827,6 +827,13 @@ assert.match(app, /broadcast-runtime-guests-hidden/, "Guest picture-in-picture m
 assert.match(liveKitUi, /data-remote-count=\{remoteCount\}/, "Remote participant media must be discoverable for the gameplay overlay");
 assert.doesNotMatch(programStage, /drawPanel|LIVE CHAT|Room roster panel|Chat feed panel/, "The outgoing program must not emit static fake chat or guest panels");
 assert.match(layoutStudio, /preview only/i, "Unconnected chat and guest layout tiles must be identified as preview only");
+assert.match(programStage, /remoteVideoElementsRef/, "Real subscribed guest video must be available to the program compositor");
+assert.match(programStage, /drawGuestTile\(context/, "Authorized guest video must be included in the outgoing composed stream");
+assert.match(programStage, /remoteAudioClonesRef\.current/, "Authorized guest audio must be mixed into the outgoing program stream");
+assert.match(programStage, /output\.addTrack\(clone\)/, "Guest audio tracks must be attached to the composed output");
+assert.match(liveKitUi, /collectRemoteParticipantMedia\(room\)/, "LiveKit must publish actual subscribed remote tracks to the compositor");
+assert.match(liveKitUi, /publication\.isSubscribed/, "Unsubscribed remote tracks must be excluded from the media snapshot");
+
 assert.match(mediaPermissionMigration, /enable row level security/i);
 assert.match(mediaPermissionMigration, /gamewave_private\.gamewave_set_room_media_permissions/);
 assert.match(mediaPermissionMigration, /spectator_game_input_forbidden/);
