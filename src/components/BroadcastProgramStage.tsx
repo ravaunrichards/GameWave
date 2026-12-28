@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutPlacement, type LayoutProfile, type LayoutTile } from "../lib/layout-profile";
 import type { RemoteParticipantMedia } from "../lib/remote-media";
+import type { GameWaveGiftEvent } from "./GameWaveRoomGifts";
 
 type Props = {
   screen: MediaStream | null;
   av: MediaStream | null;
   remoteMedia: RemoteParticipantMedia[];
+  giftEvent: GameWaveGiftEvent | null;
   onProgramStream: (stream: MediaStream | null) => void;
 };
 
@@ -81,11 +83,12 @@ function drawGuestTile(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, l
   ctx.strokeRect(x, y, width, height);
 }
 
-export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgramStream }: Props) {
+export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEvent, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const remoteVideoContainerRef = useRef<HTMLDivElement>(null);
   const remoteVideoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
   const remoteAudioClonesRef = useRef<Map<string, MediaStreamTrack>>(new Map());
+  const giftMediaRef = useRef<HTMLImageElement | HTMLVideoElement | null>(null);
   const programOutputRef = useRef<MediaStream | null>(null);
   const [programReady, setProgramReady] = useState(false);
   const [status, setStatus] = useState("Waiting for a screen or camera source.");
@@ -262,6 +265,39 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
         }
       }
 
+      if (giftEvent) {
+        const giftMedia = giftMediaRef.current;
+        const mediaReady = giftMedia instanceof HTMLVideoElement
+          ? giftMedia.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && giftMedia.videoWidth > 0
+          : giftMedia instanceof HTMLImageElement && giftMedia.complete && giftMedia.naturalWidth > 0;
+        const panelWidth = 360;
+        const panelHeight = 106;
+        const x = (WIDTH - panelWidth) / 2;
+        const y = 30;
+        context.save();
+        context.fillStyle = "rgba(9,12,29,.90)";
+        context.fillRect(x, y, panelWidth, panelHeight);
+        context.strokeStyle = "rgba(194,165,255,.9)";
+        context.lineWidth = 2;
+        context.strokeRect(x, y, panelWidth, panelHeight);
+        context.fillStyle = "#f4efff";
+        context.font = "700 15px system-ui, sans-serif";
+        context.textAlign = "left";
+        context.fillText((giftEvent.sender_display_name + " sent a gift to " + giftEvent.recipient_display_name).slice(0,48), x + 96, y + 31);
+        context.font = "800 19px system-ui, sans-serif";
+        context.fillText((giftEvent.gift_name + (giftEvent.quantity > 1 ? " × " + giftEvent.quantity : "")).slice(0,32), x + 96, y + 61);
+        context.font = "12px system-ui, sans-serif";
+        context.fillStyle = "#d3bbff";
+        if (giftEvent.combo_count > 1) context.fillText("COMBO × " + giftEvent.combo_count, x + 96, y + 84);
+        if (mediaReady && giftMedia) {
+          try { context.drawImage(giftMedia, x + 12, y + 12, 72, 72); } catch { /* cross-origin media falls back to the gift emoji */ }
+        } else {
+          context.font = "48px system-ui, sans-serif";
+          context.fillText(giftEvent.gift_emoji || "🎁", x + 20, y + 70);
+        }
+        context.restore();
+      }
+
       // Real host-authorized guest camera and screen tracks are composed only
       // when their subscribed media is live; no simulated roster/chat panels.
       const playersVisible = !immersive && !profile.hidden.includes("players");
@@ -326,6 +362,41 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
       onProgramStream(null);
     };
   }, [screen, av, onProgramStream]);
+
+  useEffect(() => {
+    let media: HTMLImageElement | HTMLVideoElement | null = null;
+    const url = giftEvent?.gift_asset_url;
+    if (!url || !url.startsWith("https://")) {
+      giftMediaRef.current = null;
+      return;
+    }
+    const path = url.split("?")[0].toLowerCase();
+    if (/\\.(mp4|webm)$/.test(path)) {
+      const video = document.createElement("video");
+      video.crossOrigin = "anonymous";
+      video.src = url;
+      video.muted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.oncanplay = () => { void video.play().catch(() => undefined); };
+      media = video;
+    } else if (/\\.(gif|webp|png|jpe?g|avif)$/.test(path)) {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.src = url;
+      media = image;
+    }
+    giftMediaRef.current = media;
+    return () => {
+      if (media instanceof HTMLVideoElement) {
+        media.pause();
+        media.removeAttribute("src");
+        media.load();
+      }
+      if (giftMediaRef.current === media) giftMediaRef.current = null;
+    };
+  }, [giftEvent]);
 
   useEffect(() => {
     const container = remoteVideoContainerRef.current;
