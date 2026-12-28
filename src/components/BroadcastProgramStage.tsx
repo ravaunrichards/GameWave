@@ -227,7 +227,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, onProgr
         const gameRect = toCanvasRect(profile.placements?.game ?? defaultPlacements.game);
         if (screenReady) drawCover(context, screenVideo, gameRect.x, gameRect.y, gameRect.width, gameRect.height);
         else if (cameraReady) drawCover(context, cameraVideo, gameRect.x, gameRect.y, gameRect.width, gameRect.height);
-        if (cameraVisible && cameraReady) {
+        if (cameraVisible && cameraReady && screenReady) {
           const cameraRect = toCanvasRect(profile.placements?.camera ?? defaultPlacements.camera);
           drawPositionedVideo(context, cameraVideo, cameraRect);
         }
