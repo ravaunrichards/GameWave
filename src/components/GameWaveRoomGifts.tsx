@@ -29,7 +29,7 @@ type CatalogGift = {
   asset?: GiftAsset;
 };
 
-type RoomGiftEvent = {
+export type GameWaveGiftEvent = {
   id: string;
   room_id: string;
   sender_user_id: string;
@@ -53,6 +53,7 @@ type Props = {
   userId: string;
   visible: boolean;
   onClose: () => void;
+  onBroadcastEvent?: (event: GameWaveGiftEvent) => void;
 };
 
 function safeAssetUrl(value: unknown): string | null {
@@ -73,7 +74,7 @@ function mediaKind(value: string | null): "video" | "image" | "unsupported" {
   return "unsupported";
 }
 
-function normalizeEvent(value: unknown): RoomGiftEvent | null {
+function normalizeEvent(value: unknown): GameWaveGiftEvent | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Record<string, unknown>;
   if (typeof item.id !== "string" || typeof item.room_id !== "string" ||
@@ -100,7 +101,7 @@ function normalizeEvent(value: unknown): RoomGiftEvent | null {
   };
 }
 
-export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: Props) {
+export default function GameWaveRoomGifts({ roomId, userId, visible, onClose, onBroadcastEvent }: Props) {
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [catalog, setCatalog] = useState<CatalogGift[]>([]);
   const [recipientId, setRecipientId] = useState("");
@@ -111,8 +112,8 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: 
   const [sending, setSending] = useState(false);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
-  const [activeEvent, setActiveEvent] = useState<RoomGiftEvent | null>(null);
-  const [recentEvents, setRecentEvents] = useState<RoomGiftEvent[]>([]);
+  const [activeEvent, setActiveEvent] = useState<GameWaveGiftEvent | null>(null);
+  const [recentEvents, setRecentEvents] = useState<GameWaveGiftEvent[]>([]);
   const mountedRef = useRef(false);
 
   useEffect(() => {
@@ -214,6 +215,7 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: 
         const event = normalizeEvent(payload.new);
         if (!event || event.room_id !== roomId) return;
         setActiveEvent(event);
+        onBroadcastEvent?.(event);
         setRecentEvents(previous => [event, ...previous.filter(item => item.id !== event.id)].slice(0, 8));
       })
       .subscribe();
@@ -225,9 +227,9 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: 
       .limit(8)
       .then(({ data }) => {
         if (!active || !Array.isArray(data)) return;
-        const items = data.map(normalizeEvent).filter((item): item is RoomGiftEvent => Boolean(item));
+        const items = data.map(normalizeEvent).filter((item): item is GameWaveGiftEvent => Boolean(item));
         setRecentEvents(previous => {
-          const merged = new Map<string, RoomGiftEvent>();
+          const merged = new Map<string, GameWaveGiftEvent>();
           for (const item of [...previous, ...items]) merged.set(item.id, item);
           return [...merged.values()].sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,8);
         });
@@ -237,7 +239,7 @@ export default function GameWaveRoomGifts({ roomId, userId, visible, onClose }: 
       active = false;
       void gameWaveSupabase?.removeChannel(channel);
     };
-  }, [roomId, userId]);
+  }, [roomId, userId, onBroadcastEvent]);
 
   useEffect(() => {
     if (!activeEvent) return;
