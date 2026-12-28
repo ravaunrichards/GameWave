@@ -97,3 +97,8 @@ The gamewave-state Edge Function includes exact mirrored copies of the Orbit Bre
 ## Real-time GameWave room chat
 
 GameWave room chat uses the canonical TIKORA `gamewave_room_chat_messages` table and Supabase Realtime. Messages are sent only through the authenticated, rate-limited RPC. Connected members can read active room history; the host can mute/unmute each participant and remove messages. Moderation replaces public message text with a fixed removal marker while retaining who moderated it and when; the row remains visible to room subscribers so Realtime can deliver the update, and normal chat history filters it out. Chat is available in the Broadcast Studio and from the optional in-game floating control; it is hidden during gameplay until the player opens it.
+
+
+### Orbit Breaker touch control reliability
+
+Orbit Breaker captures the active pointer while either virtual steering button is held so steering continues even when a finger drifts outside the button bounds. Pointer up, cancellation or lost capture clears the input. Browser QA checks the live direction and actual paddle movement using a bounded wait, then always releases the pointer.
