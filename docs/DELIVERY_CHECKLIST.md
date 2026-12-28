@@ -1,27 +1,34 @@
 # TIKORA GameWave — delivery and phase tracker
 
-> **Current release snapshot — 2026-12-28 05:59 UTC**
+> **Current release snapshot — 2026-12-28 07:33 UTC**
 >
-> This snapshot supersedes the older baseline/deployment statements below. Historical phase notes are retained as provenance; they are not current deployment status.
+> This snapshot reflects a live production inspection on December 28, 2026. Older deployment, migration and phase entries below are retained as historical evidence; they do not override this snapshot.
 >
 > | Area | Verified current state |
 > |---|---|
-> | GameWave source | `main` at `e32e2e2c9b3365d3a67d1655ce3595a33bec82dd` |
-> | GameWave CI | PASS — run `52235374942`, 30/30 steps, exact main SHA above |
-> | TIKORA integration contract | PASS — run `52235374964`, exact main SHA above |
-> | TIKORA source | `main` at `c577f504025eedbc1fba3932aa48098555825ca9` |
-> | TIKORA CI / Android + website | PASS — `52234843824` / `52234843966` |
-> | GameWave static frontend | LIVE — Render deploy `dep-dcovl07lk1mc738bdcd0`, commit `e32e2e2c9b3365d3a67d1655ce3595a33bec82dd`, `https://gamewave-web.onrender.com` |
-> | TIKORA backend | LIVE — Render deploy `dep-dcovk8mc6qcc739l4ul0`, commit `c577f504025eedbc1fba3932aa48098555825ca9` |
-> | Canonical database | TIKORA Supabase `wqakxkumflxptmhwktoz` only; production currently has migrations 231–234. Private replay migration 235 (`20261228070000`) is in coordinated review, not yet applied. |
-> | Backend release output | Render log confirmed `migrationsVerified: 234` and `edgeFunctionsDeployed: 40` |
-> | GameWave Edge Functions | `gamewave-state` and `gamewave-broadcast` ACTIVE, version 13, `verify_jwt=true` |
-> | Security | No critical Supabase findings. GameWave chat/input defaults are false. GameWave gift RPCs are not callable by anon; private SECURITY DEFINER wrappers use fixed search paths. |
+> | GameWave source | `main` at `f18e130df4238173c2790bd57be450ddc6a92116` |
+> | GameWave CI | PASS — run [52244306850](https://github.com/ravaunrichards/GameWave/actions/runs/52244306850), exact main SHA above |
+> | TIKORA integration contract | PASS — run [52244306914](https://github.com/ravaunrichards/GameWave/actions/runs/52244306914), exact GameWave SHA above |
+> | TIKORA source | `main` at `564cebcc4b91dcd058ad7f020cc8b945ad4018f2` |
+> | TIKORA CI | PASS — run [52243173258](https://github.com/ravaunrichards/Tikora/actions/runs/52243173258), exact main SHA above |
+> | Android + website packaging | PASS — run [52243173259](https://github.com/ravaunrichards/Tikora/actions/runs/52243173259), exact TIKORA SHA above |
+> | GameWave static frontend | LIVE — Render deploy `dep-dcp0jblckfvc73a82neg`, commit `f18e130df4238173c2790bd57be450ddc6a92116`, [gamewave-web.onrender.com](https://gamewave-web.onrender.com) |
+> | TIKORA backend | LIVE — Render deploy `dep-dcp0tpd6e07s73ccngv0`, commit `564cebcc4b91dcd058ad7f020cc8b945ad4018f2`; [health endpoint](https://tikora-backend-v2-tgs5.onrender.com/health) returned HTTP 200 / `status: ok` |
+> | TIKORA frontend | LIVE — [tikora-frontend-v2-tgs5.onrender.com](https://tikora-frontend-v2-tgs5.onrender.com) returned HTTP 200; latest observed frontend deploy `dep-dcorioss728c73a49o80` at commit `33dd1b5e36a09c00008eedc897190a43f37e6b1c` |
+> | Canonical database | One TIKORA Supabase project, `wqakxkumflxptmhwktoz`, status `ACTIVE_HEALTHY`; production migration history contains GameWave migrations 231–235. Migration 235 version `20261228070000` is applied. No separate GameWave Supabase/Auth project exists. |
+> | GameWave Edge Functions | `gamewave-state` and `gamewave-broadcast` ACTIVE, version 16, `verify_jwt=true`; TIKORA `livekit-token` ACTIVE, version 191. |
+> | GameWave database security | GameWave tables have RLS enabled. Guest camera, microphone, screen-share, game-input and chat grants default false. The exposed GameWave room RPCs are authenticated-only SECURITY INVOKER functions; the two snapshot SECURITY DEFINER writers are not executable by anon/authenticated. |
+> | Private replay storage | `gamewave-replays` bucket exists and is private; 50 MiB limit, WebM/MP4 only. Object policies restrict pending uploads, ready playback and deletion to the owner/host. |
 >
-> **Merged work in this release:** guest permissions fail closed; five layout modes include free-position Custom layout editing and broadcast composition; room gifts reuse the TIKORA wallet/catalogue, with realtime event effects, safe idempotent retry after uncertain responses, and complete paginated catalogue retrieval. The static frontend build environment uses the shared TIKORA Supabase URL/publishable key; inherited server-only secrets and obsolete GameWave-specific Supabase variables were blanked on the static service while backend copies remain server-side.
+> **Current implementation evidence:** both integrated and standalone GameWave code are deployed; the TIKORA iframe bridge reuses the existing authenticated TIKORA session and existing Supabase/LiveKit infrastructure. Browser capture, camera/microphone capture, LiveKit publish/subscribe code, chat, five broadcast layout presets, a draggable floating dock, host-managed guest media permissions, gamepad discovery/profile mapping, local recordings and private cloud replay code exist. Cross-device cloud preferences currently cover the controller profile and the active layout profile only; the full layout collection and other device/audio/dock preferences are not all synchronized.
 >
-> **Acceptance remains PARTIAL — do not mark GameWave fully production-ready yet.** Production gift-art table currently has zero published assets, so the tray uses emoji/CSS fallback; the original 3D gift repository packages are prototypes, not approved runtime assets. Physical Android MediaProjection/device revocation, iOS capture, external console/hardware matrices, real two-account media/gifting runs, full independent audio-mix/game-audio verification, guest controller assignment, actual recording/replay acceptance, and accessibility/performance tests on physical devices have not been completed. Browser CI and deployment do not substitute for those tests. Proprietary game reference repositories are research inputs only unless redistribution rights are verified.
-
+> **Acceptance remains PARTIAL — GameWave is not yet fully production-accepted.** The latest CI and deployments are verified, but they do not substitute for physical device or two-account runtime acceptance. Still open: real host/guest multi-account LiveKit publish/receive, reconnect and gifting runs; physical Android MediaProjection start/stop/revocation and game-audio verification; Bluetooth/USB gamepad matrix and per-guest controller assignment/locking; independent audio routing and synchronization; iOS and external console/capture hardware support; physical-device accessibility, responsive obstruction and performance checks; full persistence coverage for dock/audio/notifications/custom profile collections; and verified licensed production gift animation assets. The integrated game catalogue is still limited to its current built-in game implementations. Browser applications cannot inject input into arbitrary third-party games or bypass OS permissions.
+>
+> **Security follow-up:** Supabase's project-wide advisor reports leaked-password protection (HaveIBeenPwned check) disabled, plus broader legacy TIKORA function/performance warnings. No GameWave-specific exposed RPC privilege escalation was found in the inspected catalogue. Static Render environment inspection exposed only variable names, not values; server-only variable names are listed for the GameWave static service, so their values/emptiness must be checked in Render before security sign-off. No environment values were read or changed in this audit.
+>
+> **Runtime test blockers for this audit:** no paired Android device was available to the connected Windows computer, and its Chrome/Edge browser executable was unavailable. Therefore no physical Android capture test or interactive local browser/media session was run here. Real two-account testing still requires separate signed-in host and guest clients.
+>
+> All later historical run/deployment statements should be read as provenance only. Do not promote this release to PASS until the outstanding acceptance tests above have recorded evidence.
 
 **Do not restart this project.** Continue from the existing GameWave source repository and TIKORA integration workstream. TIKORA is the single Supabase project for integrated GameWave; there must be no separate GameWave Supabase project, Auth tenant or LiveKit project. This document distinguishes implemented code from independently verified behavior. A green build is not proof of multi-client gameplay, physical-device capture or production readiness.
 
