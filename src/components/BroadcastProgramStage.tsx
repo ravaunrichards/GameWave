@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { isLayoutProfile, layoutProfileEvent, readActiveLayoutProfile, type LayoutPlacement, type LayoutProfile, type LayoutTile } from "../lib/layout-profile";
 import type { RemoteParticipantMedia } from "../lib/remote-media";
 import type { GameWaveGiftEvent } from "./GameWaveRoomGifts";
+import type { GameWaveProgramChatMessage } from "./GameWaveChatPanel";
 
 type Props = {
   screen: MediaStream | null;
   av: MediaStream | null;
   remoteMedia: RemoteParticipantMedia[];
   giftEvent: GameWaveGiftEvent | null;
+  chatMessages: GameWaveProgramChatMessage[];
   onProgramStream: (stream: MediaStream | null) => void;
 };
 
@@ -70,6 +72,80 @@ function drawPip(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, width: 
   ctx.strokeRect(x, insetY, insetWidth, insetHeight);
 }
 
+function wrapCanvasText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number, maxLines: number): string[] {
+  const words = value.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+      if (lines.length >= maxLines) break;
+    } else line = candidate;
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  if (lines.length === maxLines && lines.length && words.length) {
+    let last = lines[maxLines - 1];
+    while (last.length > 1 && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1);
+    if (last !== lines[maxLines - 1]) lines[maxLines - 1] = last.trimEnd() + "…";
+  }
+  return lines;
+}
+
+function drawChatOverlay(ctx: CanvasRenderingContext2D, messages: GameWaveProgramChatMessage[], rect: ReturnType<typeof toCanvasRect>) {
+  if (rect.width < 40 || rect.height < 28) return;
+  const padding = Math.max(6, Math.min(18, rect.width * .045));
+  const fontSize = Math.max(8, Math.min(15, rect.width * .043));
+  const headerHeight = Math.max(20, fontSize * 1.8);
+  const estimatedRowHeight = Math.max(30, fontSize * 3.1);
+  const maxRows = Math.max(1, Math.floor((rect.height - headerHeight - padding) / estimatedRowHeight));
+  const visible = messages.slice(-maxRows);
+  ctx.save();
+  ctx.fillStyle = "rgba(6,10,22,.84)";
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+  ctx.strokeStyle = "rgba(197,168,255,.72)";
+  ctx.lineWidth = Math.max(1, rect.width * .004);
+  ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+  ctx.fillStyle = "rgba(164,120,255,.18)";
+  ctx.fillRect(rect.x, rect.y, rect.width, headerHeight);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = "800 " + Math.max(9, fontSize * 1.03) + "px system-ui, sans-serif";
+  ctx.fillStyle = "#f6f1ff";
+  ctx.fillText("ROOM CHAT", rect.x + padding, rect.y + headerHeight / 2, rect.width - padding * 2);
+  if (!visible.length) {
+    ctx.font = "500 " + fontSize + "px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(235,230,255,.78)";
+    ctx.fillText("Waiting for messages", rect.x + padding, rect.y + headerHeight + estimatedRowHeight / 2, rect.width - padding * 2);
+  } else {
+    const actualRowHeight = (rect.height - headerHeight - padding) / visible.length;
+    visible.forEach((message, index) => {
+      const rowTop = rect.y + headerHeight + index * actualRowHeight;
+      if (index > 0) {
+        ctx.strokeStyle = "rgba(255,255,255,.10)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rect.x + padding, rowTop);
+        ctx.lineTo(rect.x + rect.width - padding, rowTop);
+        ctx.stroke();
+      }
+      const availableWidth = rect.width - padding * 2;
+      const topInset = Math.max(3, actualRowHeight * .10);
+      ctx.textBaseline = "top";
+      ctx.font = "700 " + fontSize + "px system-ui, sans-serif";
+      ctx.fillStyle = "#d9c6ff";
+      ctx.fillText(message.sender_display_name.slice(0, 32), rect.x + padding, rowTop + topInset, availableWidth);
+      ctx.font = "500 " + fontSize + "px system-ui, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      wrapCanvasText(ctx, message.body, availableWidth, 2).forEach((line, lineIndex) => {
+        ctx.fillText(line, rect.x + padding, rowTop + topInset + fontSize * 1.15 + lineIndex * fontSize * 1.12, availableWidth);
+      });
+    });
+  }
+  ctx.restore();
+}
+
 function drawGuestTile(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, label: string, x: number, y: number, width: number, height: number) {
   drawCover(ctx, video, x, y, width, height);
   ctx.fillStyle = "rgba(4,8,18,.82)";
@@ -83,12 +159,16 @@ function drawGuestTile(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, l
   ctx.strokeRect(x, y, width, height);
 }
 
-export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEvent, onProgramStream }: Props) {
+export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEvent, chatMessages, onProgramStream }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const remoteVideoContainerRef = useRef<HTMLDivElement>(null);
   const remoteVideoElementsRef = useRef<Map<string, HTMLVideoElement>>(new Map());
   const remoteAudioClonesRef = useRef<Map<string, MediaStreamTrack>>(new Map());
   const giftMediaRef = useRef<HTMLImageElement | HTMLVideoElement | null>(null);
+  const giftEventRef = useRef(giftEvent);
+  const chatMessagesRef = useRef(chatMessages);
+  giftEventRef.current = giftEvent;
+  chatMessagesRef.current = chatMessages;
   const programOutputRef = useRef<MediaStream | null>(null);
   const [programReady, setProgramReady] = useState(false);
   const [status, setStatus] = useState("Waiting for a screen or camera source.");
@@ -265,7 +345,8 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
         }
       }
 
-      if (giftEvent) {
+      const activeGiftEvent = giftEventRef.current;
+      if (activeGiftEvent) {
         const giftMedia = giftMediaRef.current;
         const mediaReady = giftMedia instanceof HTMLVideoElement
           ? giftMedia.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && giftMedia.videoWidth > 0
@@ -283,17 +364,17 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
         context.fillStyle = "#f4efff";
         context.font = "700 15px system-ui, sans-serif";
         context.textAlign = "left";
-        context.fillText((giftEvent.sender_display_name + " sent a gift to " + giftEvent.recipient_display_name).slice(0,48), x + 96, y + 31);
+        context.fillText((activeGiftEvent.sender_display_name + " sent a gift to " + activeGiftEvent.recipient_display_name).slice(0,48), x + 96, y + 31);
         context.font = "800 19px system-ui, sans-serif";
-        context.fillText((giftEvent.gift_name + (giftEvent.quantity > 1 ? " × " + giftEvent.quantity : "")).slice(0,32), x + 96, y + 61);
+        context.fillText((activeGiftEvent.gift_name + (activeGiftEvent.quantity > 1 ? " × " + activeGiftEvent.quantity : "")).slice(0,32), x + 96, y + 61);
         context.font = "12px system-ui, sans-serif";
         context.fillStyle = "#d3bbff";
-        if (giftEvent.combo_count > 1) context.fillText("COMBO × " + giftEvent.combo_count, x + 96, y + 84);
+        if (activeGiftEvent.combo_count > 1) context.fillText("COMBO × " + activeGiftEvent.combo_count, x + 96, y + 84);
         if (mediaReady && giftMedia) {
           try { context.drawImage(giftMedia, x + 12, y + 12, 72, 72); } catch { /* cross-origin media falls back to the gift emoji */ }
         } else {
           context.font = "48px system-ui, sans-serif";
-          context.fillText(giftEvent.gift_emoji || "🎁", x + 20, y + 70);
+          context.fillText(activeGiftEvent.gift_emoji || "🎁", x + 20, y + 70);
         }
         context.restore();
       }
@@ -333,6 +414,16 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
           const y = HEIGHT - 24 - tileHeight - row * (tileHeight + gap);
           drawGuestTile(context, video, "GUEST · " + identity.slice(0, 8), x, y, tileWidth, tileHeight);
         }
+      }
+
+      // Only actual moderated Realtime messages appear, and only when the
+      // active saved layout exposes its Chat tile.
+      const chatVisible = !immersive && profile.tiles.includes("chat") && !profile.hidden.includes("chat");
+      if (chatVisible) {
+        const chatPlacement = profile.preset === "custom"
+          ? profile.placements?.chat ?? defaultPlacements.chat
+          : defaultPlacements.chat;
+        drawChatOverlay(context, chatMessagesRef.current, toCanvasRect(chatPlacement));
       }
 
       frame = requestAnimationFrame(draw);
@@ -460,7 +551,7 @@ export default function BroadcastProgramStage({ screen, av, remoteMedia, giftEve
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
       <div>
         <h3 id="program-stage-title" style={{ margin: 0 }}>Composed program stage</h3>
-        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Your composed stream includes gameplay, host camera and host-authorized guest video/audio tracks. Chat is not yet connected to this program output.</p>
+        <p style={{ margin: "6px 0 0", opacity: 0.75 }}>Your composed stream includes gameplay, host camera, host-authorized guest media and live room chat when the selected layout enables the Chat panel.</p>
       </div>
       <span role="status" aria-live="polite">{status}</span>
     </div>
