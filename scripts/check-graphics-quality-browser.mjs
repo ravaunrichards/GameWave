@@ -14,7 +14,6 @@ try {
   assert.equal(response?.status(), 200);
   await page.getByRole("button", { name: "Game library" }).click();
   await page.locator('[data-game-id="migrated-nightshift"]').click();
-  await page.getByRole("button", { name: /Launch game/ }).click();
   const nightshift = page.locator('[data-graphics-quality]').first();
   await nightshift.waitFor();
   await page.locator('canvas[aria-label="Interactive 3D night racing circuit"]').waitFor();
@@ -41,7 +40,6 @@ try {
 
   await page.getByRole("button", { name: "Exit game" }).click();
   await page.locator('[data-game-id="neon-drift"]').click();
-  await page.getByRole("button", { name: /Launch game/ }).click();
   const neon = page.locator(".neon-drift-premium[data-graphics-quality]");
   await neon.waitFor();
   await trigger.click();
@@ -54,7 +52,6 @@ try {
 
   await page.getByRole("button", { name: "Exit game" }).click();
   await page.locator('[data-game-id="orbit-breaker"]').click();
-  await page.getByRole("button", { name: /Launch game/ }).click();
   const orbit = page.locator(".orbit-breaker-premium[data-graphics-quality]");
   await orbit.waitFor();
   await trigger.click();
@@ -63,7 +60,6 @@ try {
 
   await page.getByRole("button", { name: "Exit game" }).click();
   await page.locator('[data-game-id="migrated-memory"]').click();
-  await page.getByRole("button", { name: /Launch game/ }).click();
   await page.locator("[data-game-launch]").waitFor();
   assert.equal(await page.getByRole("button", { name: /Graphics quality settings/ }).count(), 0, "Legacy iframe games must not show graphics controls they cannot apply");
 

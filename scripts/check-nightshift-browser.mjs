@@ -19,7 +19,11 @@ async function launchNightshift(page) {
   const card = page.locator('[data-game-id="migrated-nightshift"]');
   await card.waitFor({ state: "visible" });
   await card.click();
-  await page.getByRole("button", { name: /Launch game/i }).click();
+  const launchStage = page.locator(".game-launch-stage");
+  await launchStage.waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await launchStage.locator(".game-launch-title b").textContent(), "Nightshift Racing");
+  assert.equal(await page.locator(".game-card").count(), 0, "Nightshift must replace the catalogue instead of leaving other games on screen");
+  assert.equal(await page.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none", "Nightshift gameplay must hide library navigation");
   await page.locator(".nightshift3d-stage canvas").waitFor({ state: "visible", timeout: 30000 });
 }
 

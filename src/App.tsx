@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Mic, Play, Square, Wifi, ChevronRight, Gift } from "lucide-react";
+import { Activity, Gamepad2, MonitorUp, Radio, Settings2, ShieldCheck, Users, Video, Mic, Play, Square, Wifi, ChevronRight, ChevronDown, Gift } from "lucide-react";
+import GameCoverArtwork from "./components/GameCoverArtwork";
 import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
 import { startCameraCapture, startMicrophoneCapture, startScreenCapture, type CaptureSession } from "./lib/capture";
@@ -84,10 +85,29 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const profileUsername = activeProfile?.username ? "@" + activeProfile.username : "";
   const profileInitials = profileName.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? "").join("").toUpperCase() || "GW";
   const [tab, setTab] = useState<Tab>("overview");
+  const [expandedNavGroup, setExpandedNavGroup] = useState("discover-play");
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
   const [nightshiftClassic, setNightshiftClassic] = useState(false);
   const [playing, setPlaying] = useState(false);
+
+  // Tell the authenticated TIKORA host when an individual game takes over the
+  // embedded workspace. The host validates both this iframe's origin and source.
+  useEffect(() => {
+    if (!embedded || window.parent === window) return;
+    let parentOrigin = "";
+    try {
+      parentOrigin = document.referrer ? new URL(document.referrer).origin : "";
+    } catch {
+      parentOrigin = "";
+    }
+    if (!parentOrigin || parentOrigin === "null") return;
+    window.parent.postMessage({
+      type: "GAMEWAVE_GAMEPLAY_STATE_V1",
+      version: 1,
+      active: tab === "library" && playing,
+    }, parentOrigin);
+  }, [embedded, tab, playing]);
   const [launchInstance, setLaunchInstance] = useState(0);
   const [multiplayerSessionId, setMultiplayerSessionId] = useState<string | null>(null);
   const [multiplayerRole, setMultiplayerRole] = useState("member");
@@ -290,12 +310,22 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
     { id: "layouts", label: "Layout editor", icon: MonitorUp },
     { id: "settings", label: "Preferences", icon: Settings2 }
   ];
+  const navGroups: { id: string; label: string; items: typeof nav }[] = [
+    { id: "discover-play", label: "Discover & play", items: nav.filter(item => item.id === "overview" || item.id === "library") },
+    { id: "community", label: "Community", items: nav.filter(item => item.id === "multiplayer") },
+    { id: "creator-studio", label: "Creator studio", items: nav.filter(item => item.id === "broadcast" || item.id === "layouts") },
+    { id: "system", label: "System", items: nav.filter(item => item.id === "settings") }
+  ];
+  useEffect(() => {
+    const activeGroup = navGroups.find(group => group.items.some(item => item.id === tab));
+    if (activeGroup) setExpandedNavGroup(activeGroup.id);
+  }, [tab]);
 
-  return <div className={"app-shell" + (embedded ? " embedded-app" : "")}>
+  return <div className={"app-shell" + (embedded ? " embedded-app" : "") + (tab === "library" && playing ? " game-active" : "")}>
     <aside className="sidebar">
       <div className="brand"><img className="tikora-symbol" src="/tikora-symbol.png" alt="TIKORA logo" /><div><b>GAMEWAVE</b><small>PLAY • CONNECT • BROADCAST</small></div></div>
       <div className="workspace-label">{embedded ? "TIKORA GAMEWAVE" : "WORKSPACE"}</div>
-      <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</nav>
+      <nav className="gamewave-navigation" aria-label="GameWave navigation">{navGroups.map(group => <div className="nav-group" key={group.id}><button type="button" className={"nav-group-toggle" + (expandedNavGroup === group.id ? " expanded" : "")} onClick={() => setExpandedNavGroup(current => current === group.id ? "" : group.id)} aria-expanded={expandedNavGroup === group.id}><span>{group.label}</span><ChevronDown size={14}/></button>{expandedNavGroup === group.id && <div className="nav-group-items">{group.items.map(item => <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => { setTab(item.id); setPlaying(false); setExpandedNavGroup(group.id); }} aria-current={tab === item.id ? "page" : undefined}><item.icon size={18}/><span>{item.label}</span>{tab === item.id && <ChevronRight size={15}/>}</button>)}</div>}</div>)}</nav>
       <div className="sidebar-bottom"><div className="connection"><span className="pulse-dot"/><span>Local workspace ready</span></div>{activeProfile?.coverUrl && <div className="profile-cover"><img src={activeProfile.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }}/></div>}<div className="profile">
         <div className="avatar profile-avatar-frame"><span>{profileInitials}</span>{activeProfile?.avatarUrl && <img className="profile-avatar-image" src={activeProfile.avatarUrl} alt={profileName + " profile photo"} referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
         <div className="profile-copy"><b>{profileName}</b>{profileUsername && <small>{profileUsername}</small>}<small>{embedded ? (activeProfile ? "TIKORA profile · synced" : "Waiting for TIKORA profile") : standaloneProfile ? "TIKORA account · connected" : standaloneAuthLoading ? "Loading account…" : "Sign in with TIKORA"}</small></div>
@@ -303,7 +333,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
       </div></div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div><span className="eyebrow">INDEPENDENT GAMING PLATFORM</span><h1>{nav.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><span className="secure-pill"><ShieldCheck size={15}/> Permission-first</span><button className="icon-button" onClick={() => setTab("settings")} aria-label="Settings"><Settings2 size={19}/></button></div></header>
+      <header className="topbar"><div><span className="eyebrow">INDEPENDENT GAMING PLATFORM</span><h1>{nav.find(item => item.id === tab)?.label}</h1></div><div className="top-actions"><span className="secure-pill"><ShieldCheck size={15}/> Permission-first</span><button className="icon-button" onClick={() => { setTab("settings"); setPlaying(false); setExpandedNavGroup("system"); }} aria-label="Settings"><Settings2 size={19}/></button></div></header>
       {notice && <div className="notice" role="alert">{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
       {tab === "overview" && <section className="page">
         {!embedded && !standaloneSession && !standaloneAuthLoading && <div className="settings-panel gamewave-auth-panel">
@@ -329,13 +359,12 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="section-heading"><div><span className="eyebrow">YOUR SETUP</span><h3>Session readiness</h3></div><span className="muted">Browser and device capabilities</span></div>
         <div className="stats-grid"><StatusCard icon={<Gamepad2/>} title="Controllers" value={String(gamepads.length).padStart(2,"0")} detail={gamepads.length ? "Connected and detected" : "Connect a gamepad"} good={gamepads.length > 0}/><StatusCard icon={<MonitorUp/>} title="Screen capture" value={capabilities.screenCapture === "permission-required" ? "Ready" : "N/A"} detail="Permission requested when started" good={capabilities.screenCapture !== "unsupported"}/><StatusCard icon={<Video/>} title="Camera & mic" value={capabilities.camera === "permission-required" ? "Ready" : "N/A"} detail="Local preview only; not streaming" good={capabilities.camera !== "unsupported"}/><StatusCard icon={<ShieldCheck/>} title="Secure context" value={capabilities.secureContext ? "Secure" : "Required"} detail="HTTPS needed for media devices" good={capabilities.secureContext}/></div>
         <div className="section-heading"><div><span className="eyebrow">PICK UP AND PLAY</span><h3>Featured games</h3></div><button className="text-button" onClick={() => setTab("library")}>View library <ChevronRight size={16}/></button></div>
-        <div className="game-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setTab("library"); }}/>)}</div>
+        <div className="game-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setTab("library"); setPlaying(true); setLaunchInstance(value => value + 1); }}/>)}</div>
       </section>}
       {tab === "library" && <section className="page">
         {!playing ? <>
-          <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Select any game to view its details and launch it.</p></div></div>
-          <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(false); }} selected={selectedGame === item.id}/>)}</div>
-          <div className="game-detail"><div><span className="eyebrow">SELECTED EXPERIENCE</span><h3>{game.name}</h3><p>{game.description}</p><span className="tag">{game.genre}</span><span className="tag">{game.mode}</span></div><div className="game-detail-actions"><button className="primary-button" onClick={() => { setPlaying(true); setLaunchInstance(value => value + 1); }}><Play size={16} fill="currentColor"/> Launch game</button></div></div>
+          <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Tap any game cover to launch it in its own dedicated play screen.</p></div></div>
+          <div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(true); setLaunchInstance(value => value + 1); }} selected={selectedGame === item.id}/>)}</div>
         </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} showGraphicsQuality={!game.sourceGameId || (selectedGame === "migrated-nightshift" && !nightshiftClassic)} key={launchInstance}>
           {game.sourceGameId
             ? selectedGame === "migrated-nightshift" && !nightshiftClassic
@@ -411,11 +440,11 @@ function StatusCard({icon,title,value,detail,good}:{icon:ReactNode;title:string;
 
 function GameCard({game,onSelect,selected=false}:{game:GameCatalogEntry;onSelect:()=>void;selected?:boolean}) {
   const genreKey = game.genre.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return <button className={`game-card premium-game-card ${game.color} ${selected ? "chosen" : ""}`} data-game-id={game.id} data-genre={genreKey} onClick={onSelect} aria-pressed={selected}>
+  return <button className={`game-card premium-game-card ${game.color} ${selected ? "chosen" : ""}`} data-game-id={game.id} data-genre={genreKey} onClick={onSelect} aria-label={"Play " + game.name + " — " + game.genre} aria-pressed={selected}>
     <div className="game-art premium-game-art">
       <div className="art-orb"/>
       <div className="game-art-depth" aria-hidden="true"><span/><span/><span/></div>
-      <Gamepad2 size={48}/>
+      <GameCoverArtwork gameId={game.id} title={game.name} genre={game.genre}/>
       <span className="game-type">{game.genre}</span>
       <span className="premium-card-badge"><span>✦</span> GAMEWAVE PREMIUM</span>
       <span className="game-art-play" aria-hidden="true">PLAY</span>
