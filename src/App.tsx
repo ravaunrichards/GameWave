@@ -265,6 +265,23 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const capabilities = useMemo(() => readCapabilities(), []);
   const game = [...games, ...migratedGames].find(item => item.id === selectedGame) ?? games[0];
 
+  // Legacy engines run in a dedicated same-origin player iframe. Their old
+  // "Quit / Back to games" actions must exit this player, never render a second
+  // Game Centre catalogue inside the iframe.
+  useEffect(() => {
+    if (tab !== "library" || !playing || !game.sourceGameId) return;
+    const onLegacyExit = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const playerFrame = document.querySelector<HTMLIFrameElement>(".game-launch-stage iframe");
+      if (event.source !== playerFrame?.contentWindow) return;
+      const message = event.data as Record<string, unknown> | null;
+      if (!message || message.type !== "GAMEWAVE_LEGACY_EXIT_V1" ||
+          message.version !== 1 || message.game !== game.sourceGameId) return;
+      setPlaying(false);
+    };
+    window.addEventListener("message", onLegacyExit);
+    return () => window.removeEventListener("message", onLegacyExit);
+  }, [tab, playing, game.sourceGameId]);
 
   useEffect(() => {
     if (previewRef.current && screen) previewRef.current.srcObject = screen.stream;
