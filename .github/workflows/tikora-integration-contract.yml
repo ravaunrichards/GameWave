@@ -30,11 +30,11 @@ jobs:
           GAMEWAVE_URL: https://gamewave-web.onrender.com
         run: |
           set -euo pipefail
-          if [ -z "$TIKORA_REPO_READ_TOKEN" ]; then
-            echo "::error::TIKORA is private. Add the Actions secret TIKORA_REPO_READ_TOKEN with contents:read access to ravaunrichards/Tikora."
-            exit 1
+          if [ -n "$TIKORA_REPO_READ_TOKEN" ]; then
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 --header "Authorization: Bearer $TIKORA_REPO_READ_TOKEN" "$TIKORA_COMPONENT_URL" -o "$RUNNER_TEMP/TikoraGameWaveFeature.tsx"
+          else
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 "$TIKORA_COMPONENT_URL" -o "$RUNNER_TEMP/TikoraGameWaveFeature.tsx"
           fi
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 60 --header "Authorization: Bearer $TIKORA_REPO_READ_TOKEN" "$TIKORA_COMPONENT_URL" -o "$RUNNER_TEMP/TikoraGameWaveFeature.tsx"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const source = fs.readFileSync(process.env.RUNNER_TEMP + '/TikoraGameWaveFeature.tsx', 'utf8');
