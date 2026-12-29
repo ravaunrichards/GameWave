@@ -248,6 +248,49 @@ try {
   assert.equal(coverAudit.unique, 23, "Cover illustrations must never be mismatched or shared");
   assert.equal(coverAudit.accessible, true, "Every cover must expose accessible identifying text");
 
+  const libraryScroll = app.locator(".library-scroll-region");
+  const desktopScrollAudit = await libraryScroll.evaluate(element => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY,
+    scrollbarWidth: getComputedStyle(element).scrollbarWidth,
+    right: element.getBoundingClientRect().right,
+    gridRight: element.querySelector(".game-grid")?.getBoundingClientRect().right ?? 0
+  }));
+  assert.ok(desktopScrollAudit.scrollHeight > desktopScrollAudit.clientHeight, "Desktop Game Library must have a genuinely scrollable viewport");
+  assert.equal(desktopScrollAudit.overflowY, "auto", "Desktop Game Library must allow vertical scrolling");
+  assert.ok(desktopScrollAudit.right >= desktopScrollAudit.gridRight, "The scroll track must sit on the right edge of the game collection");
+  await libraryScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await app.waitForFunction(() => {
+    const region = document.querySelector(".library-scroll-region");
+    const last = region?.querySelector(".game-card:last-child");
+    if (!region || !last) return false;
+    const viewport = region.getBoundingClientRect();
+    const card = last.getBoundingClientRect();
+    return card.bottom <= viewport.bottom + 2 && card.top >= viewport.top - 2;
+  }, null, { timeout: 5000 });
+  await libraryScroll.evaluate(element => { element.scrollTop = 0; });
+
+  const mobileLibrary = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mobileLibrary.goto(baseURL, { waitUntil: "networkidle", timeout: 60000 });
+  await mobileLibrary.getByRole("button", { name: "Explore games" }).click();
+  const mobileScroll = mobileLibrary.locator(".library-scroll-region");
+  const mobileAudit = await mobileScroll.evaluate(element => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY
+  }));
+  assert.ok(mobileAudit.scrollHeight > mobileAudit.clientHeight, "Mobile Game Library must expose a scrollable viewport");
+  assert.equal(mobileAudit.overflowY, "auto", "Mobile Game Library must support vertical scrolling");
+  await mobileScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await mobileLibrary.waitForFunction(() => {
+    const region = document.querySelector(".library-scroll-region");
+    const last = region?.querySelector(".game-card:last-child");
+    return Boolean(region && last && last.getBoundingClientRect().bottom <= region.getBoundingClientRect().bottom + 2);
+  }, null, { timeout: 5000 });
+  await mobileLibrary.close();
+  console.log(JSON.stringify({ test: "game-library-scrollbar", desktop: true, mobile: true, lastGameReachable: true }));
+
   for (const id of ["neon-drift", "orbit-breaker"]) {
     await app.locator('[data-game-id="' + id + '"]').click();
     const stage = app.locator(".game-launch-stage");
@@ -431,6 +474,19 @@ try {
       const frame = stage.locator("iframe");
       await frame.waitFor({ state: "attached", timeout: 10000 });
       assert.ok((await frame.getAttribute("src")).includes("game=" + id.replace("migrated-","")), id + " must launch its own matching runtime");
+      if (id === "migrated-memory" || id === "migrated-runner" || id === "migrated-pursuit") {
+        const legacyPlayer = app.frameLocator(".game-launch-stage iframe");
+        const innerExit = id === "migrated-memory"
+          ? legacyPlayer.getByRole("button", { name: /Quit/ })
+          : legacyPlayer.getByRole("button", { name: /Back to games/ });
+        await innerExit.click();
+        await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });
+        assert.equal(await app.locator(".game-launch-stage").count(), 0, id + " legacy exit must close the dedicated player");
+        assert.equal(await app.locator(".game-card").count(), 23, id + " legacy exit must return to the outer GameWave library");
+        assert.equal(await app.locator("iframe").count(), 0, id + " must not leave a nested Game Centre iframe open");
+        console.log(JSON.stringify({ id, legacyExitReturnsToOuterLibrary: true, nestedCataloguePrevented: true }));
+        continue;
+      }
     }
     await stage.getByRole("button", { name: "Exit game" }).click();
     await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });

@@ -497,3 +497,31 @@
 @media(prefers-reduced-motion:reduce) {
   .game-cover-image,.nav-group-toggle svg { transition:none; }
 }
+
+/* Game Library: dedicated, visible right-side scrolling region. */
+.library-scroll-region{
+  position:relative;
+  width:100%;
+  max-height:min(72dvh,860px);
+  min-height:260px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  padding:2px 12px 12px 2px;
+  scroll-behavior:smooth;
+  scrollbar-width:thin;
+  scrollbar-color:#a77aff #171b2a;
+  border-radius:12px;
+}
+.library-scroll-region:focus-visible{outline:2px solid #a77aff;outline-offset:3px}
+.library-scroll-region::-webkit-scrollbar{width:12px}
+.library-scroll-region::-webkit-scrollbar-track{background:#171b2a;border:1px solid #ffffff12;border-radius:20px}
+.library-scroll-region::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c09aff,#7853d6);border:2px solid #171b2a;border-radius:20px;min-height:42px}
+.library-scroll-region::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#d7bdff,#9a72f4)}
+.library-scroll-region .library-grid{margin-top:0;padding-bottom:8px}
+@media(max-width:700px){
+  .library-scroll-region{max-height:68dvh;min-height:220px;padding-right:10px}
+  .library-scroll-region::-webkit-scrollbar{width:10px}
+}
+@media(prefers-reduced-motion:reduce){.library-scroll-region{scroll-behavior:auto}}

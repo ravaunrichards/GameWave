@@ -40,5 +40,23 @@ body{padding:12px}#page-games{display:block!important}#gcPanel{max-width:100%;ma
 <script src="game-center-plus.js"></script>
 <script src="game-center-expansion.js"></script>
 <script src="chcn-game-upgrade.js"></script>
+<script>
+(function () {
+  var gameId = new URLSearchParams(window.location.search).get("game") || "";
+  function exitDedicatedPlayer() {
+    if (window.parent === window) return;
+    window.parent.postMessage({
+      type: "GAMEWAVE_LEGACY_EXIT_V1",
+      version: 1,
+      game: gameId
+    }, window.location.origin);
+  }
+  // Replace retired legacy-lobby navigation with the outer GameWave player's
+  // single exit route. The GameWave toolbar remains the primary exit control.
+  window.GCquit = exitDedicatedPlayer;
+  window.GCPlusQuitGame = exitDedicatedPlayer;
+  window.GCXQuit = exitDedicatedPlayer;
+})();
+</script>
 </body>
 </html>
