@@ -90,6 +90,24 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [selectedGame, setSelectedGame] = useState(games[0].id);
   const [nightshiftClassic, setNightshiftClassic] = useState(false);
   const [playing, setPlaying] = useState(false);
+
+  // Tell the authenticated TIKORA host when an individual game takes over the
+  // embedded workspace. The host validates both this iframe's origin and source.
+  useEffect(() => {
+    if (!embedded || window.parent === window) return;
+    let parentOrigin = "";
+    try {
+      parentOrigin = document.referrer ? new URL(document.referrer).origin : "";
+    } catch {
+      parentOrigin = "";
+    }
+    if (!parentOrigin || parentOrigin === "null") return;
+    window.parent.postMessage({
+      type: "GAMEWAVE_GAMEPLAY_STATE_V1",
+      version: 1,
+      active: tab === "library" && playing,
+    }, parentOrigin);
+  }, [embedded, tab, playing]);
   const [launchInstance, setLaunchInstance] = useState(0);
   const [multiplayerSessionId, setMultiplayerSessionId] = useState<string | null>(null);
   const [multiplayerRole, setMultiplayerRole] = useState("member");
