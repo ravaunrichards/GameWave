@@ -992,5 +992,10 @@ const gameLaunchSource = readFileSync("src/components/GameLaunchStage.tsx", "utf
 assert.match(gameLaunchSource, /isWindowed/, "The game player must support a comfortable windowed size");
 assert.match(gameLaunchSource, /Minimize to windowed size/, "The player must expose a windowed restore control");
 assert.ok(readFileSync("src/styles.css", "utf8").includes(".app-shell.game-active"), "The active game must be isolated from catalogue navigation");
+assert.ok(app.includes('className="library-scroll-region"'), "The full game catalogue must be wrapped in a dedicated scroll region");
+const libraryStyles = readFileSync("src/styles.css", "utf8");
+assert.match(libraryStyles, /\.library-scroll-region\s*\{[^}]*overflow-y:auto/s, "The Game Library must have an independently scrollable vertical viewport");
+assert.match(libraryStyles, /\.library-scroll-region::-webkit-scrollbar/, "Chromium browsers must render a styled right-side scrollbar");
+assert.match(libraryStyles, /scrollbar-color:/, "Firefox must receive a visible scrollbar color");
 assert.equal(gameCoverIds.length, 23, "All 23 current GameWave games must have matched cover scenes");
 console.log("PASS: 23 original per-game covers, direct launch semantics, isolated gameplay and grouped page navigation.");
