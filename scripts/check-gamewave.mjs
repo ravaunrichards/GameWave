@@ -992,6 +992,12 @@ const gameLaunchSource = readFileSync("src/components/GameLaunchStage.tsx", "utf
 assert.match(gameLaunchSource, /isWindowed/, "The game player must support a comfortable windowed size");
 assert.match(gameLaunchSource, /Minimize to windowed size/, "The player must expose a windowed restore control");
 assert.ok(readFileSync("src/styles.css", "utf8").includes(".app-shell.game-active"), "The active game must be isolated from catalogue navigation");
+const legacyPlayerSource = readFileSync("public/legacy/play.html", "utf8");
+assert.match(legacyPlayerSource, /GAMEWAVE_LEGACY_EXIT_V1/, "Legacy game exit actions must message the outer GameWave player");
+assert.match(legacyPlayerSource, /window\.GCquit = exitDedicatedPlayer/, "Original legacy game Quit must exit to the outer library");
+assert.match(legacyPlayerSource, /window\.GCPlusQuitGame = exitDedicatedPlayer/, "Plus game Back to games must exit to the outer library");
+assert.match(legacyPlayerSource, /window\.GCXQuit = exitDedicatedPlayer/, "Expanded game Back to games must exit to the outer library");
+assert.match(app, /GAMEWAVE_LEGACY_EXIT_V1/, "GameWave must handle the validated legacy player exit message");
 assert.ok(app.includes('className="library-scroll-region"'), "The full game catalogue must be wrapped in a dedicated scroll region");
 const libraryStyles = readFileSync("src/styles.css", "utf8");
 assert.match(libraryStyles, /\.library-scroll-region\s*\{[^}]*overflow-y:auto/s, "The Game Library must have an independently scrollable vertical viewport");
