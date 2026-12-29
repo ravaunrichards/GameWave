@@ -497,3 +497,18 @@
 @media(prefers-reduced-motion:reduce) {
   .game-cover-image,.nav-group-toggle svg { transition:none; }
 }
+
+
+/* Accessible independent launch controls: cover/PLAY and the trailing arrow
+   are separate real buttons, each wired to the same game-specific launch path. */
+.premium-game-card{display:flex;flex-direction:column;min-width:0;text-align:left}
+.premium-game-art{width:100%;border:0;padding:0;text-align:inherit;display:block}
+.game-art-launch{position:absolute;inset:0;z-index:5;width:100%;height:100%;border:0;border-radius:0;background:transparent;color:inherit;display:block;padding:0}
+.game-art-launch:focus-visible{outline:3px solid #e5ccff;outline-offset:-5px}
+.game-art-play{position:absolute;right:12px;bottom:12px;display:inline-flex;align-items:center;gap:6px;opacity:1;transform:none;padding:8px 12px;background:rgba(11,12,25,.88);border:1px solid rgba(229,204,255,.68);box-shadow:0 5px 22px rgba(0,0,0,.36);pointer-events:none}
+.game-info{gap:10px}
+.game-info-copy{min-width:0;flex:1}
+.game-arrow-launch{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid rgba(216,188,255,.34);border-radius:10px;background:rgba(147,102,230,.13);color:#e7d8ff;position:relative;z-index:7;transition:background .18s ease,transform .18s ease,border-color .18s ease}
+.game-arrow-launch:hover,.game-arrow-launch:focus-visible{background:rgba(147,102,230,.3);border-color:#d8bcff;transform:translateX(2px);outline:none}
+.game-arrow-launch:focus-visible{outline:2px solid #e5ccff;outline-offset:2px}
+@media(max-width:420px){.game-art-play{right:8px;bottom:8px;padding:7px 9px;font-size:8px}.game-arrow-launch{width:34px;height:34px;flex-basis:34px}}
