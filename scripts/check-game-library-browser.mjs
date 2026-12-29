@@ -474,6 +474,19 @@ try {
       const frame = stage.locator("iframe");
       await frame.waitFor({ state: "attached", timeout: 10000 });
       assert.ok((await frame.getAttribute("src")).includes("game=" + id.replace("migrated-","")), id + " must launch its own matching runtime");
+      if (id === "migrated-memory" || id === "migrated-runner" || id === "migrated-pursuit") {
+        const legacyPlayer = app.frameLocator(".game-launch-stage iframe");
+        const innerExit = id === "migrated-memory"
+          ? legacyPlayer.getByRole("button", { name: /Quit/ })
+          : legacyPlayer.getByRole("button", { name: /Back to games/ });
+        await innerExit.click();
+        await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });
+        assert.equal(await app.locator(".game-launch-stage").count(), 0, id + " legacy exit must close the dedicated player");
+        assert.equal(await app.locator(".game-card").count(), 23, id + " legacy exit must return to the outer GameWave library");
+        assert.equal(await app.locator("iframe").count(), 0, id + " must not leave a nested Game Centre iframe open");
+        console.log(JSON.stringify({ id, legacyExitReturnsToOuterLibrary: true, nestedCataloguePrevented: true }));
+        continue;
+      }
     }
     await stage.getByRole("button", { name: "Exit game" }).click();
     await app.locator('.game-card[data-game-id="' + id + '"]').waitFor({ state: "visible", timeout: 5000 });
