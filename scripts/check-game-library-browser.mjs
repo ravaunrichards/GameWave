@@ -162,7 +162,7 @@ try {
       await field.waitFor({ state: "visible" });
       const beforeX = Number(await field.getAttribute("data-player-x"));
       await page.bringToFront();
-      await field.evaluate(canvas => canvas.focus({ preventScroll: true }));
+      await field.evaluate(canvas => { canvas.tabIndex = 0; canvas.focus({ preventScroll: true }); });
       await page.keyboard.down("ArrowRight");
       try {
         await page.waitForFunction(
