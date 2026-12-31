@@ -52,8 +52,8 @@ try {
   assert.equal(await restoredCanvas.getAttribute("data-spoiler"), "track", "Spoiler choice must persist after reload");
 
   await page.getByRole("button", { name: "Race", exact: true }).click();
-  await page.getByLabel("Race event").selectOption("sprint");
-  await page.getByLabel("Track conditions").selectOption("wet");
+  await page.getByLabel("Race event", { exact: true }).selectOption("sprint");
+  await page.getByLabel("Track conditions", { exact: true }).selectOption("wet");
   await page.getByRole("button", { name: "Apply event & restart" }).click();
   assert.equal(await restoredCanvas.getAttribute("data-race-mode"), "sprint", "Race event selection must apply a one-lap sprint");
   assert.equal(await restoredCanvas.getAttribute("data-weather"), "wet", "Wet track conditions must be applied to the race");
