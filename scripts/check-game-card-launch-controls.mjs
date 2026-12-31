@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync("src/App.tsx", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
-const gameIds = new Set([...app.matchAll(/\\bid: "(neon-drift|orbit-breaker|migrated-[a-z]+)"/g)].map(([, id]) => id));
+const gameIds = new Set([...app.matchAll(/\bid: "(neon-drift|orbit-breaker|migrated-[a-z]+)"/g)].map(([, id]) => id));
 assert.equal(gameIds.size, 23, "The current GameWave catalogue should contain 23 unique game entries.");
 assert.match(app, /function GameCard\(/, "GameCard must remain the shared card renderer.");
 assert.match(app, /className="game-art-launch" onClick=\{onSelect\}/, "The cover/PLAY control must launch its own card game.");
