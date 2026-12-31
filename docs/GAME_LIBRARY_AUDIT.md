@@ -255,6 +255,6 @@ These checks verify only the tested browser interactions, not every game mode or
 
 - Garage expansion: selectable Street Coupe, GT Sport and Drift Spec body profiles; persistent paint, vehicle, race-mode and tuning settings; Sprint (1 lap), Circuit (3 laps) and Endurance (5 laps) race lengths; staged engine, handling and drift upgrades feed directly into the deterministic physics tuning.
 
-- Latest exact-head automated verification: GameWave CI run 663 and TIKORA Integration Contract run 210 passed on code head `335356cc2ae9beb14997a47d4c3357225f511ec0`. Physical device/controller and production release acceptance remain outstanding; see the current Neon Drift section in `docs/DELIVERY_CHECKLIST.md`.
+- Latest exact-head automated verification: GameWave CI run 665 and TIKORA Integration Contract run 212 passed on implementation head `170d137fc8090a5d2063e49d568884e309c1a29d`. The complete 23-title browser launch regression passed, including Void Frontier keyboard movement and auto-fire. Physical device/controller and production release acceptance remain outstanding; see the current Neon Drift section in `docs/DELIVERY_CHECKLIST.md`.
 
 - Procedural audio: browser-native synthesized engine revs track vehicle speed and synthesized tire-slip sound rises during controlled drifts; the player can mute/enable audio. Audio begins only after a user gesture and uses no bundled copyrighted music or recordings.
