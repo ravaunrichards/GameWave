@@ -51,6 +51,8 @@ jobs:
         run: node scripts/check-embedded-auth-reload-browser.mjs
       - name: Verify Nightshift 3D gameplay in desktop and mobile Chromium
         run: node scripts/check-nightshift-browser.mjs
+      - name: Verify Neon Drift 3D gameplay in desktop, mobile and WebGL fallback
+        run: node scripts/check-neon-drift-3d-browser.mjs
       - name: Launch-test every existing GameWave game in Chromium
         run: node scripts/check-game-library-browser.mjs
       - name: Smoke-test the 3D engine benchmark page
