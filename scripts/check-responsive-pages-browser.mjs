@@ -19,13 +19,14 @@ const viewports = [
 const browser = await chromium.launch({ headless: true });
 try {
   for (const viewport of viewports) {
-    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
-    const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
-    await page.goto(baseURL + "/?embedded=1", { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.locator(".app-shell.embedded-app").waitFor({ state: "visible", timeout: 15000 });
+    for (const embedded of [false, true]) {
+      const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(baseURL + (embedded ? "/?embedded=1" : "/"), { waitUntil: "domcontentloaded", timeout: 45000 });
+      await page.locator(embedded ? ".app-shell.embedded-app" : ".app-shell:not(.embedded-app)").waitFor({ state: "visible", timeout: 15000 });
 
-    for (const [group, route] of routes) {
+      for (const [group, route] of routes) {
       const groupButton = page.getByRole("button", { name: group });
       if (await groupButton.getAttribute("aria-expanded") !== "true") await groupButton.click();
       await page.locator(".nav-group-items").getByRole("button", { name: route, exact: true }).click();
@@ -33,7 +34,7 @@ try {
       await page.waitForFunction((expected) => document.querySelector(".main-content > .topbar h1")?.textContent?.trim() === expected, expectedHeading, { timeout: 10000 });
 
       const audit = await page.evaluate(() => {
-        const shell = document.querySelector(".app-shell.embedded-app");
+        const shell = document.querySelector(".app-shell");
         const sidebar = shell?.querySelector(".sidebar");
         const main = shell?.querySelector(".main-content");
         const root = document.documentElement;
@@ -60,13 +61,14 @@ try {
         assert.ok(audit.sidebarWidth >= viewport.width - 2, viewport.name + " " + route + ": navigation must use the full phone width");
         assert.ok(audit.mainWidth >= viewport.width - 2, viewport.name + " " + route + ": content must use the full phone width");
       }
-      console.log(JSON.stringify({ viewport: viewport.name, route, ...audit, fullWidth: true, documentScrollEnabled: true }));
-    }
+      console.log(JSON.stringify({ viewport: viewport.name, mode: embedded ? "embedded" : "standalone", route, ...audit, fullWidth: true, documentScrollEnabled: true }));
+      }
 
-    assert.deepEqual(errors, [], viewport.name + " produced browser errors: " + errors.join("; "));
-    await page.close();
+      assert.deepEqual(errors, [], viewport.name + (embedded ? " embedded" : " standalone") + " produced browser errors: " + errors.join("; "));
+      await page.close();
+    }
   }
-  console.log("PASS: every embedded GameWave route fits phone, tablet and desktop widths and retains document scrolling.");
+  console.log("PASS: every standalone and embedded GameWave route fits phone, tablet and desktop widths and retains document scrolling.");
 } finally {
   await browser.close();
 }
