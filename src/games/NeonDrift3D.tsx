@@ -3,7 +3,7 @@ import{ArrowLeft,Hand,Pause,Play,RotateCcw,Trophy}from"lucide-react";
 import{useGraphicsQuality}from"../lib/graphics-quality";
 import{readGamepadDirection,type ControllerProfile}from"../lib/controller-profile";
 import{playGamepadRumble}from"../lib/gamepad-haptics";
-import{createNeonDriveState,stepNeonDriveState,NEON_TRACK_RADIUS,NEON_TRACK_HALF_WIDTH,NEON_TRACK_LAPS,NEON_DRIFT_BEST_KEY,type NeonDriveInput,type NeonDriveState,type NeonDriveTuning}from"./neon-drift-3d-core";
+import{createNeonDriveState,stepNeonDriveState,NEON_TRACK_RADIUS,NEON_TRACK_HALF_WIDTH,NEON_DRIFT_BEST_KEY,type NeonDriveInput,type NeonDriveState,type NeonDriveTuning}from"./neon-drift-3d-core";
 type V=[number,number,number];type M={p:WebGLBuffer;n:WebGLBuffer;count:number};type Scene={g:WebGLRenderingContext;program:WebGLProgram;pos:number;normal:number;mvp:WebGLUniformLocation;mod:WebGLUniformLocation;color:WebGLUniformLocation;cube:M;cylinder:M;road:M;center:M;inner:M;outer:M};
 const TAU=Math.PI*2;
 const ident=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
