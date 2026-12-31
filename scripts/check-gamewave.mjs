@@ -1005,3 +1005,10 @@ assert.match(libraryStyles, /\.library-scroll-region::-webkit-scrollbar/, "Chrom
 assert.match(libraryStyles, /scrollbar-color:/, "Firefox must receive a visible scrollbar color");
 assert.equal(gameCoverIds.length, 23, "All 23 current GameWave games must have matched cover scenes");
 console.log("PASS: 23 original per-game covers, direct launch semantics, isolated gameplay and grouped page navigation.");
+
+
+const profileBridgeSource = readFileSync("src/hooks/useTikoraProfileBridge.ts", "utf8");
+assert.match(profileBridgeSource, /GAMEWAVE_READY_V1/, "Embedded GameWave must announce when its iframe document is ready for TIKORA session sync");
+assert.match(profileBridgeSource, /new URL\(document\.referrer\)\.origin/, "The readiness handshake must target the verified TIKORA parent origin");
+assert.match(libraryStyles, /\.app-shell\.embedded-app \.main-content[\s\S]*?overflow:visible !important/, "Embedded GameWave pages must use document scrolling instead of a clipped inner content pane");
+console.log("PASS: embedded iframe readiness handshake and full-page document scrolling contract.");
