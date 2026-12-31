@@ -160,6 +160,10 @@ try {
     } else if (id === "void") {
       const field = page.locator("#gcxCanvas");
       await field.waitFor({ state: "visible" });
+      await page.bringToFront();
+      await page.waitForFunction(() => document.querySelector("#gcxCanvas")?.hasAttribute("data-player-x"), null, { timeout: 5000 });
+      await field.evaluate(canvas => canvas.focus({ preventScroll: true }));
+      assert.equal(await field.evaluate(canvas => document.activeElement === canvas), true, "Void Frontier gameplay canvas must receive keyboard focus");
       const beforeX = Number(await field.getAttribute("data-player-x"));
       await page.keyboard.down("ArrowRight");
       await page.waitForTimeout(350);

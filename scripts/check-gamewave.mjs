@@ -599,6 +599,29 @@ assert.equal(finishTest.finished, true, "The final lap must end the race");
 assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
 
 
+const sprintWet = createNightshiftRaceState(0, { mode: "sprint", weather: "wet" }, { engineLevel: 2, gripLevel: 1, nitroLevel: 3 });
+assert.equal(sprintWet.lapTarget, 1, "Night Sprint must configure a one-lap event");
+assert.equal(sprintWet.weather, "wet", "Wet track conditions must be stored in the race state");
+assert.equal(sprintWet.engineLevel, 2, "Engine tuning must reach the simulation");
+assert.equal(sprintWet.gripLevel, 1, "Tyre grip tuning must reach the simulation");
+assert.equal(sprintWet.nitroCapacity, 145, "Nitro upgrade must increase the boost reserve");
+const nitroTest = createNightshiftRaceState(0, { mode: "circuit", weather: "dry" }, { engineLevel: 0, gripLevel: 0, nitroLevel: 0 });
+for (let index = 0; index < 30; index += 1) stepNightshiftRace(nitroTest, { throttle: 1, nitro: true }, 1 / 60);
+assert.ok(nitroTest.nitroCharge < 100, "Nitro must consume its reserve while accelerating");
+assert.equal(nitroTest.nitroActive, true, "Nitro activation must be represented in the simulation state");
+const driftTest = createNightshiftRaceState();
+driftTest.speed = 52;
+driftTest.lateralVelocity = 2.5;
+stepNightshiftRace(driftTest, {}, 0.05);
+assert.ok(driftTest.driftScore > 0, "Controlled on-track slides must accumulate drift score");
+const sprintFinish = createNightshiftRaceState(0, { mode: "sprint" });
+sprintFinish.progress = 0.999;
+sprintFinish.completedLaps = 0;
+sprintFinish.speed = 80;
+stepNightshiftRace(sprintFinish, { throttle: 1 }, 0.05);
+assert.equal(sprintFinish.finished, true, "A one-lap sprint must finish after its configured lap");
+assert.equal(sprintFinish.lapTarget, 1, "Race HUD state must retain the selected event distance");
+
 const neonComponent = readFileSync("src/games/NeonDrift.tsx", "utf8");
 assert.match(neonComponent, /stepNeonDriftState/);
 assert.match(neonComponent, /Pause game/);

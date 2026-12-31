@@ -51,6 +51,23 @@ try {
   assert.equal(await restoredCanvas.getAttribute("data-wheel-finish"), "brushed-silver", "Wheel finish must persist after reload");
   assert.equal(await restoredCanvas.getAttribute("data-spoiler"), "track", "Spoiler choice must persist after reload");
 
+  await page.getByRole("button", { name: "Race", exact: true }).click();
+  await page.getByLabel("Race event", { exact: true }).selectOption("sprint");
+  await page.getByLabel("Track conditions", { exact: true }).selectOption("wet");
+  await page.getByRole("button", { name: "Apply event & restart" }).click();
+  assert.equal(await restoredCanvas.getAttribute("data-race-mode"), "sprint", "Race event selection must apply a one-lap sprint");
+  assert.equal(await restoredCanvas.getAttribute("data-weather"), "wet", "Wet track conditions must be applied to the race");
+  assert.match(await page.locator(".nightshift3d-stats").textContent(), /LAP\s*1\/1/, "Sprint HUD must show the correct one-lap target");
+
+  await page.getByRole("button", { name: "Garage" }).click();
+  await page.getByLabel("Engine tune").selectOption("2");
+  await page.getByLabel("Tyre grip").selectOption("1");
+  await page.getByLabel("Nitro capacity").selectOption("3");
+  await page.getByRole("button", { name: "Apply upgrades & restart" }).click();
+  assert.equal(await restoredCanvas.getAttribute("data-engine-level"), "2", "Engine tune must be applied to the next race");
+  assert.equal(await restoredCanvas.getAttribute("data-grip-level"), "1", "Tyre grip upgrade must be applied to the next race");
+  assert.equal(await restoredCanvas.getAttribute("data-nitro-level"), "3", "Nitro capacity upgrade must be applied to the next race");
+
   const renderer = await canvas.evaluate(element => {
     const gl = element.getContext("webgl");
     if (!gl) return { available: false, width: element.width, height: element.height };
@@ -71,6 +88,14 @@ try {
   await page.keyboard.up("ArrowUp");
   const desktopSpeed = Number(await page.locator(".nightshift3d-speed strong").textContent());
   assert.ok(desktopSpeed > 0, "Keyboard throttle input must accelerate the 3D player vehicle");
+
+  await page.keyboard.down("ArrowUp");
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(550);
+  await page.keyboard.up("Space");
+  await page.keyboard.up("ArrowUp");
+  const nitroPercent = Number(await restoredCanvas.getAttribute("data-nitro-percent"));
+  assert.ok(nitroPercent < 100, "Nitro must consume a visible finite boost reserve while accelerating");
 
   await page.locator(".nightshift3d-actions button", { hasText: "Pause" }).click();
   await page.getByText("PAUSED", { exact: true }).waitFor({ state: "visible" });
