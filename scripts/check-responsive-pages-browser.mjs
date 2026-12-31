@@ -26,7 +26,8 @@ try {
     await page.locator(".app-shell.embedded-app").waitFor({ state: "visible", timeout: 15000 });
 
     for (const [group, route] of routes) {
-      await page.getByRole("button", { name: group }).click();
+      const groupButton = page.getByRole("button", { name: group });
+      if (await groupButton.getAttribute("aria-expanded") !== "true") await groupButton.click();
       await page.locator(".nav-group-items").getByRole("button", { name: route, exact: true }).click();
       const expectedHeading = ({ "Command center": "Command center", "Game library": "Game library", "Multiplayer": "Multiplayer", "Broadcast studio": "Broadcast studio", "Layout editor": "Layout editor", "Preferences": "Preferences" })[route];
       await page.waitForFunction((expected) => document.querySelector(".main-content > .topbar h1")?.textContent?.trim() === expected, expectedHeading, { timeout: 10000 });
