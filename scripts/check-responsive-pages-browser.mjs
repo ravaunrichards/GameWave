@@ -49,9 +49,14 @@ try {
           mainOverflowY: main ? getComputedStyle(main).overflowY : "missing",
           shellOverflow: shell ? getComputedStyle(shell).overflow : "missing",
           documentHeight: Math.max(root.scrollHeight, body.scrollHeight),
-          viewportHeight: window.innerHeight
+          viewportHeight: window.innerHeight,
+          overflowElements: Array.from(document.querySelectorAll("body *")).map(element => {
+            const rect = element.getBoundingClientRect();
+            return { tag: element.tagName, className: typeof element.className === "string" ? element.className : "", id: element.id, left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+          }).filter(item => item.width > 0 && (item.left < -1 || item.right > window.innerWidth + 1 || item.scrollWidth > item.clientWidth + 1)).slice(0, 20)
         };
       });
+      if (audit.rootWidth > viewport.width + 2 || audit.bodyWidth > viewport.width + 2) console.log("OVERFLOW_DIAGNOSTIC " + JSON.stringify({ viewport: viewport.name, mode: embedded ? "embedded" : "standalone", route, audit }));
       assert.ok(audit.shellWidth <= viewport.width + 2, viewport.name + " " + route + ": shell must fit viewport width");
       assert.ok(audit.rootWidth <= viewport.width + 2, viewport.name + " " + route + ": document must not overflow horizontally");
       assert.ok(audit.bodyWidth <= viewport.width + 2, viewport.name + " " + route + ": body must not overflow horizontally");
