@@ -101,3 +101,10 @@ TIKORA's controlled production deployment order, mandatory release gates and rol
 - GameWave source module 023 mirrors TIKORA migration 235 and is registered with the numbered source migration manifest. The TIKORA production release gate now requires migration 235.
 - The browser recorder retains local downloads and offers private cloud saving/playback only to the active authenticated GameWave room host. It uses the existing TIKORA publishable client and expiring signed URLs; no public replay URLs or LiveKit Egress credentials are introduced.
 - The coordinated TIKORA and GameWave changes must pass exact-head CI, and the TIKORA migration must be applied through the normal controlled production release before cloud replay UI is deployed.
+
+
+## Neon Drift selected-game upgrade — 2026-12-31
+
+A scoped implementation branch `feat/neon-drift-3d-upgrade` adds an original WebGL 3D solo racing edition while preserving the existing 2D deterministic multiplayer mode and classic fallback. The new mode includes a neon circuit, chase camera, stylized 3D car/city geometry, steering/throttle/brake/handbrake simulation, drift scoring, three-lap time attack, local best-score persistence, paint selection, responsive HUD, touch controls and standard gamepad steering/triggers. This is a game-specific client-side increment and does not alter TIKORA's shared database, Auth, LiveKit, migrations or other games.
+
+**Acceptance status: IMPLEMENTED IN BRANCH; NOT YET PRODUCTION-ACCEPTED.** Exact-head typecheck/build, standard test suite, browser playthrough, WebGL fallback/context-loss, real Android/mobile layout, physical Bluetooth/USB controller matrix and a production deployment verification are still required. The existing multiplayer implementation remains the existing 2D server-authoritative survival mode; the new 3D time-attack mode is solo.
