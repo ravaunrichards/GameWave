@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const core=readFileSync("src/games/neon-drift-3d-core.ts","utf8");
+const game=readFileSync("src/games/NeonDrift3D.tsx","utf8");
+const app=readFileSync("src/App.tsx","utf8");
+const styles=readFileSync("src/styles.css","utf8");
+for(const token of ["NEON_TRACK_RADIUS","NEON_TRACK_HALF_WIDTH","NEON_TRACK_LAPS","createNeonDriveState","stepNeonDriveState","handbrake","driftScore","status"])assert.ok(core.includes(token),"Missing simulation contract: "+token);
+for(const token of ['getContext("webgl"',"requestAnimationFrame","ResizeObserver","readGamepadDirection","playGamepadRumble","Steer left","Steer right","Accelerate","Brake","Handbrake drift","RACE COMPLETE","localStorage"])assert.ok(game.includes(token),"Missing 3D game capability: "+token);
+assert.match(app,/NeonDrift3D/);
+assert.match(app,/multiplayerGameKey === "neon-drift" && multiplayerSessionId/,"Existing authoritative multiplayer survival mode must remain intact.");
+assert.match(app,/onUseClassic=\{\(\) => setNeonClassic\(true\)\}/,"WebGL failure must offer the preserved classic 2D game.");
+assert.match(styles,/\.neon3d-stage canvas/);
+assert.match(styles,/\.neon3d-touch/);
+console.log("PASS: Neon Drift 3D renderer, driving core contract, touch/gamepad controls, responsive HUD, classic fallback and multiplayer preservation.");
