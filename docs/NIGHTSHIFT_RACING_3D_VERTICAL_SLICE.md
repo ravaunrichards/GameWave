@@ -68,7 +68,20 @@ Automated coverage is added in both `scripts/check-gamewave.mjs` and `scripts/ch
 - WebGL desktop and mobile touch launch, keyboard acceleration, pause/resume and classic 2D switching.
 - Existing repository-wide launch and regression suites remain in CI.
 
-The exact-head CI run must pass before this branch is considered merge-ready. Browser emulation is not physical-device certification.
+### Exact implementation-head evidence
+
+Implementation and automated regression were verified at commit `6a024e5a4ca01fce9448ea00c4c4a762711fd3ca`:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| GameWave CI | [#673](https://github.com/ravaunrichards/GameWave/actions/runs/52930284428) | PASS |
+| TIKORA Integration Contract | [#216-equivalent run](https://github.com/ravaunrichards/GameWave/actions/runs/52930284373) | PASS |
+
+Both exact-head pull-request workflows completed successfully. GameWave CI's validation job completed with `success`; the integration contract workflow also completed with `success`. The run includes repository integrity/unit checks, dependency audit, migration checks, typecheck, production build, Deno checks/tests, Nightshift desktop/mobile browser gameplay and the full game-library launch regression.
+
+The CI run also exposed a keyboard-focus assumption in the existing Void Frontier browser regression. The test now explicitly brings the page forward, waits for the gameplay canvas state, focuses the canvas and asserts focus before keyboard input. The corrected full regression passed.
+
+These results establish automated browser/build validation only. Browser emulation is not physical-device certification.
 
 ## Explicit remaining limitations
 
