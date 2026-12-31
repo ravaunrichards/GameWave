@@ -12,7 +12,7 @@ export function stepNeonDriveState(s:NeonDriveState,i:NeonDriveInput,dt:number):
  const lateral=clamp(s.lateral+Math.sin(yawSlip)*speed*t*.18-steer*t*speed*.035,-22,22);
  const angle=s.angle+speed/NEON_TRACK_RADIUS/3.6*t,edge=Math.abs(lateral)>NEON_TRACK_HALF_WIDTH-1;
  if(edge)speed*=Math.max(.72,1-1.7*t);
- const drift=speed>42&&Math.abs(yawSlip)>.16&&steer!==0,points=drift?Math.round(speed*Math.abs(yawSlip)*t*1.7):0;
+ const drift=speed>42&&Math.abs(yawSlip)>.16&&steer!==0,points=drift?Math.max(1,Math.round(speed*Math.abs(yawSlip)*t*1.7)):0;
  const elapsed=s.elapsed+t,oldLap=Math.floor((s.angle+Math.PI/2)/(Math.PI*2)),newLap=Math.floor((angle+Math.PI/2)/(Math.PI*2));
  let lap=s.lap,lastLapAt=s.lastLapAt,bestLap=s.bestLap,status:NeonDriveState["status"]=s.status;
  if(newLap>oldLap){const lapTime=elapsed-lastLapAt;bestLap=bestLap===0?lapTime:Math.min(bestLap,lapTime);lastLapAt=elapsed;lap++;if(lap>NEON_TRACK_LAPS)status="finished";}
