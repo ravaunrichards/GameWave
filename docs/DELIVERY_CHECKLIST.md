@@ -114,11 +114,11 @@ A scoped implementation branch `feat/neon-drift-3d-upgrade` adds an original Web
 
 ## Neon Drift 3D verification snapshot — 2026-12-31
 
-- Branch: `feat/neon-drift-3d-upgrade`; verified code head before this documentation-only snapshot: `08f8015b74fd9a9febd38be1a143b0350d15cf40`.
-- GameWave CI run 659: PASS — exact code head above. TIKORA Integration Contract run 206: PASS — exact code head above.
+- Branch: `feat/neon-drift-3d-upgrade`; verified code head before this documentation-only snapshot: `335356cc2ae9beb14997a47d4c3357225f511ec0`.
+- GameWave CI run 663: PASS — exact code head above. TIKORA Integration Contract run 210: PASS — exact code head above.
 - Verified in CI: npm audit, 23 migration checks/materialization, GameWave integrity/unit checks, Neon Drift simulation checks at browser frame cadence, TypeScript, production build, Deno checks/tests for existing GameWave Edge Functions, embedded TIKORA route/profile sync, desktop/mobile Chromium WebGL gameplay, drift scoring, pause/restart, touch input, WebGL fallback, garage selection/tuning/race modes, all-game launch regression, 3D benchmark, device compatibility lab, and adaptive graphics quality.
 - Neon Drift 3D solo mode includes Street Coupe / GT Sport / Drift Spec vehicle profiles, paint selection, engine/handling/drift upgrades, Sprint (1 lap), Circuit (3 laps), Endurance (5 laps), speed/RPM/lap/drift/time HUD, minimap, keyboard/touch/gamepad controls, local best-score persistence, and classic 2D fallback. Existing 2D server-authoritative multiplayer mode is preserved and remains separate from the new 3D solo mode.
 - No TIKORA database schema, migration, Supabase project, Auth tenant, LiveKit project, production secret, payment provider, or unrelated GameWave title was modified.
 - **Production acceptance remains blocked:** CI uses Chromium/SwiftShader and simulated touch; it does not certify a physical Android/iOS device, real Bluetooth/USB controller, thermal/performance behavior, real device audio, or production deployment. Keep PR #51 in draft and do not merge/release until physical device/controller QA and owner release approval are recorded.
 
-- Procedural sound effects are generated locally through Web Audio after a user gesture: engine pitch/filter follow speed, tire-slip sound follows drift state, and a player-facing mute/enable control is available. No licensed music or external audio assets are bundled.
+- Procedural sound effects are generated locally through Web Audio after a user gesture: engine pitch/filter follow speed, tire-slip sound follows drift state, and a player-facing mute/enable control is available. No licensed music or external audio assets are bundled. Latest CI after this audio implementation: GameWave run 663 and TIKORA Integration Contract run 210 both pass on code head `335356cc2ae9beb14997a47d4c3357225f511ec0`.
