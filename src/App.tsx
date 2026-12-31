@@ -5,6 +5,7 @@ import { useGamepads } from "./hooks/useGamepads";
 import { readCapabilities } from "./lib/capabilities";
 import { startCameraCapture, startMicrophoneCapture, startScreenCapture, type CaptureSession } from "./lib/capture";
 import NeonDrift from "./games/NeonDrift";
+import NeonDrift3D from "./games/NeonDrift3D";
 import OrbitBreaker from "./games/OrbitBreaker";
 import NightshiftRacing3D from "./games/NightshiftRacing3D";
 import ControllerSettings from "./components/ControllerSettings";
@@ -37,7 +38,7 @@ type GameCatalogEntry = {
 };
 
 const games: GameCatalogEntry[] = [
-  { id: "neon-drift", name: "Neon Drift", genre: "Arcade racer", mode: "Solo / Local", color: "violet", description: "A quick reflex challenge built for controller-first play." },
+  { id: "neon-drift", name: "Neon Drift", genre: "Arcade racer", mode: "Solo / Local", color: "violet", description: "Drift through a neon city circuit, chain clean corners and chase your best lap." },
   { id: "orbit-breaker", name: "Orbit Breaker", genre: "Arcade action", mode: "Solo", color: "blue", description: "Clear the field, chain your hits, and beat your best score." },
 ];
 
@@ -89,6 +90,7 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
   const [layout, setLayout] = useState<LayoutMode>("immersive");
   const [selectedGame, setSelectedGame] = useState(games[0].id);
   const [nightshiftClassic, setNightshiftClassic] = useState(false);
+  const [neonClassic, setNeonClassic] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   // Tell the authenticated TIKORA host when an individual game takes over the
@@ -376,12 +378,12 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="section-heading"><div><span className="eyebrow">YOUR SETUP</span><h3>Session readiness</h3></div><span className="muted">Browser and device capabilities</span></div>
         <div className="stats-grid"><StatusCard icon={<Gamepad2/>} title="Controllers" value={String(gamepads.length).padStart(2,"0")} detail={gamepads.length ? "Connected and detected" : "Connect a gamepad"} good={gamepads.length > 0}/><StatusCard icon={<MonitorUp/>} title="Screen capture" value={capabilities.screenCapture === "permission-required" ? "Ready" : "N/A"} detail="Permission requested when started" good={capabilities.screenCapture !== "unsupported"}/><StatusCard icon={<Video/>} title="Camera & mic" value={capabilities.camera === "permission-required" ? "Ready" : "N/A"} detail="Local preview only; not streaming" good={capabilities.camera !== "unsupported"}/><StatusCard icon={<ShieldCheck/>} title="Secure context" value={capabilities.secureContext ? "Secure" : "Required"} detail="HTTPS needed for media devices" good={capabilities.secureContext}/></div>
         <div className="section-heading"><div><span className="eyebrow">PICK UP AND PLAY</span><h3>Featured games</h3></div><button className="text-button" onClick={() => setTab("library")}>View library <ChevronRight size={16}/></button></div>
-        <div className="game-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setTab("library"); setPlaying(true); setLaunchInstance(value => value + 1); }}/>)}</div>
+        <div className="game-grid">{games.map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setNeonClassic(false); setTab("library"); setPlaying(true); setLaunchInstance(value => value + 1); }}/>)}</div>
       </section>}
       {tab === "library" && <section className="page">
         {!playing ? <>
           <div className="section-heading"><div><span className="eyebrow">ALL PLAYABLE GAMES</span><h3>Game library</h3><p className="muted">Every game is listed individually. Tap any game cover to launch it in its own dedicated play screen.</p></div></div>
-          <div className="library-scroll-region" role="region" aria-label="All games in the Game Library" tabIndex={0}><div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setPlaying(true); setLaunchInstance(value => value + 1); }} selected={selectedGame === item.id}/>)}</div></div>
+          <div className="library-scroll-region" role="region" aria-label="All games in the Game Library" tabIndex={0}><div className="game-grid library-grid">{[...games, ...migratedGames].map(item => <GameCard key={item.id} game={item} onSelect={() => { setSelectedGame(item.id); setNightshiftClassic(false); setNeonClassic(false); setPlaying(true); setLaunchInstance(value => value + 1); }} selected={selectedGame === item.id}/>)}</div></div>
         </> : <GameLaunchStage title={game.name} subtitle={game.genre + " · " + game.mode} onExit={() => setPlaying(false)} onRestart={() => setLaunchInstance(value => value + 1)} showGraphicsQuality={!game.sourceGameId || (selectedGame === "migrated-nightshift" && !nightshiftClassic)} key={launchInstance}>
           {game.sourceGameId
             ? selectedGame === "migrated-nightshift" && !nightshiftClassic
@@ -393,7 +395,11 @@ export default function App({ embedded = false }: { embedded?: boolean } = {}) {
                   </div>
                 : <iframe title={game.name} src={"/legacy/play.html?game=" + encodeURIComponent(game.sourceGameId)} allow="autoplay; gamepad; fullscreen" loading="eager"/>
             : selectedGame === "neon-drift"
-              ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "neon-drift" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/>
+              ? multiplayerGameKey === "neon-drift" && multiplayerSessionId
+                ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerSessionId} multiplayerRole={multiplayerRole}/>
+                : neonClassic
+                  ? <NeonDrift onExit={() => setPlaying(false)} profile={controller.profile}/>
+                  : <NeonDrift3D onExit={() => setPlaying(false)} profile={controller.profile} onUseClassic={() => setNeonClassic(true)}/>
               : <OrbitBreaker onExit={() => setPlaying(false)} profile={controller.profile} multiplayerSessionId={multiplayerGameKey === "orbit-breaker" ? multiplayerSessionId : null} multiplayerRole={multiplayerRole}/>} 
         </GameLaunchStage>}
       </section>}
