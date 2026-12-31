@@ -986,7 +986,7 @@ for (const id of gameCoverIds) {
   assert.ok(gameCoverArtwork.includes('"' + id + '":'), "Each catalogue ID must have its own original cover scene: " + id);
 }
 assert.match(app, /navGroups/, "GameWave navigation must be organized into dropdown categories");
-assert.ok(app.includes('aria-label={"Play " + game.name'), "Each game cover must expose an accessible direct Play action");
+assert.ok(app.includes('aria-label={launchLabel}') && app.includes('aria-label={launchLabel + " using arrow"}'), "Each game cover must expose accessible direct Play and arrow launch actions");
 assert.match(app, /GameCoverArtwork/, "Each GameWave card must render title-matched original cover art");
 const gameLaunchSource = readFileSync("src/components/GameLaunchStage.tsx", "utf8");
 assert.match(gameLaunchSource, /isWindowed/, "The game player must support a comfortable windowed size");
