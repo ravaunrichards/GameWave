@@ -163,6 +163,9 @@ try {
       const beforeX = Number(await field.getAttribute("data-player-x"));
       await page.bringToFront();
       await field.evaluate(canvas => { canvas.tabIndex = 0; canvas.focus({ preventScroll: true }); });
+      await field.click({ force: true });
+      await field.focus();
+      assert.equal(await field.evaluate(canvas => document.activeElement === canvas), true, "Void Frontier gameplay canvas must retain keyboard focus");
       await page.keyboard.down("ArrowRight");
       try {
         await page.waitForFunction(
