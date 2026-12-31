@@ -498,6 +498,145 @@
   .game-cover-image,.nav-group-toggle svg { transition:none; }
 }
 
+/* Game Library: dedicated, visible right-side scrolling region. */
+.library-scroll-region{
+  position:relative;
+  width:100%;
+  max-height:min(72dvh,860px);
+  min-height:260px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  padding:2px 12px 12px 2px;
+  scroll-behavior:smooth;
+  scrollbar-width:thin;
+  scrollbar-color:#a77aff #171b2a;
+  border-radius:12px;
+}
+.library-scroll-region:focus-visible{outline:2px solid #a77aff;outline-offset:3px}
+.library-scroll-region::-webkit-scrollbar{width:12px}
+.library-scroll-region::-webkit-scrollbar-track{background:#171b2a;border:1px solid #ffffff12;border-radius:20px}
+.library-scroll-region::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#c09aff,#7853d6);border:2px solid #171b2a;border-radius:20px;min-height:42px}
+.library-scroll-region::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#d7bdff,#9a72f4)}
+.library-scroll-region .library-grid{margin-top:0;padding-bottom:8px}
+@media(max-width:700px){
+  .library-scroll-region{max-height:68dvh;min-height:220px;padding-right:10px}
+  .library-scroll-region::-webkit-scrollbar{width:10px}
+}
+@media(prefers-reduced-motion:reduce){.library-scroll-region{scroll-behavior:auto}}
+
+
+/* Unified full-page document flow for every GameWave destination.
+   Pages scroll with the document; only explicit gameplay/library controls own
+   contained scrolling. Keep the embedded shell full-width on every viewport. */
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+}
+body { min-height: 100dvh; }
+#root { min-height: 100dvh; }
+.app-shell { width: 100%; min-height: 100dvh; }
+.app-shell.embedded-app {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+}
+.app-shell.embedded-app .sidebar {
+  flex: 0 0 252px;
+  width: 252px;
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+}
+.app-shell.embedded-app .main-content {
+  flex: 1 1 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: auto !important;
+  min-height: 100dvh;
+  margin: 0;
+  overflow: visible !important;
+  padding: 24px clamp(14px, 3vw, 42px) 28px;
+}
+.app-shell.embedded-app .main-content > .page {
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  overflow: visible;
+}
+.app-shell.embedded-app .library-scroll-region {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+@media (max-width: 700px) {
+  .app-shell.embedded-app {
+    display: block;
+    min-height: 100dvh;
+  }
+  .app-shell.embedded-app .sidebar {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .app-shell.embedded-app .main-content {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+    height: auto !important;
+    padding: 18px 14px max(24px, env(safe-area-inset-bottom));
+    overflow: visible !important;
+  }
+  .app-shell.embedded-app .main-content > .page {
+    min-height: 0;
+    width: 100%;
+  }
+  .app-shell.embedded-app .sidebar nav.gamewave-navigation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+
+
+/* Keep the layout preview inside its available column on tablets and compact
+   desktops; the fixed 16:9 minimum height otherwise forces a 640px canvas. */
+@media (max-width: 1300px) {
+  .layout-studio .layout-editor-grid,
+  .layout-studio .layout-editor-preview {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .layout-studio .layout-canvas {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 360px;
+    height: auto;
+    aspect-ratio: auto;
+  }
+  .layout-studio .layout-editor-toolbar {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  .layout-studio .layout-canvas {
+    min-height: 300px;
+  }
+}
+
 
 /* Accessible independent launch controls: cover/PLAY and the trailing arrow
    are separate real buttons, each wired to the same game-specific launch path. */
