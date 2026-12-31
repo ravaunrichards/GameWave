@@ -4,11 +4,14 @@ import {
   createNightshiftRaceState,
   NIGHTSHIFT_BEST_LAP_KEY,
   NIGHTSHIFT_LAP_COUNT,
+  NIGHTSHIFT_RACE_MODES,
   NIGHTSHIFT_TRACK_HALF_WIDTH,
   NIGHTSHIFT_TRACK_RADIUS,
   nightshiftProgressForDisplay,
   stepNightshiftRace,
-  type NightshiftRaceState
+  type NightshiftRaceState,
+  type NightshiftMode,
+  type NightshiftWeather
 } from "./nightshift-racing-core.js";
 
 type Mesh = { positions: WebGLBuffer; normals: WebGLBuffer; count: number };
@@ -38,11 +41,13 @@ type Scene = {
   viewProjection: Float32Array;
 };
 type HeldInput = { left: boolean; right: boolean; throttle: boolean; brake: boolean; nitro: boolean };
-type HudState = { speedKph: number; lap: number; position: number; lapTime: string; bestLap: string; offTrack: boolean; paused: boolean; finished: boolean; collisions: number };
+type HudState = { speedKph: number; lap: number; lapTarget: number; position: number; lapTime: string; bestLap: string; offTrack: boolean; paused: boolean; finished: boolean; collisions: number; nitroPercent: number; driftScore: number };
 type PaintId = "crimson" | "electric-blue" | "graphite" | "pearl" | "racing-green" | "sunset-gold";
 type WheelFinishId = "satin-black" | "brushed-silver" | "bronze";
 type SpoilerId = "none" | "street" | "track";
-type VehicleStyle = { paint: PaintId; wheelFinish: WheelFinishId; spoiler: SpoilerId };
+type VehicleStyle = { paint: PaintId; wheelFinish: WheelFinishId; spoiler: SpoilerId; engineLevel: number; gripLevel: number; nitroLevel: number };
+type RaceSetup = { mode: NightshiftMode; weather: NightshiftWeather };
+const RACE_SETUP_KEY = "gamewave:nightshift-race-setup:v1";
 type VehicleCustomization = { wheelColor: [number, number, number]; spoiler: SpoilerId };
 const VEHICLE_STYLE_KEY = "gamewave:nightshift-vehicle-style:v1";
 const VEHICLE_PAINTS: { id: PaintId; label: string; color: [number, number, number] }[] = [
@@ -64,17 +69,26 @@ const SPOILER_OPTIONS: { id: SpoilerId; label: string }[] = [
   { id: "track", label: "Track wing" }
 ];
 function readVehicleStyle(): VehicleStyle {
-  const fallback: VehicleStyle = { paint: "crimson", wheelFinish: "satin-black", spoiler: "none" };
+  const fallback: VehicleStyle = { paint: "crimson", wheelFinish: "satin-black", spoiler: "none", engineLevel: 0, gripLevel: 0, nitroLevel: 0 };
   try {
     const saved = JSON.parse(localStorage.getItem(VEHICLE_STYLE_KEY) ?? "null") as Partial<VehicleStyle> | null;
     return {
       paint: VEHICLE_PAINTS.find(item => item.id === saved?.paint)?.id ?? fallback.paint,
       wheelFinish: WHEEL_FINISHES.find(item => item.id === saved?.wheelFinish)?.id ?? fallback.wheelFinish,
-      spoiler: SPOILER_OPTIONS.find(item => item.id === saved?.spoiler)?.id ?? fallback.spoiler
+      spoiler: SPOILER_OPTIONS.find(item => item.id === saved?.spoiler)?.id ?? fallback.spoiler,
+      engineLevel: clamp(Number(saved?.engineLevel) || 0, 0, 3),
+      gripLevel: clamp(Number(saved?.gripLevel) || 0, 0, 3),
+      nitroLevel: clamp(Number(saved?.nitroLevel) || 0, 0, 3)
     };
   } catch {
     return fallback;
   }
+}
+function readRaceSetup(): RaceSetup {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RACE_SETUP_KEY) ?? "null") as Partial<RaceSetup> | null;
+    return { mode: saved?.mode === "sprint" || saved?.mode === "endurance" ? saved.mode : "circuit", weather: saved?.weather === "wet" ? "wet" : "dry" };
+  } catch { return { mode: "circuit", weather: "dry" }; }
 }
 function paintFor(id: PaintId) { return VEHICLE_PAINTS.find(item => item.id === id) ?? VEHICLE_PAINTS[0]; }
 function wheelFinishFor(id: WheelFinishId) { return WHEEL_FINISHES.find(item => item.id === id) ?? WHEEL_FINISHES[0]; }
@@ -426,13 +440,14 @@ function toHud(state:NightshiftRaceState):HudState {
   return {
     speedKph:value.speedKph,lap:value.lap,position:value.position,
     lapTime:formatTime(state.lapElapsed),bestLap:formatTime(state.bestLap),
-    offTrack:value.offTrack,paused:state.paused,finished:value.completed,collisions:state.collisions
+    offTrack:value.offTrack,paused:state.paused,finished:value.completed,collisions:state.collisions,
+    lapTarget:value.lapTarget,nitroPercent:value.nitroPercent,driftScore:value.driftScore
   };
 }
 
 export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () => void }) {
   const canvasRef=useRef<HTMLCanvasElement>(null);
-  const stateRef=useRef<NightshiftRaceState>(createNightshiftRaceState(readBestLap()));
+  const stateRef=useRef<NightshiftRaceState>(createNightshiftRaceState(readBestLap(),readRaceSetup(),readVehicleStyle()));
   const heldRef=useRef<HeldInput>({left:false,right:false,throttle:false,brake:false,nitro:false});
   const keysRef=useRef(new Set<string>());
   const sensitivityRef=useRef(1);
@@ -445,10 +460,15 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
   const [renderError,setRenderError]=useState("");
   const [showSettings,setShowSettings]=useState(false);
   const [showGarage,setShowGarage]=useState(false);
+  const [showRaceSetup,setShowRaceSetup]=useState(false);
+  const [raceSetup,setRaceSetup]=useState<RaceSetup>(()=>readRaceSetup());
   const [vehicleStyle,setVehicleStyle]=useState<VehicleStyle>(()=>readVehicleStyle());
   const vehicleStyleRef=useRef(vehicleStyle);
 
   useEffect(()=>{ sensitivityRef.current=sensitivity; try{localStorage.setItem("gamewave:nightshift-steering-sensitivity:v1",String(sensitivity));}catch{} },[sensitivity]);
+  useEffect(()=>{
+    try{localStorage.setItem(RACE_SETUP_KEY,JSON.stringify(raceSetup));}catch{}
+  },[raceSetup]);
   useEffect(()=>{
     vehicleStyleRef.current=vehicleStyle;
     try{localStorage.setItem(VEHICLE_STYLE_KEY,JSON.stringify(vehicleStyle));}catch{}
@@ -492,7 +512,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
         if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) event.preventDefault();
         keysRef.current.add(key);
         if((key==="p"||key==="escape")&&!event.repeat) stateRef.current.paused=!stateRef.current.paused;
-        if(key==="r"&&!event.repeat){stateRef.current=createNightshiftRaceState(bestRef.current);}
+        if(key==="r"&&!event.repeat){stateRef.current=createNightshiftRaceState(bestRef.current,readRaceSetup(),readVehicleStyle());}
       };
       const onKeyUp=(event:KeyboardEvent)=>{keysRef.current.delete(event.key.toLowerCase());};
       const onBlur=()=>{keysRef.current.clear();heldRef.current={left:false,right:false,throttle:false,brake:false,nitro:false};stateRef.current.paused=true;};
@@ -563,7 +583,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
   },[]);
 
   function restart(){
-    stateRef.current=createNightshiftRaceState(bestRef.current);
+    stateRef.current=createNightshiftRaceState(bestRef.current,raceSetup,vehicleStyle);
     setHud(toHud(stateRef.current));
   }
   function setHeld(key:keyof HeldInput,value:boolean){
@@ -575,9 +595,10 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
 
   return <section className="nightshift3d" aria-label="Nightshift Racing 3D gameplay" data-graphics-quality={graphicsQuality.profile.preset}>
     <div className="nightshift3d-topline">
-      <div><span className="nightshift3d-kicker">GAMEWAVE ORIGINAL · 3D RACING VERTICAL SLICE</span><strong>NIGHTSHIFT RACING</strong><small>Night circuit · 3-lap sprint · AI rivals</small></div>
+      <div><span className="nightshift3d-kicker">GAMEWAVE ORIGINAL · 3D RACING VERTICAL SLICE</span><strong>NIGHTSHIFT RACING</strong><small>{NIGHTSHIFT_RACE_MODES[raceSetup.mode].label} · {raceSetup.weather === "wet" ? "Wet surface" : "Dry surface"} · AI rivals</small></div>
       <div className="nightshift3d-actions">
         <button type="button" onClick={()=>setShowGarage(value=>!value)} aria-expanded={showGarage}>Garage</button>
+        <button type="button" onClick={()=>setShowRaceSetup(value=>!value)} aria-expanded={showRaceSetup}>Race</button>
         <button type="button" onClick={()=>setShowSettings(value=>!value)} aria-expanded={showSettings}>Settings</button>
         <button type="button" onClick={()=>{stateRef.current.paused=!stateRef.current.paused;setHud(toHud(stateRef.current));}}>{hud.paused?"Resume":"Pause"}</button>
         <button type="button" onClick={restart}>Restart</button>
@@ -588,7 +609,8 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       <canvas ref={canvasRef} data-car-paint={vehicleStyle.paint} data-wheel-finish={vehicleStyle.wheelFinish} data-spoiler={vehicleStyle.spoiler} aria-label="Interactive 3D night racing circuit" />
       <div className="nightshift3d-hud" aria-live="polite">
         <div className="nightshift3d-speed"><strong>{hud.speedKph}</strong><span>KM/H</span></div>
-        <div className="nightshift3d-stats"><span>POSITION <b>{hud.position}/4</b></span><span>LAP <b>{hud.lap}/{NIGHTSHIFT_LAP_COUNT}</b></span><span>TIME <b>{hud.lapTime}</b></span><span>BEST <b>{hud.bestLap}</b></span></div>
+        <div className="nightshift3d-stats"><span>POSITION <b>{hud.position}/4</b></span><span>LAP <b>{hud.lap}/{hud.lapTarget}</b></span><span>TIME <b>{hud.lapTime}</b></span><span>BEST <b>{hud.bestLap}</b></span><span>DRIFT <b>{hud.driftScore.toLocaleString()}</b></span></div>
+        <div className="nightshift3d-nitro"><span>NITRO <b>{hud.nitroPercent}%</b></span><i><span style={{width: hud.nitroPercent + "%"}}/></i></div>
       </div>
       {hud.offTrack&&<div className="nightshift3d-alert">OFF TRACK · REDUCED GRIP</div>}
       {hud.collisions>0&&<div className="nightshift3d-collision">CONTACTS {hud.collisions}</div>}
@@ -596,6 +618,12 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       {hud.finished&&<div className="nightshift3d-overlay"><strong>RACE COMPLETE</strong><span>Finish position: {hud.position}/4</span><span>Best lap: {hud.bestLap}</span><button type="button" onClick={restart}>Race again</button></div>}
       {renderError&&<div className="nightshift3d-overlay nightshift3d-error"><strong>3D renderer unavailable</strong><span>{renderError}</span><button type="button" onClick={onUseClassic}>Launch classic 2D game</button></div>}
     </div>
+    {showRaceSetup&&<div className="nightshift3d-race-setup" aria-label="Race event setup">
+      <label><span>Race event</span><select aria-label="Race event" value={raceSetup.mode} onChange={event=>setRaceSetup(previous=>({...previous,mode:event.target.value as NightshiftMode}))}>{Object.entries(NIGHTSHIFT_RACE_MODES).map(([id,mode])=><option key={id} value={id}>{mode.label} · {mode.laps} lap{mode.laps===1?"":"s"}</option>)}</select></label>
+      <label><span>Track conditions</span><select aria-label="Track conditions" value={raceSetup.weather} onChange={event=>setRaceSetup(previous=>({...previous,weather:event.target.value as NightshiftWeather}))}><option value="dry">Dry asphalt</option><option value="wet">Wet asphalt</option></select></label>
+      <p>Wet asphalt reduces grip and braking response. Choose an event and restart to apply it.</p>
+      <button type="button" onClick={()=>{stateRef.current=createNightshiftRaceState(bestRef.current,raceSetup,vehicleStyle);setHud(toHud(stateRef.current));setShowRaceSetup(false);}}>Apply event & restart</button>
+    </div>}
     {showGarage&&<div className="nightshift3d-garage" aria-label="Vehicle garage">
       <div className="nightshift3d-garage-paints">
         <strong>BODY PAINT</strong>
@@ -612,7 +640,11 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       <label><span>Rear spoiler</span><select aria-label="Rear spoiler" value={vehicleStyle.spoiler} onChange={event=>updateVehicleStyle("spoiler",event.target.value as SpoilerId)}>
         {SPOILER_OPTIONS.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
-      <p>Original GameWave vehicle setup · your choices save on this device.</p>
+      <label><span>Engine tune</span><select aria-label="Engine tune" value={vehicleStyle.engineLevel} onChange={event=>updateVehicleStyle("engineLevel",Number(event.target.value))}>{[0,1,2,3].map(level=><option key={level} value={level}>Stage {level} · {level===0?"Stock":`+${level*5.5}% power`}</option>)}</select></label>
+      <label><span>Tyre grip</span><select aria-label="Tyre grip" value={vehicleStyle.gripLevel} onChange={event=>updateVehicleStyle("gripLevel",Number(event.target.value))}>{[0,1,2,3].map(level=><option key={level} value={level}>Stage {level} · {level===0?"Stock":`+${level*12}% grip`}</option>)}</select></label>
+      <label><span>Nitro capacity</span><select aria-label="Nitro capacity" value={vehicleStyle.nitroLevel} onChange={event=>updateVehicleStyle("nitroLevel",Number(event.target.value))}>{[0,1,2,3].map(level=><option key={level} value={level}>Stage {level} · {100+level*15}% capacity</option>)}</select></label>
+      <button type="button" className="nightshift3d-apply-upgrades" onClick={restart}>Apply upgrades & restart</button>
+      <p>Original GameWave vehicle setup · paint, wheels, aero and performance tune save on this device. Upgrades are local setup options, not paid items.</p>
     </div>}
     {showSettings&&<div className="nightshift3d-settings">
       <div className="nightshift3d-quality-status"><span>Graphics profile</span><b>{graphicsQuality.profile.label}</b><small>{graphicsQuality.profile.reason}</small></div>
@@ -630,6 +662,6 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
         <button type="button" onPointerDown={event=>{event.preventDefault();setHeld("nitro",true);}} onPointerUp={()=>setHeld("nitro",false)} onPointerLeave={()=>setHeld("nitro",false)} onPointerCancel={()=>setHeld("nitro",false)}>Nitro</button>
       </div>
     </div>
-    <p className="nightshift3d-help">Keyboard: WASD / Arrow keys · Space: Nitro · P or Esc: Pause · R: Restart · Gamepad: Left stick, RT accelerate, LT brake, A nitro</p>
+    <p className="nightshift3d-help">Keyboard: WASD / Arrow keys · Space: Nitro · P or Esc: Pause · R: Restart · Drift: steer while moving · Gamepad: Left stick, RT accelerate, LT brake, A nitro</p>
   </section>;
 }
