@@ -75,7 +75,7 @@ Implementation and automated regression were verified at commit `6a024e5a4ca01fc
 | Workflow | Run | Result |
 |---|---:|---|
 | GameWave CI | [#673](https://github.com/ravaunrichards/GameWave/actions/runs/52930284428) | PASS |
-| TIKORA Integration Contract | [#216-equivalent run](https://github.com/ravaunrichards/GameWave/actions/runs/52930284373) | PASS |
+| TIKORA Integration Contract | [#220](https://github.com/ravaunrichards/GameWave/actions/runs/52930284373) | PASS |
 
 Both exact-head pull-request workflows completed successfully. GameWave CI's validation job completed with `success`; the integration contract workflow also completed with `success`. The run includes repository integrity/unit checks, dependency audit, migration checks, typecheck, production build, Deno checks/tests, Nightshift desktop/mobile browser gameplay and the full game-library launch regression.
 
