@@ -1,3 +1,5 @@
+import ts from "typescript";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const core=readFileSync("src/games/neon-drift-3d-core.ts","utf8");
@@ -11,4 +13,20 @@ assert.match(app,/multiplayerGameKey === "neon-drift" && multiplayerSessionId/,"
 assert.match(app,/onUseClassic=\{\(\) => setNeonClassic\(true\)\}/,"WebGL failure must offer the preserved classic 2D game.");
 assert.match(styles,/\.neon3d-stage canvas/);
 assert.match(styles,/\.neon3d-touch/);
-console.log("PASS: Neon Drift 3D renderer, driving core contract, touch/gamepad controls, responsive HUD, classic fallback and multiplayer preservation.");
+
+assert.ok(game.includes("data-neon-drift-score"),"Live drift score must be exposed for gameplay telemetry.");
+const runtime={};
+const transpiled=ts.transpileModule(core,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});
+vm.runInNewContext(transpiled.outputText,{exports:runtime});
+let accelerated=runtime.createNeonDriveState();
+for(let n=0;n<40;n++)accelerated=runtime.stepNeonDriveState(accelerated,{throttle:true},.05);
+assert.ok(accelerated.speed>0,"Throttle input must accelerate the deterministic simulation.");
+let drifting=accelerated;
+for(let n=0;n<30;n++)drifting=runtime.stepNeonDriveState(drifting,{throttle:true,left:true,handbrake:true},.05);
+assert.ok(drifting.totalScore>0,"A controlled handbrake drift must generate score.");
+let race=runtime.createNeonDriveState();
+for(let n=0;n<1000&&race.status==="running";n++)race=runtime.stepNeonDriveState(race,{throttle:true},.05);
+assert.equal(race.status,"finished","The solo time trial must finish after the configured laps.");
+assert.equal(race.lap,4,"Three completed laps must advance the display state to lap four (finished).");
+assert.ok(race.bestLap>0,"Completed laps must record a best lap time.");
+console.log("PASS: Neon Drift 3D renderer, deterministic acceleration/drift/lap simulation, touch/gamepad controls, responsive HUD, classic fallback and multiplayer preservation.");
