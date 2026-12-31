@@ -463,15 +463,21 @@ function StatusCard({icon,title,value,detail,good}:{icon:ReactNode;title:string;
 
 function GameCard({game,onSelect,selected=false}:{game:GameCatalogEntry;onSelect:()=>void;selected?:boolean}) {
   const genreKey = game.genre.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  return <button className={`game-card premium-game-card ${game.color} ${selected ? "chosen" : ""}`} data-game-id={game.id} data-genre={genreKey} onClick={onSelect} aria-label={"Play " + game.name + " — " + game.genre} aria-pressed={selected}>
+  const launchLabel = "Launch " + game.name + " — " + game.genre;
+  return <article className={`game-card premium-game-card ${game.color} ${selected ? "chosen" : ""}`} data-game-id={game.id} data-genre={genreKey} aria-label={game.name}>
     <div className="game-art premium-game-art">
-      <div className="art-orb"/>
+      <div className="art-orb" aria-hidden="true"/>
       <div className="game-art-depth" aria-hidden="true"><span/><span/><span/></div>
       <GameCoverArtwork gameId={game.id} title={game.name} genre={game.genre}/>
       <span className="game-type">{game.genre}</span>
       <span className="premium-card-badge"><span>✦</span> GAMEWAVE PREMIUM</span>
-      <span className="game-art-play" aria-hidden="true">PLAY</span>
+      <button type="button" className="game-art-launch" onClick={onSelect} aria-label={launchLabel}>
+        <span className="game-art-play"><Play size={12} fill="currentColor"/> PLAY</span>
+      </button>
     </div>
-    <div className="game-info"><div><b>{game.name}</b><small>{game.mode}</small></div><ChevronRight size={18}/></div>
-  </button>;
+    <div className="game-info">
+      <div className="game-info-copy"><b>{game.name}</b><small>{game.mode}</small></div>
+      <button type="button" className="game-arrow-launch" onClick={onSelect} aria-label={launchLabel + " using arrow"} title={"Launch " + game.name}><ChevronRight size={20}/></button>
+    </div>
+  </article>;
 }
