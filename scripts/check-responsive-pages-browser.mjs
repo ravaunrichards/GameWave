@@ -3,12 +3,12 @@ import { chromium } from "playwright";
 
 const baseURL = process.env.GAMEWAVE_TEST_URL ?? "http://127.0.0.1:4173";
 const routes = [
-  ["Discover & play", "Overview"],
-  ["Discover & play", "Game Library"],
+  ["Discover & play", "Command center"],
+  ["Discover & play", "Game library"],
   ["Community", "Multiplayer"],
   ["Creator studio", "Broadcast studio"],
-  ["Creator studio", "Layouts"],
-  ["System", "Settings"]
+  ["Creator studio", "Layout editor"],
+  ["System", "Preferences"]
 ];
 const viewports = [
   { name: "mobile", width: 390, height: 844 },
@@ -28,7 +28,8 @@ try {
     for (const [group, route] of routes) {
       await page.getByRole("button", { name: group }).click();
       await page.locator(".nav-group-items").getByRole("button", { name: route, exact: true }).click();
-      await page.waitForFunction((expected) => document.querySelector(".main-content > .topbar h1")?.textContent?.trim() === expected, route, { timeout: 10000 });
+      const expectedHeading = ({ "Command center": "Command center", "Game library": "Game library", "Multiplayer": "Multiplayer", "Broadcast studio": "Broadcast studio", "Layout editor": "Layout editor", "Preferences": "Preferences" })[route];
+      await page.waitForFunction((expected) => document.querySelector(".main-content > .topbar h1")?.textContent?.trim() === expected, expectedHeading, { timeout: 10000 });
 
       const audit = await page.evaluate(() => {
         const shell = document.querySelector(".app-shell.embedded-app");
