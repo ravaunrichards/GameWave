@@ -7,8 +7,8 @@ export function createNeonDriveState():NeonDriveState{return{angle:-Math.PI/2,sp
 export function stepNeonDriveState(s:NeonDriveState,i:NeonDriveInput,dt:number):NeonDriveState{
  if(s.status!=="running")return s;const t=clamp(Number.isFinite(dt)?dt:0,0,.05),steer=(i.left?-1:0)+(i.right?1:0);
  let speed=clamp(s.speed+((i.throttle?31:0)-(i.brake?58:0)-(i.throttle?0:8))*t,0,190);
- const grip=i.handbrake?.34:1;
- const yawSlip=clamp(s.yawSlip+steer*t*(1.3+speed/95)*grip-s.yawSlip*t*(i.handbrake?.45:2.4),-1.15,1.15);
+ const grip=i.handbrake ? 0.34 : 1;
+ const yawSlip=clamp(s.yawSlip+steer*t*(1.3+speed/95)*grip-s.yawSlip*t*((i.handbrake ? 0.45 : 2.4)),-1.15,1.15);
  const lateral=clamp(s.lateral+Math.sin(yawSlip)*speed*t*.18-steer*t*speed*.035,-22,22);
  const angle=s.angle+speed/NEON_TRACK_RADIUS/3.6*t,edge=Math.abs(lateral)>NEON_TRACK_HALF_WIDTH-1;
  if(edge)speed*=Math.max(.72,1-1.7*t);
