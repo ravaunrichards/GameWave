@@ -40,13 +40,13 @@ try {
 
   await page.getByRole("button", { name: "Exit game" }).click();
   await page.locator('[data-game-id="neon-drift"]').click();
-  const neon = page.locator(".neon-drift-premium[data-graphics-quality]");
+  const neon = page.locator(".neon3d-shell[data-graphics-quality]");
   await neon.waitFor();
   await trigger.click();
   await page.getByRole("button", { name: /^Low/ }).click();
   assert.equal(await neon.getAttribute("data-graphics-quality"), "low", "Low must be applied to Neon Drift rendering");
   await page.setViewportSize({ width: 390, height: 844 });
-  assert.ok(await page.locator(".neon-drift-canvas").isVisible(), "Neon Drift canvas remains visible on mobile");
+  assert.ok(await page.locator("[data-neon-canvas]").isVisible(), "Neon Drift canvas remains visible on mobile");
   assert.ok(await trigger.isVisible(), "Graphics quality control remains reachable on mobile");
   await page.setViewportSize({ width: 1280, height: 900 });
 
