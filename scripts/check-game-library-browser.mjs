@@ -379,9 +379,9 @@ try {
       const afterSpeed = Number.parseInt(await speed.textContent() ?? "0", 10);
       assert.ok(afterSpeed > beforeSpeed, "Neon Drift keyboard throttle must accelerate the 3D vehicle");
       await neon.getByRole("button", { name: "Pause race" }).click();
-      await neon.locator('[data-paused="true"]').waitFor({ state: "visible" });
+      await app.locator('.neon3d-shell[data-paused="true"]').waitFor({ state: "visible" });
       await neon.getByRole("button", { name: "Resume race" }).click();
-      await neon.locator('[data-paused="false"]').waitFor({ state: "visible" });
+      await app.locator('.neon3d-shell[data-paused="false"]').waitFor({ state: "visible" });
       await neon.locator(".neon3d-minimap").waitFor({ state: "visible" });
       await neon.getByLabel("PAINT").selectOption("cyan");
       assert.equal(await neon.getByLabel("PAINT").inputValue(), "cyan");
