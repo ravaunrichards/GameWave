@@ -38,7 +38,7 @@ type GameCatalogEntry = {
 };
 
 const games: GameCatalogEntry[] = [
-  { id: "neon-drift", name: "Neon Drift", genre: "Arcade racer", mode: "Solo / Local", color: "violet", description: "A quick reflex challenge built for controller-first play." },
+  { id: "neon-drift", name: "Neon Drift", genre: "Arcade racer", mode: "Solo / Local", color: "violet", description: "Drift through a neon city circuit, chain clean corners and chase your best lap." },
   { id: "orbit-breaker", name: "Orbit Breaker", genre: "Arcade action", mode: "Solo", color: "blue", description: "Clear the field, chain your hits, and beat your best score." },
 ];
 
