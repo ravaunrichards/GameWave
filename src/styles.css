@@ -608,11 +608,12 @@ body { min-height: 100dvh; }
 }
 
 
-/* The layout preview's 16:9 aspect ratio must not force a 640px minimum width
-   on narrow screens. Keep the canvas constrained to its responsive column. */
-@media (max-width: 600px) {
-  .layout-studio .layout-editor-preview,
-  .layout-studio .layout-editor-grid {
+/* Keep the layout preview inside its available column on tablets and compact
+   desktops; the fixed 16:9 minimum height otherwise forces a 640px canvas. */
+@media (max-width: 1300px) {
+  .layout-studio .layout-editor-grid,
+  .layout-studio .layout-editor-preview {
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -622,11 +623,16 @@ body { min-height: 100dvh; }
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    min-height: 300px;
+    min-height: 360px;
     height: auto;
     aspect-ratio: auto;
   }
   .layout-studio .layout-editor-toolbar {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  .layout-studio .layout-canvas {
+    min-height: 300px;
   }
 }
