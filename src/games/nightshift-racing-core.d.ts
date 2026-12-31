@@ -1,15 +1,21 @@
 export type NightshiftInput = { throttle?: number; brake?: number; steer?: number; nitro?: boolean };
+export type NightshiftMode = "sprint" | "circuit" | "endurance";
+export type NightshiftWeather = "dry" | "wet";
+export type NightshiftSetup = { mode?: NightshiftMode; weather?: NightshiftWeather };
+export type NightshiftVehiclePerformance = { engineLevel?: number; gripLevel?: number; nitroLevel?: number };
 export type NightshiftOpponent = { id: string; progress: number; speed: number; lateral: number; color: [number, number, number] };
 export type NightshiftRaceState = {
   progress: number; angle: number; speed: number; lateral: number; lateralVelocity: number;
-  elapsed: number; lapElapsed: number; lap: number; bestLap: number; lastLap: number;
-  completedLaps: number; position: number; collisions: number; collisionCooldown: number;
+  elapsed: number; lapElapsed: number; lap: number; lapTarget: number; mode: NightshiftMode; weather: NightshiftWeather;
+  bestLap: number; lastLap: number; completedLaps: number; position: number; collisions: number; collisionCooldown: number;
   offTrack: boolean; finished: boolean; paused: boolean; opponents: NightshiftOpponent[];
+  engineLevel: number; gripLevel: number; nitroLevel: number; nitroCharge: number; nitroCapacity: number; nitroActive: boolean; driftScore: number;
 };
 export const NIGHTSHIFT_TRACK_RADIUS: number;
 export const NIGHTSHIFT_TRACK_HALF_WIDTH: number;
 export const NIGHTSHIFT_LAP_COUNT: number;
 export const NIGHTSHIFT_BEST_LAP_KEY: string;
-export function createNightshiftRaceState(bestLap?: number): NightshiftRaceState;
+export const NIGHTSHIFT_RACE_MODES: Record<NightshiftMode, { label: string; laps: number; rivalPace: number }>;
+export function createNightshiftRaceState(bestLap?: number, setup?: NightshiftSetup, vehicle?: NightshiftVehiclePerformance): NightshiftRaceState;
 export function stepNightshiftRace(state: NightshiftRaceState, input: NightshiftInput, deltaSeconds: number, steeringSensitivity?: number): NightshiftRaceState;
-export function nightshiftProgressForDisplay(state: NightshiftRaceState): { speedKph: number; lap: number; position: number; completed: boolean; offTrack: boolean };
+export function nightshiftProgressForDisplay(state: NightshiftRaceState): { speedKph: number; lap: number; lapTarget: number; position: number; completed: boolean; offTrack: boolean; nitroPercent: number; driftScore: number; mode: NightshiftMode; weather: NightshiftWeather };
