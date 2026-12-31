@@ -3,7 +3,6 @@ import { useGraphicsQuality, type GraphicsPreset } from "../lib/graphics-quality
 import {
   createNightshiftRaceState,
   NIGHTSHIFT_BEST_LAP_KEY,
-  NIGHTSHIFT_LAP_COUNT,
   NIGHTSHIFT_RACE_MODES,
   NIGHTSHIFT_TRACK_HALF_WIDTH,
   NIGHTSHIFT_TRACK_RADIUS,
@@ -606,7 +605,7 @@ export default function NightshiftRacing3D({ onUseClassic }: { onUseClassic: () 
       </div>
     </div>
     <div className="nightshift3d-stage">
-      <canvas ref={canvasRef} data-car-paint={vehicleStyle.paint} data-wheel-finish={vehicleStyle.wheelFinish} data-spoiler={vehicleStyle.spoiler} aria-label="Interactive 3D night racing circuit" />
+      <canvas ref={canvasRef} data-car-paint={vehicleStyle.paint} data-wheel-finish={vehicleStyle.wheelFinish} data-spoiler={vehicleStyle.spoiler} data-engine-level={vehicleStyle.engineLevel} data-grip-level={vehicleStyle.gripLevel} data-nitro-level={vehicleStyle.nitroLevel} data-race-mode={hud.lapTarget===1?"sprint":hud.lapTarget===5?"endurance":"circuit"} data-weather={raceSetup.weather} data-nitro-percent={hud.nitroPercent} aria-label="Interactive 3D night racing circuit" />
       <div className="nightshift3d-hud" aria-live="polite">
         <div className="nightshift3d-speed"><strong>{hud.speedKph}</strong><span>KM/H</span></div>
         <div className="nightshift3d-stats"><span>POSITION <b>{hud.position}/4</b></span><span>LAP <b>{hud.lap}/{hud.lapTarget}</b></span><span>TIME <b>{hud.lapTime}</b></span><span>BEST <b>{hud.bestLap}</b></span><span>DRIFT <b>{hud.driftScore.toLocaleString()}</b></span></div>
