@@ -241,7 +241,6 @@ These checks verify only the tested browser interactions, not every game mode or
 - Fixes asynchronous AI turn lifecycle: timer token + cancellation on New Game, mode switch and Undo; Undo distinguishes pending AI response from completed AI turn.
 - Adds Chromium regression coverage for legal/illegal moves, undo/new reset, threefold repetition and stale AI callback cancellation.
 
-
 ## Neon Drift 3D upgrade — active implementation branch (2026-12-31)
 
 - Branch: `feat/neon-drift-3d-upgrade` (Primary GitHub account).
