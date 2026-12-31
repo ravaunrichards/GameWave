@@ -1016,9 +1016,9 @@ assert.match(gameLaunchSource, /Minimize to windowed size/, "The player must exp
 assert.ok(readFileSync("src/styles.css", "utf8").includes(".app-shell.game-active"), "The active game must be isolated from catalogue navigation");
 const legacyPlayerSource = readFileSync("public/legacy/play.html", "utf8");
 assert.match(legacyPlayerSource, /GAMEWAVE_LEGACY_EXIT_V1/, "Legacy game exit actions must message the outer GameWave player");
-assert.match(legacyPlayerSource, /window\.GCquit = exitDedicatedPlayer/, "Original legacy game Quit must exit to the outer library");
-assert.match(legacyPlayerSource, /window\.GCPlusQuitGame = exitDedicatedPlayer/, "Plus game Back to games must exit to the outer library");
-assert.match(legacyPlayerSource, /window\.GCXQuit = exitDedicatedPlayer/, "Expanded game Back to games must exit to the outer library");
+assert.match(legacyPlayerSource, /window\.GCquit\s*=\s*exitDedicatedPlayer/, "Original legacy game Quit must exit to the outer library");
+assert.match(legacyPlayerSource, /window\.GCPlusQuitGame\s*=\s*exitDedicatedPlayer/, "Plus game Back to games must exit to the outer library");
+assert.match(legacyPlayerSource, /window\.GCXQuit\s*=\s*exitDedicatedPlayer/, "Expanded game Back to games must exit to the outer library");
 assert.match(app, /GAMEWAVE_LEGACY_EXIT_V1/, "GameWave must handle the validated legacy player exit message");
 assert.ok(app.includes('className="library-scroll-region"'), "The full game catalogue must be wrapped in a dedicated scroll region");
 const libraryStyles = readFileSync("src/styles.css", "utf8");
