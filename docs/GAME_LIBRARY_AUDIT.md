@@ -240,3 +240,15 @@ These checks verify only the tested browser interactions, not every game mode or
 - Keeps checkmate/stalemate precedence before draw checks.
 - Fixes asynchronous AI turn lifecycle: timer token + cancellation on New Game, mode switch and Undo; Undo distinguishes pending AI response from completed AI turn.
 - Adds Chromium regression coverage for legal/illegal moves, undo/new reset, threefold repetition and stale AI callback cancellation.
+
+
+## Neon Drift 3D upgrade — active implementation branch (2026-12-31)
+
+- Branch: `feat/neon-drift-3d-upgrade` (Primary GitHub account).
+- Preserves the existing Neon Drift 2D survival implementation and its deterministic multiplayer/server-authoritative integration.
+- Adds a separate original solo 3D circuit-racing runtime using the browser WebGL API; it does not add a second rendering dependency or external game assets.
+- The 3D runtime includes a neon ring circuit, stylized city skyline, chase camera, player vehicle geometry, speed/lap/drift/time HUD, three-lap time-attack progression, drifting score, edge grip penalty, local best-score persistence and selectable paint.
+- Inputs include keyboard, touch controls, configured GameWave gamepad steering, standard gamepad trigger throttle/brake and a face-button handbrake mapping. Graphics quality adapts scene detail and render pixel ratio.
+- WebGL-unavailable devices are offered the existing 2D game as a fallback. Existing multiplayer sessions continue using the existing server-authoritative 2D mode until a separately designed and verified 3D multiplayer simulation is implemented.
+- Automated source-contract checks are registered in the normal `npm test` command. CI typecheck, production build, browser gameplay, mobile hardware, WebGL context-loss and actual controller testing are not yet certified until the branch checks and device matrix complete.
+- No TIKORA database migration, Supabase project, LiveKit project, production secret or external provider configuration is changed by this game-only increment.
