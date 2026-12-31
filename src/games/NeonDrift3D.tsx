@@ -5,7 +5,7 @@ import{readGamepadDirection,type ControllerProfile}from"../lib/controller-profil
 import{playGamepadRumble}from"../lib/gamepad-haptics";
 import{createNeonDriveState,stepNeonDriveState,NEON_TRACK_RADIUS,NEON_TRACK_HALF_WIDTH,NEON_DRIFT_BEST_KEY,type NeonDriveInput,type NeonDriveState,type NeonDriveTuning}from"./neon-drift-3d-core";
 type V=[number,number,number];type M={p:WebGLBuffer;n:WebGLBuffer;count:number};type Scene={g:WebGLRenderingContext;program:WebGLProgram;pos:number;normal:number;mvp:WebGLUniformLocation;mod:WebGLUniformLocation;color:WebGLUniformLocation;cube:M;cylinder:M;road:M;center:M;inner:M;outer:M};
-const TAU=Math.PI*2;
+const TAU=Math.PI*2,clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const ident=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function mul(a:Float32Array,b:Float32Array){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function tr(x:number,y:number,z:number){const m=ident();m[12]=x;m[13]=y;m[14]=z;return m;}
