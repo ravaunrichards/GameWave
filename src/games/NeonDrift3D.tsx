@@ -10,7 +10,8 @@ const ident=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function mul(a:Float32Array,b:Float32Array){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 function tr(x:number,y:number,z:number){const m=ident();m[12]=x;m[13]=y;m[14]=z;return m;}
 function sc(x:number,y:number,z:number){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1]);}
-function ry(a:number){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}\nfunction rz(a:number){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);}
+function ry(a:number){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+function rz(a:number){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1]);}
 function model(x:number,y:number,z:number,a:number,sx:number,sy:number,sz:number){return mul(tr(x,y,z),mul(ry(a),sc(sx,sy,sz)));}
 function norm(v:V):V{const l=Math.hypot(...v)||1;return[v[0]/l,v[1]/l,v[2]/l];}
 function view(eye:V,target:V){const z=norm([eye[0]-target[0],eye[1]-target[1],eye[2]-target[2]]),x=norm([z[2],0,-z[0]]),y:V=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]),-(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]),-(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1]);}
