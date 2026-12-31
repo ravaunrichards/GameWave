@@ -256,3 +256,5 @@ These checks verify only the tested browser interactions, not every game mode or
 - Garage expansion: selectable Street Coupe, GT Sport and Drift Spec body profiles; persistent paint, vehicle, race-mode and tuning settings; Sprint (1 lap), Circuit (3 laps) and Endurance (5 laps) race lengths; staged engine, handling and drift upgrades feed directly into the deterministic physics tuning.
 
 - Latest exact-head automated verification: GameWave CI run 659 and TIKORA Integration Contract run 206 passed on code head `08f8015b74fd9a9febd38be1a143b0350d15cf40`. Physical device/controller and production release acceptance remain outstanding; see the current Neon Drift section in `docs/DELIVERY_CHECKLIST.md`.
+
+- Procedural audio: browser-native synthesized engine revs track vehicle speed and synthesized tire-slip sound rises during controlled drifts; the player can mute/enable audio. Audio begins only after a user gesture and uses no bundled copyrighted music or recordings.
