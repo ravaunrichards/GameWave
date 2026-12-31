@@ -45,6 +45,10 @@ jobs:
           done
           cat "$RUNNER_TEMP/gamewave-preview.log"
           exit 1
+      - name: Verify full-page embedded GameWave routes on phone, tablet and desktop
+        run: node scripts/check-responsive-pages-browser.mjs
+      - name: Verify TIKORA profile resynchronization after GameWave iframe reload
+        run: node scripts/check-embedded-auth-reload-browser.mjs
       - name: Verify Nightshift 3D gameplay in desktop and mobile Chromium
         run: node scripts/check-nightshift-browser.mjs
       - name: Launch-test every existing GameWave game in Chromium

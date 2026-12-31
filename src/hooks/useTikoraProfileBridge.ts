@@ -158,6 +158,23 @@ export function useTikoraProfileBridge(enabled: boolean): TikoraGameWaveProfile 
       }, event.origin);
     };
     window.addEventListener("message", onMessage);
+
+    // Tell the authenticated TIKORA host that this document is ready to receive
+    // its profile/session snapshot. This handshake also repairs iframe reloads:
+    // the parent can resend the latest access token even when its onLoad state
+    // was already true before the child document navigated or refreshed.
+    try {
+      const parentOrigin = new URL(document.referrer).origin;
+      if (TRUSTED_TIKORA_ORIGINS.has(parentOrigin)) {
+        window.parent.postMessage({
+          type: "GAMEWAVE_READY_V1",
+          version: 1,
+        }, parentOrigin);
+      }
+    } catch {
+      // A standalone page has no trusted parent origin and needs no bridge.
+    }
+
     return () => window.removeEventListener("message", onMessage);
   }, [enabled]);
 
