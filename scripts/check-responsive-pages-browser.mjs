@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const baseURL = process.env.GAMEWAVE_TEST_URL ?? "http://127.0.0.1:4173";
+const routes = [
+  ["Discover & play", "Overview"],
+  ["Discover & play", "Game Library"],
+  ["Community", "Multiplayer"],
+  ["Creator studio", "Broadcast studio"],
+  ["Creator studio", "Layouts"],
+  ["System", "Settings"]
+];
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1440, height: 900 }
+];
+
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const viewport of viewports) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(baseURL + "/?embedded=1", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.locator(".app-shell.embedded-app").waitFor({ state: "visible", timeout: 15000 });
+
+    for (const [group, route] of routes) {
+      await page.getByRole("button", { name: group }).click();
+      await page.locator(".nav-group-items").getByRole("button", { name: route, exact: true }).click();
+      await page.waitForFunction((expected) => document.querySelector(".main-content > .topbar h1")?.textContent?.trim() === expected, route, { timeout: 10000 });
+
+      const audit = await page.evaluate(() => {
+        const shell = document.querySelector(".app-shell.embedded-app");
+        const sidebar = shell?.querySelector(".sidebar");
+        const main = shell?.querySelector(".main-content");
+        const root = document.documentElement;
+        const body = document.body;
+        return {
+          viewportWidth: window.innerWidth,
+          rootWidth: root.scrollWidth,
+          bodyWidth: body.scrollWidth,
+          shellWidth: shell?.getBoundingClientRect().width ?? 0,
+          sidebarWidth: sidebar?.getBoundingClientRect().width ?? 0,
+          mainWidth: main?.getBoundingClientRect().width ?? 0,
+          mainOverflowY: main ? getComputedStyle(main).overflowY : "missing",
+          shellOverflow: shell ? getComputedStyle(shell).overflow : "missing",
+          documentHeight: Math.max(root.scrollHeight, body.scrollHeight),
+          viewportHeight: window.innerHeight
+        };
+      });
+      assert.ok(audit.shellWidth <= viewport.width + 2, viewport.name + " " + route + ": shell must fit viewport width");
+      assert.ok(audit.rootWidth <= viewport.width + 2, viewport.name + " " + route + ": document must not overflow horizontally");
+      assert.ok(audit.bodyWidth <= viewport.width + 2, viewport.name + " " + route + ": body must not overflow horizontally");
+      assert.equal(audit.mainOverflowY, "visible", viewport.name + " " + route + ": page content must not be trapped in a clipped inner pane");
+      assert.notEqual(audit.shellOverflow, "hidden", viewport.name + " " + route + ": embedded app shell must not clip the document");
+      if (viewport.width <= 700) {
+        assert.ok(audit.sidebarWidth >= viewport.width - 2, viewport.name + " " + route + ": navigation must use the full phone width");
+        assert.ok(audit.mainWidth >= viewport.width - 2, viewport.name + " " + route + ": content must use the full phone width");
+      }
+      console.log(JSON.stringify({ viewport: viewport.name, route, ...audit, fullWidth: true, documentScrollEnabled: true }));
+    }
+
+    assert.deepEqual(errors, [], viewport.name + " produced browser errors: " + errors.join("; "));
+    await page.close();
+  }
+  console.log("PASS: every embedded GameWave route fits phone, tablet and desktop widths and retains document scrolling.");
+} finally {
+  await browser.close();
+}
