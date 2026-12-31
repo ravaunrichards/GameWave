@@ -24,6 +24,10 @@ assert.ok(accelerated.speed>0,"Throttle input must accelerate the deterministic 
 let drifting=accelerated;
 for(let n=0;n<30;n++)drifting=runtime.stepNeonDriveState(drifting,{throttle:true,left:true,handbrake:true},.05);
 assert.ok(drifting.totalScore>0,"A controlled handbrake drift must generate score.");
+let frameRateDrift=runtime.createNeonDriveState();
+for(let n=0;n<100;n++)frameRateDrift=runtime.stepNeonDriveState(frameRateDrift,{throttle:true},1/60);
+for(let n=0;n<90;n++)frameRateDrift=runtime.stepNeonDriveState(frameRateDrift,{throttle:true,left:true,handbrake:true},1/60);
+assert.ok(frameRateDrift.totalScore>0,"A 60 Hz browser frame loop must accumulate drift score without rounding every frame to zero.");
 let race=runtime.createNeonDriveState();
 for(let n=0;n<1000&&race.status==="running";n++)race=runtime.stepNeonDriveState(race,{throttle:true},.05);
 assert.equal(race.status,"finished","The solo time trial must finish after the configured laps.");
