@@ -598,6 +598,7 @@ stepNightshiftRace(finishTest, { throttle: 1 }, 0.05);
 assert.equal(finishTest.finished, true, "The final lap must end the race");
 assert.equal(finishTest.speed, 0, "The car must stop when the race is complete");
 
+
 const sprintWet = createNightshiftRaceState(0, { mode: "sprint", weather: "wet" }, { engineLevel: 2, gripLevel: 1, nitroLevel: 3 });
 assert.equal(sprintWet.lapTarget, 1, "Night Sprint must configure a one-lap event");
 assert.equal(sprintWet.weather, "wet", "Wet track conditions must be stored in the race state");
@@ -1008,7 +1009,7 @@ for (const id of gameCoverIds) {
   assert.ok(gameCoverArtwork.includes('"' + id + '":'), "Each catalogue ID must have its own original cover scene: " + id);
 }
 assert.match(app, /navGroups/, "GameWave navigation must be organized into dropdown categories");
-assert.ok(app.includes('aria-label={"Play " + game.name'), "Each game cover must expose an accessible direct Play action");
+assert.ok(app.includes('aria-label={launchLabel}') && app.includes('aria-label={launchLabel + " using arrow"}'), "Each game cover must expose accessible direct Play and arrow launch actions");
 assert.match(app, /GameCoverArtwork/, "Each GameWave card must render title-matched original cover art");
 const gameLaunchSource = readFileSync("src/components/GameLaunchStage.tsx", "utf8");
 assert.match(gameLaunchSource, /isWindowed/, "The game player must support a comfortable windowed size");
