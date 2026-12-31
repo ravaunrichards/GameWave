@@ -252,3 +252,5 @@ These checks verify only the tested browser interactions, not every game mode or
 - WebGL-unavailable devices are offered the existing 2D game as a fallback. Existing multiplayer sessions continue using the existing server-authoritative 2D mode until a separately designed and verified 3D multiplayer simulation is implemented.
 - Automated source-contract checks are registered in the normal `npm test` command. CI typecheck, production build, browser gameplay, mobile hardware, WebGL context-loss and actual controller testing are not yet certified until the branch checks and device matrix complete.
 - No TIKORA database migration, Supabase project, LiveKit project, production secret or external provider configuration is changed by this game-only increment.
+
+- Garage expansion: selectable Street Coupe, GT Sport and Drift Spec body profiles; persistent paint, vehicle, race-mode and tuning settings; Sprint (1 lap), Circuit (3 laps) and Endurance (5 laps) race lengths; staged engine, handling and drift upgrades feed directly into the deterministic physics tuning.
