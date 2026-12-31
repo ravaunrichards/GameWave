@@ -161,9 +161,18 @@ try {
       const field = page.locator("#gcxCanvas");
       await field.waitFor({ state: "visible" });
       const beforeX = Number(await field.getAttribute("data-player-x"));
+      await page.bringToFront();
+      await field.evaluate(canvas => canvas.focus({ preventScroll: true }));
       await page.keyboard.down("ArrowRight");
-      await page.waitForTimeout(350);
-      await page.keyboard.up("ArrowRight");
+      try {
+        await page.waitForFunction(
+          before => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-player-x")) > before + 30,
+          beforeX,
+          { timeout: 3000 },
+        );
+      } finally {
+        await page.keyboard.up("ArrowRight");
+      }
       const afterX = Number(await field.getAttribute("data-player-x"));
       assert.ok(afterX > beforeX + 30, "Void Frontier movement input must move the ship");
       await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots-fired") || 0) > 0, null, { timeout: 8000 });
