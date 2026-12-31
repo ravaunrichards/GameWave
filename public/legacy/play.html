@@ -12,50 +12,50 @@ body{padding:12px}#page-games{display:block!important}#gcPanel{max-width:100%;ma
 </style>
 </head>
 <body>
-<main><div id="page-games"><div id="gcPanel"></div></div></main>
+<main><div id="page-games"><div id="gcPanel" role="status" aria-live="polite">Preparing your selected game…</div></div></main>
 <script>
 (function(){
+  'use strict';
   var params=new URLSearchParams(location.search);
-  var key=params.get('game');
-  var legacy=['memory','mines','merge','snake','simon','math','scramble','capitals','typing'];
-  var plus=['runner','catch'];
-  var expanded=['pursuit','nightshift','moto','garden','forge','strikers','skybound','void','chess','cards'];
-  var allowed=legacy.concat(plus,expanded);
-  if(!allowed.includes(key)){document.getElementById('gcPanel').textContent='This game is unavailable.';return;}
-  window.CHCNreg=window.CHCNreg||{};
-  window.CHCNreg.esc=window.CHCNreg.esc||function(v){return String(v??'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-  window.CHCNreg.toast=window.CHCNreg.toast||function(m){var n=document.createElement('div');n.textContent=m;n.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#263453;color:white;padding:12px 18px;border-radius:12px';document.body.appendChild(n);setTimeout(function(){n.remove()},2400)};
-  window.navigate=function(){};
-  window.addEventListener('DOMContentLoaded',function(){
-    try{
-      if(legacy.includes(key)&&typeof window.GCshow==='function') window.GCshow(key,true);
-      else if(plus.includes(key)&&typeof window.GCPlusStart==='function') window.GCPlusStart(key);
-      else if(expanded.includes(key)&&typeof window.GCXStart==='function') window.GCXStart(key);
-      else document.getElementById('gcPanel').textContent='This game could not start. Please try again.';
-    }catch(error){document.getElementById('gcPanel').textContent='This game could not start. Please try again.';}
-  });
-})();
-</script>
-<script src="game-center.js"></script>
-<script src="game-center-plus.js"></script>
-<script src="game-center-expansion.js"></script>
-<script src="chcn-game-upgrade.js"></script>
-<script>
-(function () {
-  var gameId = new URLSearchParams(window.location.search).get("game") || "";
-  function exitDedicatedPlayer() {
-    if (window.parent === window) return;
-    window.parent.postMessage({
-      type: "GAMEWAVE_LEGACY_EXIT_V1",
-      version: 1,
-      game: gameId
-    }, window.location.origin);
+  var key=params.get('game')||'';
+  var engines={
+    legacy:{games:['memory','mines','merge','snake','simon','math','scramble','capitals','typing'],scripts:['game-center.js'],start:function(){if(typeof window.GCshow!=='function')throw new Error('Legacy game engine unavailable');window.GCshow(key,true);}},
+    plus:{games:['runner','catch'],scripts:['game-center-plus.js'],start:function(){if(typeof window.GCPlusStart!=='function')throw new Error('Action game engine unavailable');window.GCPlusStart(key);}},
+    expanded:{games:['pursuit','nightshift','moto','garden','forge','strikers','skybound','void','chess','cards'],scripts:['game-center-expansion.js','chcn-game-upgrade.js'],start:function(){if(typeof window.GCXStart!=='function')throw new Error('Expanded game engine unavailable');window.GCXStart(key);}}
+  };
+  var selected=Object.keys(engines).map(function(name){return engines[name];}).filter(function(engine){return engine.games.indexOf(key)>=0;})[0];
+  var panel=document.getElementById('gcPanel');
+  if(!selected){panel.textContent='This game is unavailable.';return;}
+  function loadScript(path){
+    return new Promise(function(resolve,reject){
+      var script=document.createElement('script');
+      script.src=path;
+      script.async=false;
+      script.onload=resolve;
+      script.onerror=function(){reject(new Error('Could not load the selected game engine.'));};
+      document.body.appendChild(script);
+    });
   }
-  // Replace retired legacy-lobby navigation with the outer GameWave player's
-  // single exit route. The GameWave toolbar remains the primary exit control.
-  window.GCquit = exitDedicatedPlayer;
-  window.GCPlusQuitGame = exitDedicatedPlayer;
-  window.GCXQuit = exitDedicatedPlayer;
+  function exitDedicatedPlayer(){
+    if(window.parent===window)return;
+    window.parent.postMessage({type:'GAMEWAVE_LEGACY_EXIT_V1',version:1,game:key},window.location.origin);
+  }
+  function launch(){
+    selected.scripts.reduce(function(chain,path){return chain.then(function(){return loadScript(path);});},Promise.resolve())
+      .then(function(){
+        // Expose only this player's exit route; do not mount the other game engines.
+        window.GCquit=exitDedicatedPlayer;
+        window.GCPlusQuitGame=exitDedicatedPlayer;
+        window.GCXQuit=exitDedicatedPlayer;
+        selected.start();
+      })
+      .catch(function(error){
+        console.error('[GameWave] Selected game failed to load:',error);
+        panel.textContent='This game could not start. Please try again.';
+      });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launch,{once:true});
+  else launch();
 })();
 </script>
 </body>
