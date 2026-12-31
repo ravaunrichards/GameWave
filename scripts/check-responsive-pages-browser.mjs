@@ -61,7 +61,13 @@ try {
       assert.ok(audit.rootWidth <= viewport.width + 2, viewport.name + " " + route + ": document must not overflow horizontally");
       assert.ok(audit.bodyWidth <= viewport.width + 2, viewport.name + " " + route + ": body must not overflow horizontally");
       assert.equal(audit.mainOverflowY, "visible", viewport.name + " " + route + ": page content must not be trapped in a clipped inner pane");
-      assert.notEqual(audit.shellOverflow, "hidden", viewport.name + " " + route + ": embedded app shell must not clip the document");
+      assert.notEqual(audit.shellOverflow, "hidden", viewport.name + " " + route + ": app shell must not clip the document");
+      if (audit.documentHeight > audit.viewportHeight + 2) {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const scrollY = await page.evaluate(() => window.scrollY);
+        assert.ok(scrollY > 0, viewport.name + " " + route + ": overflowing page content must be reachable by document scrolling");
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
       if (viewport.width <= 700) {
         assert.ok(audit.sidebarWidth >= viewport.width - 2, viewport.name + " " + route + ": navigation must use the full phone width");
         assert.ok(audit.mainWidth >= viewport.width - 2, viewport.name + " " + route + ": content must use the full phone width");
