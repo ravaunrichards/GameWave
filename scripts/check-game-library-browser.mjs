@@ -327,6 +327,23 @@ try {
     const last = region?.querySelector(".game-card:last-child");
     return Boolean(region && last && last.getBoundingClientRect().bottom <= region.getBoundingClientRect().bottom + 2);
   }, null, { timeout: 5000 });
+  await mobileLibrary.locator('[data-game-id="migrated-memory"]').click();
+  const mobileStage = mobileLibrary.locator(".game-launch-stage");
+  await mobileStage.waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await mobileLibrary.locator(".game-card").count(), 0, "Mobile launch must show only the selected game");
+  assert.equal(await mobileLibrary.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none",
+    "Mobile gameplay must hide the library navigation");
+  const mobileFrameAudit = await mobileLibrary.locator(".game-launch-viewport > *").evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const viewport = element.parentElement!.getBoundingClientRect();
+    return { width: bounds.width, height: bounds.height,
+      insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
+        bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1 };
+  });
+  assert.ok(mobileFrameAudit.width > 0 && mobileFrameAudit.height > 0 &&
+    mobileFrameAudit.width <= 392 && mobileFrameAudit.height <= 762,
+    "Mobile gameplay must scale to the available screen without oversized dimensions");
+  assert.equal(mobileFrameAudit.insideViewport, true, "Mobile gameplay must stay inside the visible play area");
   await mobileLibrary.close();
   console.log(JSON.stringify({ test: "game-library-scrollbar", desktop: true, mobile: true, lastGameReachable: true }));
 
