@@ -56,6 +56,16 @@ try {
       diagnostic.consoleErrors = consoleErrors;
       throw new Error(id + " did not render its player card: " + JSON.stringify(diagnostic) + "; " + error.message);
     }
+    const fitProbe = await page.evaluate(() => {
+      const card = document.querySelector("#gcPanel .gc-card");
+      const hookType = typeof window.GameWaveFitActiveGame;
+      try { if (hookType === "function") window.GameWaveFitActiveGame(); }
+      catch (error) { return { hookType, error: error.stack || error.message, card: Boolean(card) }; }
+      return { hookType, card: Boolean(card), scale: card?.dataset.gamewaveFitScale || null,
+        zoom: card?.style.zoom || null, width: card?.style.width || null };
+    });
+    console.log("GameWave fit hook probe:", id, JSON.stringify(fitProbe));
+    assert.equal(fitProbe.hookType, "function", id + " must load the viewport fitter before launch");
     await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 5000 });
     await page.waitForTimeout(120);
 
