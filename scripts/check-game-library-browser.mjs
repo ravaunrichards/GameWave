@@ -335,7 +335,7 @@ try {
     "Mobile gameplay must hide the library navigation");
   const mobileFrameAudit = await mobileLibrary.locator(".game-launch-viewport > *").evaluate(element => {
     const bounds = element.getBoundingClientRect();
-    const viewport = element.parentElement!.getBoundingClientRect();
+    const viewport = element.parentElement.getBoundingClientRect();
     return { width: bounds.width, height: bounds.height, viewportWidth: viewport.width, viewportHeight: viewport.height,
       insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
         bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1 };
@@ -355,7 +355,7 @@ try {
     const gameFrame = app.locator(".game-launch-viewport > *");
     const frameAudit = await gameFrame.evaluate(element => {
       const bounds = element.getBoundingClientRect();
-      const viewport = element.parentElement!.getBoundingClientRect();
+      const viewport = element.parentElement.getBoundingClientRect();
       return {
         width: bounds.width, height: bounds.height,
         insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
