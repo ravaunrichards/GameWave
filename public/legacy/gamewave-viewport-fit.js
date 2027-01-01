@@ -30,7 +30,7 @@
     frame = window.requestAnimationFrame(fitActiveGame);
   }
   var observer = new MutationObserver(scheduleFit);
-  observer.observe(panel, { childList: true, subtree: true, attributes: true });
+  observer.observe(panel, { childList: true, subtree: true });
   if (window.ResizeObserver) {
     var resizeObserver = new ResizeObserver(scheduleFit);
     resizeObserver.observe(panel);
