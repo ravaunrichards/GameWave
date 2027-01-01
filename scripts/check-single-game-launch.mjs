@@ -13,8 +13,8 @@ assert.match(player, /selected\.start\(\)/);
 assert.doesNotMatch(player, /<script src=["'](?:game-center|game-center-plus|game-center-expansion|chcn-game-upgrade)\.js["']/,
   "The player must not eagerly load all game engines into one runtime.");
 assert.match(player, /GAMEWAVE_LEGACY_EXIT_V1/);
-assert.match(player, /gamewave-viewport-fit\\.js/);
-assert.doesNotMatch(readFileSync("public/legacy/game-center.js", "utf8"), /scrollIntoView\\(/, "Dedicated gameplay must not trigger iframe page scrolling.");
+assert.match(player, /gamewave-viewport-fit\.js/);
+assert.doesNotMatch(readFileSync("public/legacy/game-center.js", "utf8"), /scrollIntoView\(/, "Dedicated gameplay must not trigger iframe page scrolling.");
 assert.match(readFileSync("public/legacy/gamewave-viewport-fit.js", "utf8"), /orientationchange/);
 assert.match(readFileSync("public/legacy/gamewave-viewport-fit.js", "utf8"), /gamewaveFitScale/);
 assert.match(player, /window\.GCquit=exitDedicatedPlayer/);
