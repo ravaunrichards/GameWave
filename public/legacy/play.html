@@ -7,8 +7,14 @@
 <title>GameWave — Game Player</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#101326;color:#f8fafc}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101326}
-body{padding:12px}#page-games{display:block!important}#gcPanel{max-width:100%;margin:0 auto}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;background:#101326}
+body{padding:0}
+main,#page-games{display:block!important;width:100%;height:100%;min-height:0;overflow:hidden}
+#gcPanel{position:relative;width:100%;height:100%;min-height:0;max-width:none;margin:0 auto;overflow:hidden}
+#gcPanel .gc-card{display:flex;flex-direction:column;width:100%;min-height:100%;height:auto;margin:0;border-radius:0;overflow:hidden}
+#gcPanel .gc-howto,#gcPanel .gc-tip{display:none!important}
+#gcPanel #gcBoard{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
 </style>
 </head>
 <body>
@@ -58,5 +64,6 @@ body{padding:12px}#page-games{display:block!important}#gcPanel{max-width:100%;ma
   else launch();
 })();
 </script>
+<script src="/legacy/gamewave-viewport-fit.js" defer></script>
 </body>
 </html>
