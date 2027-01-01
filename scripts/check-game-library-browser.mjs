@@ -334,6 +334,19 @@ try {
     await app.locator('[data-game-id="' + id + '"]').click();
     const stage = app.locator(".game-launch-stage");
     await stage.waitFor({ state: "visible", timeout: 10000 });
+    const gameFrame = app.locator(".game-launch-viewport > *");
+    const frameAudit = await gameFrame.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const viewport = element.parentElement!.getBoundingClientRect();
+      return {
+        width: bounds.width, height: bounds.height,
+        insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
+          bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1
+      };
+    });
+    assert.ok(frameAudit.width > 0 && frameAudit.height > 0 && frameAudit.width <= 1281 && frameAudit.height <= 761,
+      id + " must use the capped, comfortable game frame rather than an oversized surface");
+    assert.equal(frameAudit.insideViewport, true, id + " game frame must remain fully inside the responsive play viewport");
     assert.equal(await app.locator(".game-card").count(), 0, id + " launch must remove every other game card");
     assert.equal(await app.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none", id + " launch must hide the library navigation");
     assert.equal(await stage.getAttribute("data-windowed"), "false", id + " must start in the full-page gameplay view");
