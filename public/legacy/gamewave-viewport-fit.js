@@ -1,11 +1,11 @@
 (function () {
   'use strict';
-  var panel = document.getElementById('gcPanel');
-  if (!panel) return;
+  if (!document.getElementById('gcPanel')) return;
   var frame = 0;
   function fitActiveGame() {
     frame = 0;
-    var card = panel.querySelector('.gc-card');
+    var panel = document.getElementById('gcPanel');
+    var card = panel && panel.querySelector('.gc-card');
     if (!card) return;
     var viewportWidth = Math.max(1, document.documentElement.clientWidth || window.innerWidth || 1);
     var viewportHeight = Math.max(1, document.documentElement.clientHeight || window.innerHeight || 1);
@@ -35,10 +35,10 @@
     fitActiveGame();
   };
   var observer = new MutationObserver(scheduleFit);
-  observer.observe(panel, { childList: true, subtree: true });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
   if (window.ResizeObserver) {
     var resizeObserver = new ResizeObserver(scheduleFit);
-    resizeObserver.observe(panel);
+    resizeObserver.observe(document.documentElement);
   }
   window.addEventListener('resize', scheduleFit, { passive: true });
   window.addEventListener('orientationchange', scheduleFit, { passive: true });
