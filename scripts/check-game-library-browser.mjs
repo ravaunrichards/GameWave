@@ -34,7 +34,9 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
   const failures = [];
+  const consoleErrors = [];
   page.on("pageerror", error => failures.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
   for (const [id, expectedName] of legacyGames) {
     const startErrors = failures.length;
@@ -48,7 +50,7 @@ try {
         url: location.href,
         panelText: document.querySelector("#gcPanel")?.textContent?.slice(0, 500) ?? "",
         panelHtml: document.querySelector("#gcPanel")?.innerHTML?.slice(0, 1200) ?? "",
-        pageErrors: window.__gamewaveTestErrors ?? [],
+        pageErrors: failures, consoleErrors,
         scripts: Array.from(document.scripts).map(script => script.src).filter(Boolean)
       }));
       throw new Error(id + " did not render its player card: " + JSON.stringify(diagnostic) + "; " + error.message);
