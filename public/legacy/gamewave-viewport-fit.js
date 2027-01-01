@@ -29,6 +29,7 @@
     if (frame) return;
     frame = window.requestAnimationFrame(fitActiveGame);
   }
+  window.GameWaveFitActiveGame = scheduleFit;
   var observer = new MutationObserver(scheduleFit);
   observer.observe(panel, { childList: true, subtree: true });
   if (window.ResizeObserver) {
