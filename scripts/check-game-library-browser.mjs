@@ -34,14 +34,54 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
   const failures = [];
+  const consoleErrors = [];
   page.on("pageerror", error => failures.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
   for (const [id, expectedName] of legacyGames) {
     const startErrors = failures.length;
+    console.log("Launching viewport regression game:", id);
     await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
     const card = page.locator("#gcPanel .gc-card");
-    await card.waitFor({ state: "visible", timeout: 20000 });
-    await page.waitForTimeout(350);
+    try {
+      await card.waitFor({ state: "visible", timeout: 20000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        url: location.href,
+        panelText: document.querySelector("#gcPanel")?.textContent?.slice(0, 500) ?? "",
+        panelHtml: document.querySelector("#gcPanel")?.innerHTML?.slice(0, 1200) ?? "",
+        scripts: Array.from(document.scripts).map(script => script.src).filter(Boolean)
+      }));
+      diagnostic.pageErrors = failures;
+      diagnostic.consoleErrors = consoleErrors;
+      throw new Error(id + " did not render its player card: " + JSON.stringify(diagnostic) + "; " + error.message);
+    }
+    const fitProbe = await page.evaluate(() => {
+      const card = document.querySelector("#gcPanel .gc-card");
+      const hookType = typeof window.GameWaveFitActiveGame;
+      try { if (hookType === "function") window.GameWaveFitActiveGame(); }
+      catch (error) { return { hookType, error: error.stack || error.message, card: Boolean(card) }; }
+      return { hookType, card: Boolean(card), scale: card?.dataset.gamewaveFitScale || null,
+        zoom: card?.style.zoom || null, width: card?.style.width || null };
+    });
+    console.log("GameWave fit hook probe:", id, JSON.stringify(fitProbe));
+    assert.equal(fitProbe.hookType, "function", id + " must load the viewport fitter before launch");
+    await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 5000 });
+    await page.waitForTimeout(120);
+
+    const viewportFit = await page.locator("#gcPanel .gc-card").evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        width: window.innerWidth, height: window.innerHeight,
+        left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight,
+        scale: Number(element.dataset.gamewaveFitScale)
+      };
+    });
+    assert.ok(viewportFit.left >= -2 && viewportFit.top >= -2 && viewportFit.right <= viewportFit.width + 2 && viewportFit.bottom <= viewportFit.height + 2,
+      id + " gameplay card must fit the entire active viewport: " + JSON.stringify(viewportFit));
+    assert.ok(viewportFit.documentWidth <= viewportFit.width + 2 && viewportFit.documentHeight <= viewportFit.height + 2,
+      id + " must not require iframe page scrolling: " + JSON.stringify(viewportFit));
 
     const result = await page.locator("#gcPanel").evaluate(panel => {
       const cardElement = panel.querySelector(".gc-card");
@@ -560,6 +600,24 @@ try {
 
   assert.deepEqual(appErrors, [], "The GameWave navigation and direct launch flow must not produce uncaught errors");
   console.log(JSON.stringify({ test: "full-existing-library-launch-smoke", passed: true, legacyGames: legacyGames.length, firstPartyGames: 2, directLaunches: migratedCatalog.length + 2, uniqueCovers: coverAudit.unique, windowedRestore: true, dropdownNavigation: true, fullPageLayoutStudio: true }));
+  // Verify full-game fit on a phone in portrait and landscape.
+  for (const viewport of [{ width: 390, height: 640 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    for (const id of ["memory", "chess"]) {
+      await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
+      await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 15000 });
+      const fit = await page.locator("#gcPanel .gc-card").evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { width: innerWidth, height: innerHeight, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+          documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight };
+      });
+      assert.ok(fit.left >= -2 && fit.top >= -2 && fit.right <= fit.width + 2 && fit.bottom <= fit.height + 2,
+        id + " must fit " + viewport.width + "x" + viewport.height + ": " + JSON.stringify(fit));
+      assert.ok(fit.documentWidth <= fit.width + 2 && fit.documentHeight <= fit.height + 2,
+        id + " must not scroll at " + viewport.width + "x" + viewport.height + ": " + JSON.stringify(fit));
+    }
+  }
+
 } finally {
   await browser.close();
 }

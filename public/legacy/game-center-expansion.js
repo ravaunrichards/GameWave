@@ -242,7 +242,7 @@
     } else {
       ACTIVE.inst = mod.make(ACTIVE, document.getElementById('gcxDom'));
     }
-    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    if (global.GameWaveFitActiveGame) global.GameWaveFitActiveGame();
   };
 
   function stopActive() {

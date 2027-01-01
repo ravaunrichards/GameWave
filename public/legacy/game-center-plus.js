@@ -301,7 +301,7 @@
     bindInput();
     G.last = 0;
     G.raf = requestAnimationFrame(frame);
-    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    if (global.GameWaveFitActiveGame) global.GameWaveFitActiveGame();
   };
 
   function stopGame() {
