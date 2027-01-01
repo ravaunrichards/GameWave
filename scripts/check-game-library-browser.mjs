@@ -38,9 +38,21 @@ try {
 
   for (const [id, expectedName] of legacyGames) {
     const startErrors = failures.length;
+    console.log("Launching viewport regression game:", id);
     await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
     const card = page.locator("#gcPanel .gc-card");
-    await card.waitFor({ state: "visible", timeout: 20000 });
+    try {
+      await card.waitFor({ state: "visible", timeout: 20000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        url: location.href,
+        panelText: document.querySelector("#gcPanel")?.textContent?.slice(0, 500) ?? "",
+        panelHtml: document.querySelector("#gcPanel")?.innerHTML?.slice(0, 1200) ?? "",
+        pageErrors: window.__gamewaveTestErrors ?? [],
+        scripts: Array.from(document.scripts).map(script => script.src).filter(Boolean)
+      }));
+      throw new Error(id + " did not render its player card: " + JSON.stringify(diagnostic) + "; " + error.message);
+    }
     await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 5000 });
     await page.waitForTimeout(120);
 
