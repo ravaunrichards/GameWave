@@ -159,7 +159,7 @@
     h+='</div><div id="gcPanel"></div></div>';
     el.innerHTML=h; var w=el.querySelector('.gc-wrap'); if(w) applyTheme(w);
   }
-  window.GCshow=function(k,forceNew){ CUR=k; var panel=document.getElementById('gcPanel'); if(!panel){ renderGames(); panel=document.getElementById('gcPanel'); } var w=document.querySelector('.gc-wrap'); if(w) applyTheme(w); var saved=(!forceNew&&hasSave(k)&&RESTORERS[k])?getSave(k):null; var start=STARTERS[k]; if(typeof start==='function') start(saved); if(panel){ try{ panel.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} } };
+  window.GCshow=function(k,forceNew){ CUR=k; var panel=document.getElementById('gcPanel'); if(!panel){ renderGames(); panel=document.getElementById('gcPanel'); } var w=document.querySelector('.gc-wrap'); if(w) applyTheme(w); var saved=(!forceNew&&hasSave(k)&&RESTORERS[k])?getSave(k):null; var start=STARTERS[k]; if(typeof start==='function') start(saved); // Dedicated GameWave player owns a fixed viewport; never scroll the iframe page to the game panel. };
   function panelHtml(k,inner){ var g=gmeta(k); var bar='<div class="gc-bar"><h3 style="margin:0;">'+g.emo+' '+esc(g.name)+'</h3></div>'; return '<div class="gc-card">'+bar+ctrlBar(k)+howto(g.help)+tipHtml(k)+'<div id="gcBoard">'+inner+'</div></div>'; }
   function setPanel(html){ var p=document.getElementById('gcPanel'); if(p) p.innerHTML=html; }
   function setBoard(html){ var b=document.getElementById('gcBoard'); if(b) b.innerHTML=html; }
