@@ -261,6 +261,23 @@ try {
   assert.equal(coverAudit.unique, 23, "Cover illustrations must never be mismatched or shared");
   assert.equal(coverAudit.accessible, true, "Every cover must expose accessible identifying text");
 
+  const thumbnailFitAudit = await app.locator("[data-game-cover]").evaluateAll(covers => covers.map(cover => {
+    const art = cover.closest(".premium-game-art");
+    const image = cover.getBoundingClientRect();
+    const frame = art?.getBoundingClientRect();
+    const style = getComputedStyle(cover);
+    return {
+      game: cover.getAttribute("data-game-cover"),
+      fillsCard: Boolean(frame && Math.abs(image.left - frame.left) <= 1 && Math.abs(image.top - frame.top) <= 1 &&
+        Math.abs(image.width - frame.width) <= 1 && Math.abs(image.height - frame.height) <= 1),
+      positioned: style.position,
+      display: style.display
+    };
+  }));
+  assert.equal(thumbnailFitAudit.length, 23, "Every game must have a thumbnail fit measurement");
+  assert.ok(thumbnailFitAudit.every(item => item.fillsCard && item.positioned === "absolute" && item.display !== "none"),
+    "Every game thumbnail must cover its entire card artwork frame without shrinking or leaving letterbox gaps");
+
   const libraryScroll = app.locator(".library-scroll-region");
   const desktopScrollAudit = await libraryScroll.evaluate(element => ({
     clientHeight: element.clientHeight,
@@ -287,6 +304,15 @@ try {
   const mobileLibrary = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await mobileLibrary.goto(baseURL, { waitUntil: "networkidle", timeout: 60000 });
   await mobileLibrary.getByRole("button", { name: "Explore games" }).click();
+  const mobileThumbnailAudit = await mobileLibrary.locator("[data-game-cover]").evaluateAll(covers => covers.map(cover => {
+    const art = cover.closest(".premium-game-art");
+    const image = cover.getBoundingClientRect();
+    const frame = art?.getBoundingClientRect();
+    return Boolean(frame && Math.abs(image.left - frame.left) <= 1 && Math.abs(image.top - frame.top) <= 1 &&
+      Math.abs(image.width - frame.width) <= 1 && Math.abs(image.height - frame.height) <= 1);
+  }));
+  assert.equal(mobileThumbnailAudit.length, 23, "All 23 game covers must be present on mobile");
+  assert.ok(mobileThumbnailAudit.every(Boolean), "Every mobile thumbnail must fill its card artwork frame");
   const mobileScroll = mobileLibrary.locator(".library-scroll-region");
   const mobileAudit = await mobileScroll.evaluate(element => ({
     clientHeight: element.clientHeight,
