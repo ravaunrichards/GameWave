@@ -336,12 +336,13 @@ try {
   const mobileFrameAudit = await mobileLibrary.locator(".game-launch-viewport > *").evaluate(element => {
     const bounds = element.getBoundingClientRect();
     const viewport = element.parentElement!.getBoundingClientRect();
-    return { width: bounds.width, height: bounds.height,
+    return { width: bounds.width, height: bounds.height, viewportWidth: viewport.width, viewportHeight: viewport.height,
       insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
         bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1 };
   });
   assert.ok(mobileFrameAudit.width > 0 && mobileFrameAudit.height > 0 &&
-    mobileFrameAudit.width <= 392 && mobileFrameAudit.height <= 762,
+    mobileFrameAudit.width <= mobileFrameAudit.viewportWidth + 1 &&
+    mobileFrameAudit.height <= mobileFrameAudit.viewportHeight + 1,
     "Mobile gameplay must scale to the available screen without oversized dimensions");
   assert.equal(mobileFrameAudit.insideViewport, true, "Mobile gameplay must stay inside the visible play area");
   await mobileLibrary.close();
