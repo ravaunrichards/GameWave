@@ -730,3 +730,34 @@ body { min-height: 100dvh; }
   .game-launch-viewport>iframe,
   .game-launch-viewport>:not(iframe){width:100%;height:100%;max-width:100%;max-height:100%}
 }
+
+
+/* GameWave gameplay viewport: keep every game inside the available stage. */
+.game-launch-stage,.game-launch-viewport{min-width:0;min-height:0;overscroll-behavior:none}
+.game-launch-viewport{height:calc(100% - 64px);max-height:calc(100% - 64px)}
+.game-launch-viewport>iframe{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+.game-launch-viewport> :not(iframe){box-sizing:border-box;min-width:0;min-height:0;overflow:hidden}
+.game-launch-stage:fullscreen .game-launch-toolbar{min-height:52px;padding-top:6px;padding-bottom:6px}
+.game-launch-stage:fullscreen .game-launch-viewport{height:calc(100% - 52px);max-height:calc(100% - 52px)}
+.neon-drift-premium,.orbit-breaker-premium{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;max-height:100%;margin:0;overflow:hidden;box-sizing:border-box}
+.neon-drift-premium .neon-stage,.orbit-breaker-premium .orbit-stage{flex:1 1 auto;min-height:0;max-height:none;display:flex;align-items:center;justify-content:center}
+.neon-drift-premium .neon-drift-canvas,.orbit-breaker-premium .orbit-canvas{width:100%;height:100%;max-height:none;object-fit:contain}
+.neon-drift-premium .neon-control-row,.orbit-breaker-premium .orbit-control-row{flex:0 0 auto}
+.nightshift3d{min-width:0;min-height:0}
+.nightshift3d-stage{min-height:0}
+@media(max-height:720px){
+ .nightshift3d-topline{padding:5px 9px}
+ .nightshift3d-garage{gap:7px;padding:6px 9px}
+ .nightshift3d-garage-paints{gap:4px}
+ .nightshift3d-paint-options button{min-width:42px;padding:3px}
+ .nightshift3d-paint-options button>span{width:17px;height:17px}
+ .nightshift3d-settings{gap:9px;padding:5px 9px}
+ .nightshift3d-controls{padding:5px 9px;gap:8px}
+}
+@media(max-height:560px){
+ .nightshift3d-garage{display:none}
+ .nightshift3d-settings{padding:3px 8px}
+ .nightshift3d-settings p{display:none}
+ .game-launch-toolbar{min-height:48px;padding:4px 8px}
+ .game-launch-stage:fullscreen .game-launch-viewport{height:calc(100% - 48px);max-height:calc(100% - 48px)}
+}
