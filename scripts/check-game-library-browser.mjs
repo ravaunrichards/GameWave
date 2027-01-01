@@ -261,6 +261,23 @@ try {
   assert.equal(coverAudit.unique, 23, "Cover illustrations must never be mismatched or shared");
   assert.equal(coverAudit.accessible, true, "Every cover must expose accessible identifying text");
 
+  const thumbnailFitAudit = await app.locator("[data-game-cover]").evaluateAll(covers => covers.map(cover => {
+    const art = cover.closest(".premium-game-art");
+    const image = cover.getBoundingClientRect();
+    const frame = art?.getBoundingClientRect();
+    const style = getComputedStyle(cover);
+    return {
+      game: cover.getAttribute("data-game-cover"),
+      fillsCard: Boolean(frame && Math.abs(image.left - frame.left) <= 1 && Math.abs(image.top - frame.top) <= 1 &&
+        Math.abs(image.width - frame.width) <= 1 && Math.abs(image.height - frame.height) <= 1),
+      positioned: style.position,
+      display: style.display
+    };
+  }));
+  assert.equal(thumbnailFitAudit.length, 23, "Every game must have a thumbnail fit measurement");
+  assert.ok(thumbnailFitAudit.every(item => item.fillsCard && item.positioned === "absolute" && item.display !== "none"),
+    "Every game thumbnail must cover its entire card artwork frame without shrinking or leaving letterbox gaps");
+
   const libraryScroll = app.locator(".library-scroll-region");
   const desktopScrollAudit = await libraryScroll.evaluate(element => ({
     clientHeight: element.clientHeight,
@@ -287,6 +304,15 @@ try {
   const mobileLibrary = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await mobileLibrary.goto(baseURL, { waitUntil: "networkidle", timeout: 60000 });
   await mobileLibrary.getByRole("button", { name: "Explore games" }).click();
+  const mobileThumbnailAudit = await mobileLibrary.locator("[data-game-cover]").evaluateAll(covers => covers.map(cover => {
+    const art = cover.closest(".premium-game-art");
+    const image = cover.getBoundingClientRect();
+    const frame = art?.getBoundingClientRect();
+    return Boolean(frame && Math.abs(image.left - frame.left) <= 1 && Math.abs(image.top - frame.top) <= 1 &&
+      Math.abs(image.width - frame.width) <= 1 && Math.abs(image.height - frame.height) <= 1);
+  }));
+  assert.equal(mobileThumbnailAudit.length, 23, "All 23 game covers must be present on mobile");
+  assert.ok(mobileThumbnailAudit.every(Boolean), "Every mobile thumbnail must fill its card artwork frame");
   const mobileScroll = mobileLibrary.locator(".library-scroll-region");
   const mobileAudit = await mobileScroll.evaluate(element => ({
     clientHeight: element.clientHeight,
@@ -301,6 +327,24 @@ try {
     const last = region?.querySelector(".game-card:last-child");
     return Boolean(region && last && last.getBoundingClientRect().bottom <= region.getBoundingClientRect().bottom + 2);
   }, null, { timeout: 5000 });
+  await mobileLibrary.locator('[data-game-id="migrated-memory"]').click();
+  const mobileStage = mobileLibrary.locator(".game-launch-stage");
+  await mobileStage.waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await mobileLibrary.locator(".game-card").count(), 0, "Mobile launch must show only the selected game");
+  assert.equal(await mobileLibrary.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none",
+    "Mobile gameplay must hide the library navigation");
+  const mobileFrameAudit = await mobileLibrary.locator(".game-launch-viewport > *").evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const viewport = element.parentElement.getBoundingClientRect();
+    return { width: bounds.width, height: bounds.height, viewportWidth: viewport.width, viewportHeight: viewport.height,
+      insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
+        bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1 };
+  });
+  assert.ok(mobileFrameAudit.width > 0 && mobileFrameAudit.height > 0 &&
+    mobileFrameAudit.width <= mobileFrameAudit.viewportWidth + 1 &&
+    mobileFrameAudit.height <= mobileFrameAudit.viewportHeight + 1,
+    "Mobile gameplay must scale to the available screen without oversized dimensions");
+  assert.equal(mobileFrameAudit.insideViewport, true, "Mobile gameplay must stay inside the visible play area");
   await mobileLibrary.close();
   console.log(JSON.stringify({ test: "game-library-scrollbar", desktop: true, mobile: true, lastGameReachable: true }));
 
@@ -308,6 +352,19 @@ try {
     await app.locator('[data-game-id="' + id + '"]').click();
     const stage = app.locator(".game-launch-stage");
     await stage.waitFor({ state: "visible", timeout: 10000 });
+    const gameFrame = app.locator(".game-launch-viewport > *");
+    const frameAudit = await gameFrame.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const viewport = element.parentElement.getBoundingClientRect();
+      return {
+        width: bounds.width, height: bounds.height,
+        insideViewport: bounds.left >= viewport.left - 1 && bounds.top >= viewport.top - 1 &&
+          bounds.right <= viewport.right + 1 && bounds.bottom <= viewport.bottom + 1
+      };
+    });
+    assert.ok(frameAudit.width > 0 && frameAudit.height > 0 && frameAudit.width <= 1281 && frameAudit.height <= 761,
+      id + " must use the capped, comfortable game frame rather than an oversized surface");
+    assert.equal(frameAudit.insideViewport, true, id + " game frame must remain fully inside the responsive play viewport");
     assert.equal(await app.locator(".game-card").count(), 0, id + " launch must remove every other game card");
     assert.equal(await app.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none", id + " launch must hide the library navigation");
     assert.equal(await stage.getAttribute("data-windowed"), "false", id + " must start in the full-page gameplay view");
