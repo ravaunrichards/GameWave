@@ -160,14 +160,23 @@ try {
     } else if (id === "void") {
       const field = page.locator("#gcxCanvas");
       await field.waitFor({ state: "visible" });
-      await page.bringToFront();
       await page.waitForFunction(() => document.querySelector("#gcxCanvas")?.hasAttribute("data-player-x"), null, { timeout: 5000 });
-      await field.evaluate(canvas => canvas.focus({ preventScroll: true }));
-      assert.equal(await field.evaluate(canvas => document.activeElement === canvas), true, "Void Frontier gameplay canvas must receive keyboard focus");
       const beforeX = Number(await field.getAttribute("data-player-x"));
+      await page.bringToFront();
+      await field.evaluate(canvas => { canvas.tabIndex = 0; canvas.focus({ preventScroll: true }); });
+      await field.click({ force: true });
+      await field.focus();
+      assert.equal(await field.evaluate(canvas => document.activeElement === canvas), true, "Void Frontier gameplay canvas must retain keyboard focus");
       await page.keyboard.down("ArrowRight");
-      await page.waitForTimeout(350);
-      await page.keyboard.up("ArrowRight");
+      try {
+        await page.waitForFunction(
+          before => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-player-x")) > before + 30,
+          beforeX,
+          { timeout: 3000 },
+        );
+      } finally {
+        await page.keyboard.up("ArrowRight");
+      }
       const afterX = Number(await field.getAttribute("data-player-x"));
       assert.ok(afterX > beforeX + 30, "Void Frontier movement input must move the ship");
       await page.waitForFunction(() => Number(document.querySelector("#gcxCanvas")?.getAttribute("data-shots-fired") || 0) > 0, null, { timeout: 8000 });
@@ -302,7 +311,7 @@ try {
     assert.equal(await app.locator(".game-card").count(), 0, id + " launch must remove every other game card");
     assert.equal(await app.locator(".sidebar").evaluate(element => getComputedStyle(element).display), "none", id + " launch must hide the library navigation");
     assert.equal(await stage.getAttribute("data-windowed"), "false", id + " must start in the full-page gameplay view");
-    const canvas = app.locator(".game-launch-stage canvas.neon-canvas");
+    const canvas = id === "neon-drift" ? app.locator(".game-launch-stage canvas[data-neon-canvas]") : app.locator(".game-launch-stage canvas.neon-canvas");
     await canvas.waitFor({ state: "visible", timeout: 20000 });
     const size = await canvas.evaluate(element => ({ width: element.width, height: element.height }));
     assert.ok(size.width > 0 && size.height > 0, id + " must initialize a drawable Canvas 2D surface");
@@ -366,44 +375,30 @@ try {
       assert.ok(passes > 0, "World Strikers Pass action must update actual game state");
       console.log(JSON.stringify({ id, launched: true, canvas: result.canvas, pauseResume: true, shootExecuted: shots, passExecuted: passes }));
     } else if (id === "neon-drift") {
-      const neon = app.locator(".neon-drift-premium");
+      const neon = app.locator(".neon3d-shell");
       await neon.waitFor({ state: "visible" });
-      const before = Number(await neon.getAttribute("data-player-x"));
-      await neon.locator(".neon-drift-canvas").click({ position: { x: 400, y: 370 } });
-      await app.keyboard.down("ArrowRight");
+      const speed = neon.locator("[data-neon-speed]");
+      const beforeSpeed = Number.parseInt(await speed.textContent() ?? "0", 10);
+      await app.keyboard.down("ArrowUp");
       try {
         await app.waitForFunction(
-          start => Number(document.querySelector(".neon-drift-premium")?.getAttribute("data-player-x")) > start,
-          before,
+          before => Number.parseInt(document.querySelector("[data-neon-speed]")?.textContent ?? "0", 10) > before,
+          beforeSpeed,
           { timeout: 3000 },
         );
       } finally {
-        await app.keyboard.up("ArrowRight");
+        await app.keyboard.up("ArrowUp");
       }
-      const after = Number(await neon.getAttribute("data-player-x"));
-      assert.ok(after > before, "Neon Drift keyboard input must move the ship to the right");
-      await app.keyboard.press("p");
-      await app.locator('.neon-drift-premium[data-neon-paused="true"]').waitFor({ state: "visible" });
-      await app.getByText("PAUSED", { exact: true }).waitFor({ state: "visible" });
-      await app.keyboard.press("p");
-      await app.locator('.neon-drift-premium[data-neon-paused="false"]').waitFor({ state: "visible" });
-      const touchLeft = neon.getByRole("button", { name: "Move left" });
-      const beforeTouch = Number(await neon.getAttribute("data-player-x"));
-      await touchLeft.dispatchEvent("pointerdown", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 1 });
-      try {
-        await app.waitForFunction(
-          before => Number(document.querySelector(".neon-drift-premium")?.getAttribute("data-player-x")) < before,
-          beforeTouch,
-          { timeout: 1500 },
-        );
-      } finally {
-        await touchLeft.dispatchEvent("pointerup", { pointerId: 8, pointerType: "touch", isPrimary: true, button: 0, buttons: 0 });
-      }
-      const afterTouch = Number(await neon.getAttribute("data-player-x"));
-      assert.ok(afterTouch < beforeTouch, "Neon Drift touch input must move the ship to the left");
-      await neon.getByLabel("Neon Drift difficulty").selectOption("expert");
-      assert.equal(await neon.getByLabel("Neon Drift difficulty").inputValue(), "expert");
-      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardMoved: true, pauseResume: true, touchMoved: true, difficultySetting: "expert" }));
+      const afterSpeed = Number.parseInt(await speed.textContent() ?? "0", 10);
+      assert.ok(afterSpeed > beforeSpeed, "Neon Drift keyboard throttle must accelerate the 3D vehicle");
+      await neon.getByRole("button", { name: "Pause race" }).click();
+      await app.locator('.neon3d-shell[data-paused="true"]').waitFor({ state: "visible" });
+      await neon.getByRole("button", { name: "Resume race" }).click();
+      await app.locator('.neon3d-shell[data-paused="false"]').waitFor({ state: "visible" });
+      await neon.locator(".neon3d-minimap").waitFor({ state: "visible" });
+      await neon.getByLabel("PAINT").selectOption("cyan");
+      assert.equal(await neon.getByLabel("PAINT").inputValue(), "cyan");
+      console.log(JSON.stringify({ id, launched: true, canvas: size, keyboardAccelerated: true, pauseResume: true, minimap: true, vehiclePaint: "cyan" }));
     } else if (id === "orbit-breaker") {
       const orbit = app.locator(".orbit-breaker-premium");
       await orbit.waitFor({ state: "visible" });

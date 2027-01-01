@@ -101,3 +101,23 @@ TIKORA's controlled production deployment order, mandatory release gates and rol
 - GameWave source module 023 mirrors TIKORA migration 235 and is registered with the numbered source migration manifest. The TIKORA production release gate now requires migration 235.
 - The browser recorder retains local downloads and offers private cloud saving/playback only to the active authenticated GameWave room host. It uses the existing TIKORA publishable client and expiring signed URLs; no public replay URLs or LiveKit Egress credentials are introduced.
 - The coordinated TIKORA and GameWave changes must pass exact-head CI, and the TIKORA migration must be applied through the normal controlled production release before cloud replay UI is deployed.
+
+## Neon Drift selected-game upgrade — 2026-12-31
+
+A scoped implementation branch `feat/neon-drift-3d-upgrade` adds an original WebGL 3D solo racing edition while preserving the existing 2D deterministic multiplayer mode and classic fallback. The new mode includes a neon circuit, chase camera, stylized 3D car/city geometry, steering/throttle/brake/handbrake simulation, drift scoring, three-lap time attack, local best-score persistence, paint selection, responsive HUD, touch controls and standard gamepad steering/triggers. This is a game-specific client-side increment and does not alter TIKORA's shared database, Auth, LiveKit, migrations or other games.
+
+**Acceptance status: IMPLEMENTED IN BRANCH; NOT YET PRODUCTION-ACCEPTED.** Exact-head typecheck/build, standard test suite, browser playthrough, WebGL fallback/context-loss, real Android/mobile layout, physical Bluetooth/USB controller matrix and a production deployment verification are still required. The existing multiplayer implementation remains the existing 2D server-authoritative survival mode; the new 3D time-attack mode is solo.
+
+- The Neon Drift 3D garage now supports Street Coupe, GT Sport and Drift Spec vehicle geometry profiles; Sprint/Circuit/Endurance race lengths; persistent paint and garage preferences; and stock/Stage 1/Stage 2 engine, handling and drift tuning that changes the simulation parameters.
+
+
+## Neon Drift 3D verification snapshot — 2026-12-31
+
+- Branch: `feat/neon-drift-3d-upgrade`; verified implementation head: `170d137fc8090a5d2063e49d568884e309c1a29d`.
+- GameWave CI run 667: PASS — exact code head above. TIKORA Integration Contract run 214: PASS — exact code head above.
+- Verified in CI: npm audit, 23 migration checks/materialization, GameWave integrity/unit checks, Neon Drift simulation checks at browser frame cadence, TypeScript, production build, Deno checks/tests for existing GameWave Edge Functions, embedded TIKORA route/profile sync, desktop/mobile Chromium WebGL gameplay, drift scoring, pause/restart, touch input, WebGL fallback, garage selection/tuning/race modes, all-game launch regression, 3D benchmark, device compatibility lab, and adaptive graphics quality.
+- Neon Drift 3D solo mode includes Street Coupe / GT Sport / Drift Spec vehicle profiles, paint selection, engine/handling/drift upgrades, Sprint (1 lap), Circuit (3 laps), Endurance (5 laps), speed/RPM/lap/drift/time HUD, minimap, keyboard/touch/gamepad controls, local best-score persistence, and classic 2D fallback. Existing 2D server-authoritative multiplayer mode is preserved and remains separate from the new 3D solo mode.
+- No TIKORA database schema, migration, Supabase project, Auth tenant, LiveKit project, production secret, payment provider, or unrelated GameWave title was modified.
+- **Production acceptance remains blocked:** CI uses Chromium/SwiftShader and simulated touch; it does not certify a physical Android/iOS device, real Bluetooth/USB controller, thermal/performance behavior, real device audio, or production deployment. Keep PR #51 in draft and do not merge/release until physical device/controller QA and owner release approval are recorded.
+
+- Procedural sound effects are generated locally through Web Audio after a user gesture: engine pitch/filter follow speed, tire-slip sound follows drift state, and a player-facing mute/enable control is available. No licensed music or external audio assets are bundled. Latest CI after this audio implementation: GameWave run 663 and TIKORA Integration Contract run 214 both pass on code head `170d137fc8090a5d2063e49d568884e309c1a29d`.
