@@ -41,7 +41,22 @@ try {
     await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
     const card = page.locator("#gcPanel .gc-card");
     await card.waitFor({ state: "visible", timeout: 20000 });
-    await page.waitForTimeout(350);
+    await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 5000 });
+    await page.waitForTimeout(120);
+
+    const viewportFit = await page.locator("#gcPanel .gc-card").evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        width: window.innerWidth, height: window.innerHeight,
+        left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight,
+        scale: Number(element.dataset.gamewaveFitScale)
+      };
+    });
+    assert.ok(viewportFit.left >= -2 && viewportFit.top >= -2 && viewportFit.right <= viewportFit.width + 2 && viewportFit.bottom <= viewportFit.height + 2,
+      id + " gameplay card must fit the entire active viewport: " + JSON.stringify(viewportFit));
+    assert.ok(viewportFit.documentWidth <= viewportFit.width + 2 && viewportFit.documentHeight <= viewportFit.height + 2,
+      id + " must not require iframe page scrolling: " + JSON.stringify(viewportFit));
 
     const result = await page.locator("#gcPanel").evaluate(panel => {
       const cardElement = panel.querySelector(".gc-card");
@@ -560,6 +575,24 @@ try {
 
   assert.deepEqual(appErrors, [], "The GameWave navigation and direct launch flow must not produce uncaught errors");
   console.log(JSON.stringify({ test: "full-existing-library-launch-smoke", passed: true, legacyGames: legacyGames.length, firstPartyGames: 2, directLaunches: migratedCatalog.length + 2, uniqueCovers: coverAudit.unique, windowedRestore: true, dropdownNavigation: true, fullPageLayoutStudio: true }));
+  // Verify full-game fit on a phone in portrait and landscape.
+  for (const viewport of [{ width: 390, height: 640 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    for (const id of ["memory", "chess"]) {
+      await page.goto(baseURL + "/legacy/play.html?game=" + encodeURIComponent(id), { waitUntil: "load", timeout: 45000 });
+      await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 15000 });
+      const fit = await page.locator("#gcPanel .gc-card").evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return { width: innerWidth, height: innerHeight, left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+          documentWidth: document.documentElement.scrollWidth, documentHeight: document.documentElement.scrollHeight };
+      });
+      assert.ok(fit.left >= -2 && fit.top >= -2 && fit.right <= fit.width + 2 && fit.bottom <= fit.height + 2,
+        id + " must fit " + viewport.width + "x" + viewport.height + ": " + JSON.stringify(fit));
+      assert.ok(fit.documentWidth <= fit.width + 2 && fit.documentHeight <= fit.height + 2,
+        id + " must not scroll at " + viewport.width + "x" + viewport.height + ": " + JSON.stringify(fit));
+    }
+  }
+
 } finally {
   await browser.close();
 }
