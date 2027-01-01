@@ -637,9 +637,45 @@ body { min-height: 100dvh; }
   }
 }
 
+/* Neon Drift 3D circuit: responsive full-stage renderer and accessible controls. */
+.neon3d-shell{width:100%;min-height:calc(100dvh - 64px);padding:clamp(10px,2vw,24px);display:grid;grid-template-rows:auto minmax(320px,1fr) auto auto;gap:14px;background:radial-gradient(ellipse at 50% 0,#1c1745 0,#080d1c 66%);color:#f4f5ff}
+.neon3d-header{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px}
+.neon3d-header h2{margin:3px 0;font-size:clamp(22px,4vw,38px);letter-spacing:.16em}
+.neon3d-header small,.neon3d-score small{color:#91a3c7;font-size:10px;letter-spacing:.14em}
+.neon3d-score{text-align:right;display:grid;gap:4px}.neon3d-score b{font-size:clamp(20px,3vw,30px);color:#8cecff;font-variant-numeric:tabular-nums}
+.neon3d-stage{position:relative;min-height:320px;overflow:hidden;border:1px solid #6e6bff77;border-radius:18px;background:#070b1b;box-shadow:0 18px 70px #02040e99,inset 0 0 30px #3a2d8b33}
+.neon3d-stage canvas{display:block;width:100%;height:100%;min-height:320px;touch-action:none}
+.neon3d-hud{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;pointer-events:none}
+.neon3d-hud span{min-width:86px;padding:8px 11px;border:1px solid #9c8aff55;border-radius:10px;background:#080d20d9;backdrop-filter:blur(10px);display:grid;gap:3px}
+.neon3d-hud small{font-size:8px;letter-spacing:.13em;color:#9aaad0}.neon3d-hud b{font-size:15px;color:#f6f7ff;font-variant-numeric:tabular-nums}.neon3d-hud i{font-size:8px;color:#91eaff;font-style:normal}
+.neon3d-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.neon3d-touch{display:flex;gap:8px}.neon3d-controls button,.neon3d-controls select{min-height:42px}
+.neon3d-touch button{min-width:48px;padding:9px 13px;border:1px solid #7f75d877;border-radius:10px;background:#171b3a;color:#fff;font-weight:850;touch-action:none;user-select:none}
+.neon3d-touch .neon3d-gas{background:linear-gradient(135deg,#087d9d,#1762b5);border-color:#5ce6ff}
+.neon3d-controls label{display:flex;align-items:center;gap:7px;color:#aab5d4;font-size:10px;font-weight:800;letter-spacing:.1em}
+.neon3d-controls select{background:#111832;color:#fff;border:1px solid #6d6caa;border-radius:8px;padding:6px}
+.neon3d-help{margin:0;color:#9ca9c8;font-size:11px;text-align:center}
+.neon3d-overlay,.neon3d-message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:#060a1bdc;backdrop-filter:blur(9px);padding:20px}
+.neon3d-overlay h3{font-size:clamp(24px,4vw,42px);letter-spacing:.15em;margin:0;color:#a9efff}
+.neon3d-overlay p,.neon3d-message p{color:#c2cbe3}
+.neon3d-message{inset:auto 12px 12px;max-width:620px;margin:auto;border:1px solid #f0bd6c88;border-radius:14px;background:#12182aef}
+.neon3d-message button{margin:3px}
+@media(max-width:650px){.neon3d-header{grid-template-columns:1fr auto}.neon3d-header>div:nth-child(2){grid-column:1/-1;grid-row:1}.neon3d-header>button{grid-column:1;grid-row:2;justify-self:start}.neon3d-score{grid-column:2;grid-row:2}.neon3d-stage{min-height:360px}.neon3d-stage canvas{min-height:360px}.neon3d-controls{justify-content:center}.neon3d-controls label{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.neon3d-shell *{scroll-behavior:auto!important}}
 
-/* Accessible independent launch controls: cover/PLAY and the trailing arrow
-   are separate real buttons, each wired to the same game-specific launch path. */
+.neon3d-minimap{position:absolute;right:14px;bottom:14px;width:118px;height:118px;padding:7px;border:1px solid #6e9bbf77;border-radius:14px;background:#070d20d9;backdrop-filter:blur(8px);display:grid;place-items:center;pointer-events:none}
+.neon3d-minimap svg{width:100%;height:90px}.neon3d-minimap small{font-size:8px;letter-spacing:.15em;color:#9fb9d7}
+@media(max-width:560px){.neon3d-minimap{width:86px;height:86px;right:8px;bottom:8px}.neon3d-minimap svg{height:62px}.neon3d-minimap small{font-size:7px}}
+
+.neon3d-garage{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:10px;padding:12px 14px;border:1px solid #6e9bbf55;border-radius:14px;background:linear-gradient(135deg,#111a35,#17122f)}
+.neon3d-garage strong{grid-column:1/-1;color:#a6eaff;font-size:11px;letter-spacing:.16em}
+.neon3d-garage label{display:grid;gap:5px;color:#9fb0d1;font-size:9px;font-weight:850;letter-spacing:.1em}
+.neon3d-garage select{min-width:0;width:100%;min-height:40px;background:#080f25;color:#fff;border:1px solid #5d6d9c;border-radius:8px;padding:6px;font-size:11px}
+.neon3d-garage button{min-height:40px;white-space:nowrap}
+@media(max-width:760px){.neon3d-garage{grid-template-columns:repeat(2,minmax(0,1fr))}.neon3d-garage strong{grid-column:1/-1}.neon3d-garage button{grid-column:1/-1}}
+
+
+/* Accessible independent launch controls merged from GameWave #47. */
 .premium-game-card{display:flex;flex-direction:column;min-width:0;text-align:left}
 .premium-game-art{width:100%;border:0;padding:0;text-align:inherit;display:block}
 .game-art-launch{position:absolute;inset:0;z-index:5;width:100%;height:100%;border:0;border-radius:0;background:transparent;color:inherit;display:block;padding:0}
@@ -651,3 +687,26 @@ body { min-height: 100dvh; }
 .game-arrow-launch:hover,.game-arrow-launch:focus-visible{background:rgba(147,102,230,.3);border-color:#d8bcff;transform:translateX(2px);outline:none}
 .game-arrow-launch:focus-visible{outline:2px solid #e5ccff;outline-offset:2px}
 @media(max-width:420px){.game-art-play{right:8px;bottom:8px;padding:7px 9px;font-size:8px}.game-arrow-launch{width:34px;height:34px;flex-basis:34px}}
+
+/* Nightshift Racing event and tuning expansion. */
+.nightshift3d-race-setup{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:11px 14px;background:linear-gradient(110deg,#151f2e,#0b1420);border-top:1px solid #ffffff18;border-bottom:1px solid #ffffff12}
+.nightshift3d-race-setup label{display:grid;gap:6px;min-width:155px;color:#b9c7d8;font-size:10px}
+.nightshift3d-race-setup select{min-height:35px;border:1px solid #ffffff25;border-radius:7px;padding:7px;background:#121e2d;color:#f3f5f8;font:inherit}
+.nightshift3d-race-setup p{flex:1 1 190px;margin:0;color:#8594a8;font-size:9px;line-height:1.5}
+.nightshift3d-race-setup button,.nightshift3d-apply-upgrades{min-height:35px;border:1px solid #d8b36f66;border-radius:8px;padding:8px 12px;background:#b48540;color:#100e0b;font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.nightshift3d-nitro{display:grid;gap:5px;min-width:95px;padding:9px 10px;border:1px solid #ffffff2a;border-radius:10px;background:#07101bd9;backdrop-filter:blur(12px)}
+.nightshift3d-nitro>span{display:flex;justify-content:space-between;gap:8px;font-size:8px;letter-spacing:.12em;color:#9eafc3}
+.nightshift3d-nitro b{color:#f5f7fa;font-size:10px}
+.nightshift3d-nitro>i{display:block;height:5px;overflow:hidden;border-radius:9px;background:#ffffff1c}
+.nightshift3d-nitro>i>span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#d59a45,#f5d58d);transition:width .12s linear}
+.nightshift3d-apply-upgrades{grid-column:1/-1;justify-self:start}
+@media(max-width:720px){
+  .nightshift3d-race-setup{align-items:stretch}
+  .nightshift3d-race-setup label{flex:1 1 130px;min-width:0}
+  .nightshift3d-race-setup p{flex-basis:100%}
+  .nightshift3d-hud{gap:6px;top:7px;left:7px;right:7px}
+  .nightshift3d-nitro{min-width:72px;padding:7px}
+  .nightshift3d-stats{gap:3px;padding:7px}
+  .nightshift3d-stats span{gap:7px;font-size:7px}
+  .nightshift3d-stats b{font-size:9px}
+}
