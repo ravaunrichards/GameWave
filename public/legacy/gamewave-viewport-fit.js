@@ -29,7 +29,11 @@
     if (frame) return;
     frame = window.requestAnimationFrame(fitActiveGame);
   }
-  window.GameWaveFitActiveGame = scheduleFit;
+  window.GameWaveFitActiveGame = function () {
+    if (frame) window.cancelAnimationFrame(frame);
+    frame = 0;
+    fitActiveGame();
+  };
   var observer = new MutationObserver(scheduleFit);
   observer.observe(panel, { childList: true, subtree: true });
   if (window.ResizeObserver) {
