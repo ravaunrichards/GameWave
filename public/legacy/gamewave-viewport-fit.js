@@ -18,7 +18,7 @@
     var contentHeight = Math.max(card.scrollHeight, card.getBoundingClientRect().height, 1);
     var scale = Math.min(1, (viewportWidth - 8) / contentWidth, (viewportHeight - 8) / contentHeight);
     if (!Number.isFinite(scale) || scale <= 0) scale = 1;
-    scale = Math.max(0.35, scale);
+    scale = Math.max(0.1, scale);
     card.style.width = (viewportWidth / scale) + 'px';
     card.style.height = (viewportHeight / scale) + 'px';
     card.style.minHeight = '0';
