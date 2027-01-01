@@ -50,9 +50,10 @@ try {
         url: location.href,
         panelText: document.querySelector("#gcPanel")?.textContent?.slice(0, 500) ?? "",
         panelHtml: document.querySelector("#gcPanel")?.innerHTML?.slice(0, 1200) ?? "",
-        pageErrors: failures, consoleErrors,
         scripts: Array.from(document.scripts).map(script => script.src).filter(Boolean)
       }));
+      diagnostic.pageErrors = failures;
+      diagnostic.consoleErrors = consoleErrors;
       throw new Error(id + " did not render its player card: " + JSON.stringify(diagnostic) + "; " + error.message);
     }
     await page.waitForFunction(() => Boolean(document.querySelector("#gcPanel .gc-card")?.dataset.gamewaveFitScale), null, { timeout: 5000 });
