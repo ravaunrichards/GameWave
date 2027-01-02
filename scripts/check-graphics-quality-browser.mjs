@@ -43,8 +43,17 @@ try {
   const neon = page.locator(".neon3d-shell[data-graphics-quality]");
   await neon.waitFor();
   await trigger.click();
-  await page.getByRole("button", { name: /^Low/ }).click();
-  assert.equal(await neon.getAttribute("data-graphics-quality"), "low", "Low must be applied to Neon Drift rendering");
+  for (const mode of ["Low", "Balanced", "High", "Low"]) {
+    await page.getByRole("button", { name: new RegExp("^" + mode) }).click();
+    assert.equal(await neon.getAttribute("data-graphics-quality"), mode.toLowerCase(), mode + " must be applied to Neon Drift without restarting its WebGL context");
+    const contextState = await page.locator("[data-neon-canvas]").evaluate(canvas => {
+      const gl = canvas.getContext("webgl");
+      return { available: Boolean(gl), lost: gl?.isContextLost() ?? true, error: gl?.getError() ?? -1 };
+    });
+    assert.equal(contextState.available, true, "Neon Drift must retain its WebGL context across graphics profile changes");
+    assert.equal(contextState.lost, false, "Graphics profile changes must not leave Neon Drift with a lost WebGL context");
+    assert.equal(contextState.error, 0, "Neon Drift must remain free of WebGL errors after graphics profile changes");
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.locator("[data-neon-canvas]").isVisible(), "Neon Drift canvas remains visible on mobile");
   assert.ok(await trigger.isVisible(), "Graphics quality control remains reachable on mobile");
