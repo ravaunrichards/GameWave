@@ -10,7 +10,11 @@
     "typecheck": "tsc --noEmit --pretty false",
     "test": "node scripts/check-gamewave.mjs && node scripts/check-3d-asset-manifest.mjs && node scripts/check-single-game-launch.mjs && node scripts/check-game-card-launch-controls.mjs && node scripts/check-neon-drift-3d.mjs",
     "check:migrations": "node scripts/check-migration-versions.mjs",
-    "migration:materialize": "node scripts/materialize-supabase-migrations.mjs"
+    "migration:materialize": "node scripts/materialize-supabase-migrations.mjs",
+    "check:tikora-standard": "node scripts/check-tikora-functional-standard.mjs",
+    "prebuild": "npm run check:tikora-standard",
+    "pretest": "npm run check:tikora-standard",
+    "release:readiness": "node scripts/check-release-readiness.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
