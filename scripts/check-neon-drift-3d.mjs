@@ -15,6 +15,9 @@ assert.match(styles,/\.neon3d-stage canvas/);
 assert.match(styles,/\.neon3d-touch/);
 
 assert.ok(game.includes("data-neon-drift-score"),"Live drift score must be exposed for gameplay telemetry.");
+assert.ok(game.includes("qualityPresetRef.current"),"Adaptive graphics quality must update without rebuilding or losing the WebGL context.");
+assert.ok(!game.includes('getExtension("WEBGL_lose_context")?.loseContext()'),"Unmounting or changing game settings must not explicitly lose a reusable canvas WebGL context.");
+assert.doesNotMatch(game,/\},\[profile,quality\.profile\.preset,/,"Graphics preset changes must not tear down and recreate the WebGL renderer.");
 const runtime={};
 const transpiled=ts.transpileModule(core,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}});
 vm.runInNewContext(transpiled.outputText,{exports:runtime});
