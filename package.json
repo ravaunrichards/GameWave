@@ -12,7 +12,7 @@
     "check:migrations": "node scripts/check-migration-versions.mjs",
     "migration:materialize": "node scripts/materialize-supabase-migrations.mjs",
     "check:tikora-standard": "node scripts/check-tikora-functional-standard.mjs",
-    "check:release-readiness": "node scripts/check-tikora-functional-standard.mjs --release-gate",
+    "check:release-readiness": "node scripts/check-release-readiness.mjs",
     "prebuild": "npm run check:tikora-standard",
     "pretest": "npm run check:tikora-standard"
   },
