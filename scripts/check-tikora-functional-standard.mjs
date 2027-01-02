@@ -38,7 +38,7 @@ for (const workspace of manifest.workspaces || []) {
       errors.push(`${label}: verified requires passing evidence for ${category}`)
     } else {
       if (!nonEmpty(evidence.testId)) errors.push(`${label}: ${category} needs a testId`)
-      if (!/^[a-f0-9]{40}$/i.test(evidence.commitSha || '')) errors.push(`${label}: ${category} needs the exact 40-character tested commit SHA`)
+      if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(evidence.commitSha || '')) errors.push(`${label}: ${category} needs the exact 40- or 64-character tested commit SHA`)
       try {
         if (new URL(evidence.evidenceUrl).protocol !== 'https:') throw new Error('HTTPS required')
       } catch {
